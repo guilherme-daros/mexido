@@ -18,6 +18,7 @@ Both give the same bytes.
 | Message classes from an XSD | works, for the same features |
 | Other EXI options: strict, byte-aligned, string tables, schemaless, compression | planned |
 
+[examples/bare_metal](examples/bare_metal) runs message classes on emulated microcontrollers.
 [examples/v2g](examples/v2g) has the ISO 15118-20 messages between electric cars and chargers, a
 simulated charger and a Python binding.
 
@@ -105,6 +106,19 @@ they point into the arena, so it must outlive the message.
 To encode at compile time, include `mexido/codec.hpp` and the matching `*_grammar.hpp`, and call
 `mexido::encode<library::schema>`.
 
+### On a microcontroller
+
+Compile with `-Os -ffunction-sections` and link with `--gc-sections`, which drops the messages that
+are never used. [examples/bare_metal](examples/bare_metal) measures this on Cortex-M:
+
+| Firmware | Flash | Stack to encode / decode | Decoding buffer |
+|---|---|---|---|
+| The library example, both directions, Cortex-M0 | 10 KB | 0.5 / 0.6 KB | 52 bytes |
+| A DC charging session of ISO 15118-20, both directions, Cortex-M4 | 62 KB | 0.4 / 1.8 KB | 3.2 KB |
+
+That includes the test program. Neither has a heap: the firmware would not link if anything
+allocated memory.
+
 ## Schemas
 
 What mexido does not understand it refuses, because a guess would produce wrong bytes. The generator
@@ -131,6 +145,7 @@ refuses the schema. `encode` and `decode` only refuse documents that use such an
 | `tool/emit.cpp` | Grammars to C++ |
 | `tests/library` | A schema with every supported construct, and what EXIficient makes of its documents |
 | `examples/v2g` | ISO 15118-20 |
+| `examples/bare_metal` | Firmware for emulated Cortex-M boards |
 
 ## Decisions worth knowing
 

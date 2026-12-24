@@ -68,4 +68,13 @@ if(MEXIDO_TESTS AND MEXIDO_TOOL)
 endif()
 if(MEXIDO_EXAMPLES)
   add_subdirectory(examples/v2g)
+
+  # Firmware on emulated microcontrollers, if the machine has what that takes. The script can also
+  # run QEMU from Docker.
+  find_program(MEXIDO_ARM_COMPILER arm-none-eabi-g++)
+  find_program(MEXIDO_QEMU qemu-system-arm)
+  if(MEXIDO_TESTS AND MEXIDO_TOOL AND MEXIDO_ARM_COMPILER AND MEXIDO_QEMU)
+    add_test(NAME bare_metal COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/examples/bare_metal/run.sh"
+             $<TARGET_FILE:mexido_tool> "${CMAKE_CURRENT_BINARY_DIR}/bare_metal")
+  endif()
 endif()

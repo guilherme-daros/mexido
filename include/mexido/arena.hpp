@@ -14,7 +14,8 @@ namespace mexido {
 /// lists point into it, so the buffer must outlive the decoded message.
 class arena {
 public:
-    explicit arena(std::span<std::byte> buffer) : buffer_(buffer) {}
+    /// constexpr, so that a static arena needs no code before main.
+    constexpr explicit arena(std::span<std::byte> buffer) : buffer_(buffer) {}
 
     void reset() { used_ = 0; }
     std::size_t used() const { return used_; }

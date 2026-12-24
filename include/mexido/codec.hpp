@@ -61,6 +61,21 @@ constexpr bool next_character(std::string_view& text, std::uint32_t& out) {
     return true;
 }
 
+// What follows avoids doing per type what can be done once: on a small device, code size is
+// mostly the number of functions that the compiler makes out of these templates.
+
+/// The part of a grammar that is looked up at run time.
+struct event_table {
+    const state* states;
+    const std::int16_t* symbols;
+};
+template <class G>
+inline constexpr event_table events{G::states.data(), G::symbols.data()};
+
+/// Only lists need this at run time. For other fields `next(1)` is a constant.
+template <class G, std::size_t I>
+inline constexpr occurs occurrences = G::occurrences[I];
+
 // ============================================================================
 // Encoding
 // ============================================================================
@@ -179,11 +194,10 @@ constexpr void encode_content(bit_writer& w, const T& value, direct<Codec>) {
     encode_value(w, value, Codec{});
 }
 
-template <class G>
-constexpr void encode_event(bit_writer& w, std::uint16_t current, std::int16_t symbol) {
-    const state& s = G::states[current];
+constexpr void encode_event(bit_writer& w, const event_table& table, std::uint16_t current, std::int16_t symbol) {
+    const state& s = table.states[current];
     for (std::uint32_t code = 0; code < s.count; ++code) {
-        if (G::symbols[s.first + code] == symbol) return w.bits(code, s.bits);
+        if (table.symbols[s.first + code] == symbol) return w.bits(code, s.bits);
     }
     w.fail(errc::invalid_content);
 }
@@ -192,21 +206,25 @@ template <std::size_t I, class T>
 constexpr void encode_field(bit_writer& w, const T& value, std::uint16_t& current) {
     using G = grammar<T>;
     using F = typename G::fields::template at<I>;
+    constexpr auto symbol = static_cast<std::int16_t>(I);
+    constexpr std::uint16_t after_one = G::occurrences[I].next(1);
     const auto& member = value.*F::member;
-    std::uint32_t count = 0;
-    const auto one = [&](const auto& occurrence) {
-        encode_event<G>(w, current, static_cast<std::int16_t>(I));
-        encode_content(w, occurrence, typename F::codec{});
-        current = G::occurrences[I].next(++count);
-    };
     if constexpr (std::is_same_v<typename F::shape, required>) {
-        one(member);
+        encode_event(w, events<G>, current, symbol);
+        encode_content(w, member, typename F::codec{});
+        current = after_one;
     } else if constexpr (std::is_same_v<typename F::shape, optional>) {
-        if (member) one(*member);
+        if (!member) return;
+        encode_event(w, events<G>, current, symbol);
+        encode_content(w, *member, typename F::codec{});
+        current = after_one;
     } else {
+        std::uint32_t count = 0;
         for (const auto& occurrence : member) {
             if (!w.ok()) return;
-            one(occurrence);
+            encode_event(w, events<G>, current, symbol);
+            encode_content(w, occurrence, typename F::codec{});
+            current = occurrences<G, I>.next(++count);
         }
     }
 }
@@ -218,7 +236,7 @@ constexpr void encode_struct(bit_writer& w, const T& value) {
     [&]<std::size_t... I>(std::index_sequence<I...>) {
         (encode_field<I>(w, value, current), ...);
     }(std::make_index_sequence<G::fields::size>{});
-    encode_event<G>(w, current, end_element);
+    encode_event(w, events<G>, current, end_element);
 }
 
 // ============================================================================
@@ -384,13 +402,12 @@ void decode_content(decoder& d, T& out, direct<Codec>) {
 }
 
 /// Reads an event code and returns the symbol it selects.
-template <class G>
-std::int16_t decode_event(decoder& d, std::uint16_t current) {
-    const state& s = G::states[current];
+inline std::int16_t decode_event(decoder& d, const event_table& table, std::uint16_t current) {
+    const state& s = table.states[current];
     const std::uint32_t code = d.bits(s.bits);
     if (!d.ok()) return end_element;
     if (code < s.count) {
-        const std::int16_t symbol = G::symbols[s.first + code];
+        const std::int16_t symbol = table.symbols[s.first + code];
         if (symbol == opaque_element) d.fail(errc::opaque_content);
         return symbol;
     }
@@ -415,8 +432,8 @@ std::int16_t decode_field(decoder& d, T& out, std::uint16_t& current) {
             decode_content(d, item, typename F::codec{});
             if (d.ok() && !items.push(item)) d.fail(errc::arena_full);
             if (!d.ok()) return end_element;
-            current = G::occurrences[I].next(++count);
-            symbol = decode_event<G>(d, current);
+            current = occurrences<G, I>.next(++count);
+            symbol = decode_event(d, events<G>, current);
         } while (d.ok() && symbol == static_cast<std::int16_t>(I));
         member = items.view();
         return symbol;
@@ -426,8 +443,9 @@ std::int16_t decode_field(decoder& d, T& out, std::uint16_t& current) {
         } else {
             decode_content(d, member, typename F::codec{});
         }
-        current = G::occurrences[I].next(1);
-        return decode_event<G>(d, current);
+        constexpr std::uint16_t after_one = G::occurrences[I].next(1);
+        current = after_one;
+        return decode_event(d, events<G>, current);
     }
 }
 
@@ -435,7 +453,7 @@ template <class T>
 void decode_struct(decoder& d, T& out) {
     using G = grammar<T>;
     std::uint16_t current = 0;
-    std::int16_t symbol = decode_event<G>(d, current);
+    std::int16_t symbol = decode_event(d, events<G>, current);
     while (d.ok() && symbol != end_element) {
         visit_field<T>(static_cast<std::size_t>(symbol), [&]<std::size_t I> {
             symbol = decode_field<I>(d, out, current);
@@ -481,11 +499,11 @@ std::expected<typename Schema::message, failure> decode(std::span<const std::uin
     if (d.bits(8) != detail::header) d.fail(errc::bad_header);
     const std::uint32_t code = d.bits(Schema::root_bits);
 
-    message out;
+    std::expected<message, failure> out;  // built in place: messages can be large for a small stack
     bool known = false;
     [&]<std::size_t... I>(std::index_sequence<I...>) {
         (void)((d.ok() && code == Schema::root_codes[I] &&
-                (detail::decode_struct(d, out.template emplace<I>()), known = true)) ||
+                (detail::decode_struct(d, out->template emplace<I>()), known = true)) ||
                ...);
     }(std::make_index_sequence<std::variant_size_v<message>>{});
     if (!known) d.fail(errc::unknown_root);
@@ -493,7 +511,7 @@ std::expected<typename Schema::message, failure> decode(std::span<const std::uin
         if (d.bits(Schema::root_bits) != Schema::end_code) d.fail(errc::trailing_data);
     }
     if (d.ok() && d.remaining() >= 8) d.fail(errc::trailing_data);
-    if (!d.ok()) return std::unexpected(d.error());
+    if (!d.ok()) out = std::unexpected(d.error());
     return out;
 }
 

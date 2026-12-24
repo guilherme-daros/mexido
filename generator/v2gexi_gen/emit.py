@@ -149,10 +149,13 @@ class Emitter:
         body.types.append("\n".join(text))
 
     def complex(self, t: Complex) -> Grammar:
-        if t.name in self.done:
-            return self.done[t.name]
-        self._claim(t.name)
         g = build(t)
+        if t.name in self.done:
+            # Schema sets share types. Extra substitution group members would change them.
+            if g != self.done[t.name]:
+                raise SchemaError(f"{t.name[1]}: differs between two schema sets")
+            return g
+        self._claim(t.name)
         ns, name = t.name[0], type_name(t.name)
         members, fields, xml_names, number = [], [], [], {}
         for index, e in enumerate(g.elements):

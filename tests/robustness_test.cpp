@@ -66,8 +66,9 @@ static void run(std::uint64_t seed, int rounds) {
 
 int main(int argc, char** argv) {
     const std::uint64_t seed = argc > 1 ? std::strtoull(argv[1], nullptr, 10) : 1;
-    run<sap::schema>(seed, 14);
-    run<iso20::common::schema>(seed, 50);
+    testing::for_each_schema([&]<class Schema> {
+        run<Schema>(seed, std::is_same_v<Schema, iso20::common::schema> ? 50 : 20);
+    });
     std::printf("%ld damaged or valid inputs accepted, %ld rejected, %d failures\n", accepted, rejected, failures);
     return failures != 0;
 }

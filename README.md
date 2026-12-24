@@ -3,9 +3,16 @@
 An EXI codec for ISO 15118-20 in C++23. A Python generator turns the XSDs into plain structs
 and `constexpr` grammar tables; a small hand-written engine interprets them.
 
-Status: milestone 2. The handshake (`supportedAppProtocolReq/Res`) and all 26 messages of
-`V2G_CI_CommonMessages.xsd` work in both directions. The DC and AC messages, and signatures, are
-still to come.
+Status: milestone 3. These messages work in both directions, without signatures:
+
+| Header | Namespace | Messages |
+|---|---|---|
+| `v2g/sap.hpp` | `v2g::sap` | `supportedAppProtocolReq/Res` |
+| `v2g/iso20/common_messages.hpp` | `v2g::iso20::common` | all 26 of `V2G_CI_CommonMessages.xsd` |
+| `v2g/iso20/dc.hpp` | `v2g::iso20::dc` | all 10 of `V2G_CI_DC.xsd`, including BPT |
+| `v2g/iso20/ac.hpp` | `v2g::iso20::ac` | all 4 of `V2G_CI_AC.xsd`, including BPT |
+
+Each namespace has its own `decode`. The V2GTP payload type tells which one a message needs.
 
 ## Build
 
@@ -63,6 +70,8 @@ they point into the arena, so it must outlive the message.
 - **`xs:integer`** (X.509 serial numbers) has no size limit, so it is a `big_integer`: big-endian
   bytes and a sign.
 - **Attributes** such as `Id` are ordinary struct members, placed first.
+- **Choices and substitution groups**, such as the control modes, are one `std::optional` member
+  per alternative. Setting none or several where the schema wants one fails with `invalid_content`.
 - **Signatures** keep their event code but are rejected with `opaque_content` until milestone 4.
 - **The Java codec's JSON layer** cannot express an absent `SchemaID` in `supportedAppProtocolRes`;
   it writes 0. EXIficient itself agrees with this codec.

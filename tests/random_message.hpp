@@ -9,7 +9,9 @@
 
 #include "library.hpp"
 #include "v2g/exi/grammar.hpp"
+#include "v2g/iso20/ac_grammar.hpp"
 #include "v2g/iso20/common_messages_grammar.hpp"
+#include "v2g/iso20/dc_grammar.hpp"
 #include "v2g/sap_grammar.hpp"
 
 namespace v2g::testing {

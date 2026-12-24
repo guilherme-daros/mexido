@@ -16,11 +16,15 @@ SAP = Unit("urn:iso:15118:2:2010:AppProtocol", "v2g::sap", "v2g/sap.hpp")
 TYPES = Unit(V20 + "CommonTypes", "v2g::iso20::types", "v2g/iso20/common_types.hpp")
 COMMON = Unit(V20 + "CommonMessages", "v2g::iso20::common", "v2g/iso20/common_messages.hpp")
 
+DC = Unit(V20 + "DC", "v2g::iso20::dc", "v2g/iso20/dc.hpp")
+AC = Unit(V20 + "AC", "v2g::iso20::ac", "v2g/iso20/ac.hpp")
 XMLSIG = Unit(XMLDSIG, "v2g::xmldsig", "v2g/xmldsig.hpp")
 
 TARGETS = [
     (SAP, "V2G_CI_AppProtocol.xsd", ["supportedAppProtocolReq", "supportedAppProtocolRes"]),
     (COMMON, "V2G_CI_CommonMessages.xsd", None),
+    (DC, "V2G_CI_DC.xsd", None),
+    (AC, "V2G_CI_AC.xsd", None),
 ]
 
 # Milestone 4 replaces this: the signature is recognised on the wire but not decoded.
@@ -36,7 +40,7 @@ def main() -> int:
 
     search = [args.xsd_dir, args.xsd_dir / "iso15118_20"]
     try:
-        emitter = Emitter([SAP, XMLSIG, TYPES, COMMON])
+        emitter = Emitter([SAP, XMLSIG, TYPES, COMMON, DC, AC])
         for unit, file, messages in TARGETS:  # None: every request and response
             path = next((d / file for d in search if (d / file).is_file()), None)
             if path is None:

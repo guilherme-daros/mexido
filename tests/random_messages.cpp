@@ -31,6 +31,13 @@ int main(int argc, char** argv) {
     exi::arena memory(storage);
     testing::source s{std::mt19937_64(seed), memory};
     for (int i = 0; i < count; ++i) {
-        if (!(i % 8 == 0 ? print_one<sap::schema>(s, out) : print_one<iso20::common::schema>(s, out))) return 1;
+        bool ok = true;
+        std::size_t n = 0;
+        // Roughly in proportion to the number of messages: 2, 26, 10 and 4.
+        constexpr std::size_t share[]{0, 1, 1, 1, 1, 2, 2, 3};
+        testing::for_each_schema([&]<class Schema> {
+            if (n++ == share[i % 8]) ok = print_one<Schema>(s, out);
+        });
+        if (!ok) return 1;
     }
 }

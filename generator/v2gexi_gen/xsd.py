@@ -34,7 +34,7 @@ class Simple:
 @dataclass
 class Element:
     name: QName
-    type: object  # Simple | Complex | None when opaque
+    type: object  # Simple | Complex | None: has an event code, but cannot be read or written
     min: int = 1
     max: int = 1
     attribute: bool = False  # an attribute is an optional or required leaf before the content
@@ -99,11 +99,11 @@ class SchemaSet:
         self._qualified_attributes: dict[str, bool] = {}
         self._loaded: set[str] = set()
         self.target_ns = self._load(main)
-        self._heads = {
-            self._qname(node, node.get("substitutionGroup"))
-            for (kind, _), node in self._nodes.items()
-            if kind == "element" and node.get("substitutionGroup")
-        }
+        self._substitutes: dict[QName, list[QName]] = {}  # head -> direct members
+        for (kind, qname), node in self._nodes.items():
+            if kind == "element" and node.get("substitutionGroup"):
+                head = self._qname(node, node.get("substitutionGroup"))
+                self._substitutes.setdefault(head, []).append(qname)
 
     # --- loading -----------------------------------------------------------
 
@@ -158,6 +158,31 @@ class SchemaSet:
     def element(self, qname: QName) -> Element:
         return self._element(self._nodes[("element", qname)], qname[0])
 
+    def _reference(self, node, ns: str) -> Element | Group:
+        """An element particle. A substitution group head stands for all of its members."""
+        head = self._qname(node, node.get("ref")) if node.get("ref") else None
+        if head not in self._substitutes:
+            return self._element(node, ns)
+        if node.get("maxOccurs", "1") != "1":
+            raise SchemaError(f"{head[1]}: repeated substitution groups are not supported")
+        members, todo = [], [head]
+        while todo:
+            members.append(todo.pop())
+            todo += self._substitutes.get(members[-1], [])
+        members.sort(key=lambda q: (q[1], q[0]))  # EXI 8.5.4.1.6
+        out = Group("choice", min=int(node.get("minOccurs", 1)))
+        for qname in members:
+            target = self._nodes[("element", qname)]
+            if target.get("abstract") == "true":
+                continue
+            type_ = self.type(self._qname(target, target.get("type")))
+            if isinstance(type_, Complex) and type_.abstract:
+                # Counts for the event codes, but no valid document contains it.
+                out.items.append(Element(qname, None))
+            else:
+                out.items.append(self._element(target, qname[0]))
+        return out
+
     def _element(self, node, ns: str) -> Element:
         lo = int(node.get("minOccurs", 1))
         hi = node.get("maxOccurs", "1")
@@ -169,8 +194,8 @@ class SchemaSet:
             qname, target = (ns, node.get("name")), node
         if qname in self.opaque:
             return Element(qname, None, lo, hi)
-        if target.get("abstract") == "true" or qname in self._heads:
-            raise SchemaError(f"{qname[1]}: substitution groups are not supported yet")
+        if target.get("abstract") == "true":
+            raise SchemaError(f"{qname[1]}: abstract element without substitutes")
         if target.get("nillable") or target.get("default") or target.get("fixed"):
             raise SchemaError(f"{qname[1]}: nillable/default/fixed are not supported")
         if target.get("type"):
@@ -281,7 +306,7 @@ class SchemaSet:
         for child in _children(node):
             kind = _tag(child)
             if kind == "element":
-                out.items.append(self._element(child, qname[0]))
+                out.items.append(self._reference(child, qname[0]))
             elif kind in ("sequence", "choice"):
                 out.items.append(self._group(child, qname))
             else:

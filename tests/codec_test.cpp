@@ -83,12 +83,13 @@ void test_java_vectors(const char* path) {
         const auto a = line.find('\t'), b = line.rfind('\t');
         const std::string uri = line.substr(0, a), json = line.substr(a + 1, b - a - 1);
         const std::string hex = line.substr(b + 1);
-        if (uri == sap::schema::uri) {
-            check_vector<sap::schema>(json, hex);
-        } else {
-            CHECK(uri == iso20::common::schema::uri);
-            check_vector<iso20::common::schema>(json, hex);
-        }
+        bool known = false;
+        testing::for_each_schema([&]<class Schema> {
+            if (uri != Schema::uri) return;
+            known = true;
+            check_vector<Schema>(json, hex);
+        });
+        CHECK(known);
     }
     CHECK(count >= 100);
     std::printf("%d Java vectors checked\n", count);
@@ -137,6 +138,31 @@ void test_decode_errors() {
     // A header that continues with a Signature, which milestone 4 will decode.
     CHECK(decode_error<iso20::common::schema>("808c040000000000000000080e2cfaa06000") ==
           errc::opaque_content);
+}
+
+void test_substitution_groups() {
+    namespace dc = iso20::dc;
+    dc::DC_ChargeLoopReq scheduled{}, dynamic{};
+    CHECK(encoded(scheduled) == "invalid_content");  // no control mode
+    scheduled.scheduled_dc_cl_req_control_mode.emplace();
+    dynamic.dynamic_dc_cl_req_control_mode.emplace();
+    auto a = from_hex(encoded(scheduled));
+    const auto b = from_hex(encoded(dynamic));
+    CHECK(decode_error<dc::schema>(to_hex(a)) == errc::none);
+
+    // The two differ first in the event code: 4 and 3, in 3 bits. Code 2 is CLReqControlMode,
+    // the head of the group, whose type is abstract.
+    std::size_t at = 0;
+    while (((a[at / 8] ^ b[at / 8]) >> (7 - at % 8) & 1) == 0) ++at;
+    for (std::size_t i = 0; i < 3; ++i) {
+        const auto mask = static_cast<std::uint8_t>(0x80 >> (at + i) % 8);
+        auto& byte = a[(at + i) / 8];
+        byte = static_cast<std::uint8_t>(i == 1 ? byte | mask : byte & ~mask);
+    }
+    CHECK(decode_error<dc::schema>(to_hex(a)) == errc::opaque_content);
+
+    scheduled.dynamic_dc_cl_req_control_mode.emplace();  // two control modes
+    CHECK(encoded(scheduled) == "invalid_content");
 }
 
 void test_integers() {
@@ -215,6 +241,7 @@ int main(int argc, char** argv) {
     test_encode_errors();
     test_decode_errors();
     test_integers();
+    test_substitution_groups();
     test_big_integers();
     if (argc > 1) test_java_vectors(argv[1]);
     std::printf("%d failures\n", failures);

@@ -412,7 +412,7 @@ void test_random_messages() {
             arena.reset();
             auto message = testing::random_message<Schema>(s);
             std::visit([&](auto& m) { if constexpr (requires { m.header; }) m.header.session_id = c.id; }, message);
-            const auto n = testing::encode_any(message, out);
+            const auto n = testing::encode<Schema>(message, out);
             CHECK(n.has_value());
             const auto reply = c.session.handle(type, std::span(out).first(n.value_or(0)));
             replies += !reply.payload.empty();

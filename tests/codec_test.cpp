@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <fstream>
 #include <limits>
@@ -8,6 +9,7 @@
 #include "random_message.hpp"
 #include "v2g/exi/codec.hpp"
 #include "v2g/exi/json.hpp"
+#include "v2g/exi/json_parse.hpp"
 
 using namespace v2g;
 using exi::errc;
@@ -72,11 +74,16 @@ void check_vector(const std::string& json, const std::string& hex) {
     CHECK(message.has_value());
     if (!message) return;
     CHECK(exi::to_json<Schema>(*message) == json);
-    const auto size = testing::encode_any(*message, buffer);
+    const auto size = testing::encode<Schema>(*message, buffer);
     CHECK(size && to_hex(std::span(buffer).first(*size)) == hex);
+
+    arena.reset();
+    const auto parsed = exi::from_json<Schema>(json, arena);
+    CHECK(parsed.has_value());
+    if (parsed) CHECK(exi::to_json<Schema>(*parsed) == json);
 }
 
-void test_java_vectors(const char* path) {
+void test_vectors(const char* path) {
     std::ifstream file(path);
     int count = 0;
     for (std::string line; std::getline(file, line); ++count) {
@@ -85,14 +92,17 @@ void test_java_vectors(const char* path) {
         const std::string hex = line.substr(b + 1);
         bool known = false;
         testing::for_each_schema([&]<class Schema> {
-            if (uri != Schema::uri) return;
+            const auto has_root = [&](std::string_view name) {
+                return json.starts_with("{\"" + std::string(name) + '"');
+            };
+            if (uri != Schema::uri || std::ranges::none_of(Schema::root_names, has_root)) return;
             known = true;
             check_vector<Schema>(json, hex);
         });
         CHECK(known);
     }
-    CHECK(count >= 100);
-    std::printf("%d Java vectors checked\n", count);
+    CHECK(count > 0);
+    std::printf("%s: %d messages checked\n", path, count);
 }
 
 void test_encode_errors() {
@@ -135,9 +145,84 @@ void test_decode_errors() {
     CHECK(decode_error<S>("80418040") == errc::invalid_event_code);  // code 3 of 3 after ResponseCode
     CHECK(decode_error<S>("8000000000") == errc::string_table_hit);
     CHECK(decode_error<S>("80003bab9371d3c0010000040040", 4) == errc::arena_full);
-    // A header that continues with a Signature, which milestone 4 will decode.
-    CHECK(decode_error<iso20::common::schema>("808c040000000000000000080e2cfaa06000") ==
-          errc::opaque_content);
+}
+
+void test_signatures() {
+    namespace common = iso20::common;
+    const xmldsig::Transform transform{"t"};
+    const xmldsig::Reference reference{.uri = "#id1",
+                                       .transforms = xmldsig::Transforms{std::span(&transform, 1)},
+                                       .digest_method = {"d"},
+                                       .digest_value = {}};
+    const xmldsig::SignedInfo info{.canonicalization_method = {"k"}, .signature_method = {"s"},
+                                   .reference = std::span(&reference, 1)};
+    const auto size = encode_fragment(info, buffer);
+    CHECK(size.has_value());
+    auto stream = from_hex(to_hex(std::span(buffer).first(size.value_or(0))));
+    CHECK(decode_error<xmldsig::fragment>(to_hex(stream)) == errc::none);
+
+    // Bits 33 and 34 follow the canonicalization algorithm: 0 is a foreign element, 1 the end
+    // of the element, 2 text. Only the end is supported.
+    for (const auto& [code, expected] : {std::pair{1, errc::none}, {0, errc::opaque_content},
+                                         {2, errc::opaque_content}, {3, errc::undeclared_content}}) {
+        stream[4] = static_cast<std::uint8_t>((stream[4] & 0x9f) | code << 5);
+        CHECK(decode_error<xmldsig::fragment>(to_hex(stream)) == expected);
+    }
+
+    // An empty signature value is refused both ways.
+    const xmldsig::Signature empty{.signed_info = info, .signature_value = {}};
+    CHECK(encoded(common::SessionStopReq{.header = {.session_id = {}, .time_stamp = 0, .signature = empty}}) ==
+          "length_out_of_range");
+}
+
+void test_json_errors() {
+    using exi::json_errc;
+    exi::arena arena(storage);
+    const auto parse = [&](std::string_view text) {
+        arena.reset();
+        const auto m = exi::from_json<sap::schema>(text, arena);
+        return m ? json_errc::none : m.error().code;
+    };
+    const auto res = [&](const char* body) { return parse(std::string("{\"supportedAppProtocolRes\":{") + body + "}}"); };
+    CHECK(res(R"( "SchemaID" : 7 , "ResponseCode":"Failed_NoNegotiation" )") == json_errc::none);
+    CHECK(res(R"("ResponseCode":"\u0046ailed_NoNegotiation")") == json_errc::none);
+    CHECK(res(R"("SchemaID":7)") == json_errc::missing);
+    CHECK(res("") == json_errc::missing);
+    CHECK(res(R"("ResponseCode":"nope")") == json_errc::unknown_name);
+    CHECK(res(R"("Nope":1)") == json_errc::unknown_name);
+    CHECK(res(R"("SchemaID":1,"SchemaID":1)") == json_errc::duplicate);
+    CHECK(res(R"("SchemaID":256)") == json_errc::bad_value);
+    CHECK(res(R"("SchemaID":-1)") == json_errc::bad_value);
+    for (const char* bad : {R"("SchemaID":1.0)", R"("SchemaID":1e1)", R"("SchemaID":01)", R"("SchemaID":-)",
+                            R"("SchemaID":"1")", R"("SchemaID":null)", R"("SchemaID":1,)", R"("ResponseCode":"\x")",
+                            R"("ResponseCode":"\ud83d")", R"("ResponseCode":"\udd0c")", R"("ResponseCode":"\u12")",
+                            R"("ResponseCode")", R"("ResponseCode":")", "\"ResponseCode\":\"\n\""}) {
+        CHECK(res(bad) == json_errc::syntax);
+    }
+    CHECK(parse("") != json_errc::none && parse("{") != json_errc::none && parse("[]") != json_errc::none);
+    CHECK(parse(R"({"SessionSetupReq":{}})") == json_errc::unknown_name);
+    CHECK(parse(R"({"supportedAppProtocolRes":{"ResponseCode":"Failed_NoNegotiation"}} x)") == json_errc::trailing_data);
+
+    const auto text = exi::from_json<sap::schema>(
+        R"({"supportedAppProtocolReq":{"AppProtocol":[{"ProtocolNamespace":"\ud83d\udd0c\u20ac\n","VersionNumberMajor":1,)"
+        R"("VersionNumberMinor":0,"SchemaID":1,"Priority":1}]}})", arena);
+    CHECK(text && std::get<0>(*text).app_protocol[0].protocol_namespace == "\U0001f50c\u20ac\n");
+
+    const auto binary = [&](std::string_view session, std::string_view challenge) {
+        arena.reset();
+        const auto m = exi::from_json<iso20::common::fragment>(
+            "{\"PnC_AReqAuthorizationMode\":{\"Id\":\"i\",\"GenChallenge\":\"" + std::string(challenge) +
+            "\",\"ContractCertificateChain\":{\"Certificate\":\"" + std::string(session) +
+            "\",\"SubCertificates\":{\"Certificate\":[]}}}}", arena);
+        return m ? json_errc::none : m.error().code;
+    };
+    constexpr std::string_view sixteen = "AAAAAAAAAAAAAAAAAAAAAA==";
+    CHECK(binary("AQID", sixteen) == json_errc::none);
+    CHECK(binary("AQ==", sixteen) == json_errc::none);
+    CHECK(binary("AQID", "AAAA") == json_errc::bad_value);  // must be 16 bytes
+    for (const char* bad : {"A", "AQI", "A===", "AR==", "AQ=D", "A*ID", "===="}) {
+        CHECK(binary(bad, sixteen) == json_errc::bad_value);
+    }
 }
 
 void test_substitution_groups() {
@@ -242,8 +327,10 @@ int main(int argc, char** argv) {
     test_decode_errors();
     test_integers();
     test_substitution_groups();
+    test_signatures();
+    test_json_errors();
     test_big_integers();
-    if (argc > 1) test_java_vectors(argv[1]);
+    for (int i = 1; i < argc; ++i) test_vectors(argv[i]);
     std::printf("%d failures\n", failures);
     return failures != 0;
 }

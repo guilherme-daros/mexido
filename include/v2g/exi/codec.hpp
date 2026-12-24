@@ -175,7 +175,7 @@ constexpr void encode_content(bit_writer& w, const T& value, Codec codec) {
 }
 
 template <class T, class Codec>
-constexpr void encode_content(bit_writer& w, const T& value, attribute<Codec>) {
+constexpr void encode_content(bit_writer& w, const T& value, direct<Codec>) {
     encode_value(w, value, Codec{});
 }
 
@@ -379,7 +379,7 @@ void decode_content(decoder& d, T& out, Codec codec) {
 }
 
 template <class T, class Codec>
-void decode_content(decoder& d, T& out, attribute<Codec>) {
+void decode_content(decoder& d, T& out, direct<Codec>) {
     decode_value(d, out, Codec{});
 }
 
@@ -467,6 +467,7 @@ constexpr std::expected<std::size_t, failure> encode(const Message& message,
     w.bits(Schema::root_codes[detail::index_in<Message, typename Schema::message>::value],
            Schema::root_bits);
     detail::encode_struct(w, message);
+    if constexpr (requires { Schema::end_code; }) w.bits(Schema::end_code, Schema::root_bits);
     if (!w.ok()) return std::unexpected(w.error());
     return w.bytes_written();
 }
@@ -488,6 +489,9 @@ std::expected<typename Schema::message, failure> decode(std::span<const std::uin
                ...);
     }(std::make_index_sequence<std::variant_size_v<message>>{});
     if (!known) d.fail(errc::unknown_root);
+    if constexpr (requires { Schema::end_code; }) {
+        if (d.bits(Schema::root_bits) != Schema::end_code) d.fail(errc::trailing_data);
+    }
     if (d.ok() && d.remaining() >= 8) d.fail(errc::trailing_data);
     if (!d.ok()) return std::unexpected(d.error());
     return out;

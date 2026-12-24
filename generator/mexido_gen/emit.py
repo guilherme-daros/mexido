@@ -10,8 +10,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from .grammar import END, Grammar, build, code_width, document
-from .xsd import UNBOUNDED, Complex, QName, SchemaError, SchemaSet, Simple
+from .grammar import END, MIXED, Grammar, Roots, build, code_width, document, fragment
+from .xsd import UNBOUNDED, Complex, Element, QName, SchemaError, SchemaSet, Simple
 
 _KEYWORDS = set(
     """alignas alignof and asm auto bool break case catch char class const continue default
@@ -37,7 +37,8 @@ class Target:
 
     unit: Unit
     schemas: SchemaSet
-    messages: list[str]
+    messages: list[str]  # complete documents
+    fragments: list[str] = field(default_factory=list)  # elements that are encoded on their own
 
 
 def _identifier(text: str) -> str:
@@ -64,6 +65,7 @@ class _Body:
     includes: set[str] = field(default_factory=set)
     names: dict[str, QName] = field(default_factory=dict)
     messages: list[str] = field(default_factory=list)
+    fragments: list[str] = field(default_factory=list)
 
 
 class Emitter:
@@ -76,9 +78,15 @@ class Emitter:
     # --- naming ------------------------------------------------------------
 
     def _ref(self, qname: QName, user_ns: str) -> str:
+        """The shortest name of a type as seen from the namespace that uses it."""
         if qname[0] != user_ns:
             self.bodies[user_ns].includes.add(self.units[qname[0]].header)
-        return f"::{self.units[qname[0]].cpp_ns}::{type_name(qname)}"
+        path = self.units[qname[0]].cpp_ns.split("::")
+        for outer in self.units[user_ns].cpp_ns.split("::"):
+            if not path or path[0] != outer:
+                break
+            path.pop(0)
+        return "::".join([*path, type_name(qname)])
 
     def _claim(self, qname: QName) -> None:
         if qname[0] not in self.units:
@@ -162,8 +170,8 @@ class Emitter:
             if e.type is None:
                 continue  # opaque: keeps its event code, but has no C++ member
             cpp, codec = self._value(e.type, ns)
-            if e.attribute:
-                codec = f"exi::attribute<{codec}>"
+            if e.attribute or e.text:
+                codec = f"exi::direct<{codec}>"
             member = snake(e.name[1])
             if member in (m[1] for m in members):
                 raise SchemaError(f"{name}: member {member} appears twice")
@@ -201,7 +209,7 @@ class Emitter:
             for symbol in g.states[s]:
                 if symbol == END:
                     return False
-                if symbol != index:
+                if symbol not in (index, MIXED):
                     o = g.occurs[symbol]
                     todo += [o.again, o.more, o.done]
         return True
@@ -243,54 +251,60 @@ class Emitter:
         for i, s in enumerate(g.states):
             self.dump.append(f"  state {i} ({Grammar.width(s)} bits)")
             for code, symbol in enumerate(s):
-                if symbol == END:
-                    self.dump.append(f"    {code}  EE")
+                if symbol in (END, MIXED):
+                    name = "EE" if symbol == END else "CH  (opaque)"
+                    self.dump.append(f"    {code}  {name}")
                     continue
                 o, e = g.occurs[symbol], g.elements[symbol]
                 go = f"-> {o.done}"
                 if e.max > 1:
                     go = f"x{o.min}..{self._limit(o.max)} -> {o.again}/{o.more}/{o.done}"
                 note = "  (opaque)" if e.type is None else ""
-                self.dump.append(f"    {code}  {'AT' if e.attribute else 'SE'}({e.name[1]}) {go}{note}")
+                event = "CH" if e.text else f"{'AT' if e.attribute else 'SE'}({e.name[1]})"
+                self.dump.append(f"    {code}  {event} {go}{note}")
             self.dump.append(f"    {len(s)}  undeclared")
         self.dump.append("")
 
     # --- roots -------------------------------------------------------------
 
     def target(self, target: Target) -> None:
-        doc, unit = document(target.schemas), target.unit
-        ns = unit.uri
-        roots = []
-        for message in target.messages:
-            element = target.schemas.element((ns, message))
-            if not isinstance(element.type, Complex):
-                raise SchemaError(f"{message}: a message must have a complex type")
-            self.complex(element.type)
-            roots.append((doc.codes[(ns, message)], message, self._ref(element.type.name, ns)))
-        types = [r[2] for r in roots]
+        body, ns, schemas = self.bodies[target.unit.uri], target.unit.uri, target.schemas
+        if target.messages:
+            elements = [schemas.element((ns, m)) for m in target.messages]
+            body.messages = self._roots(ns, "schema", document(schemas), elements)
+        if target.fragments:
+            elements = [schemas.fragment_element((ns, m)) for m in target.fragments]
+            body.fragments = self._roots(ns, "fragment", fragment(schemas), elements)
+
+    def _roots(self, ns: str, name: str, grammar: Roots, elements: list[Element]) -> list[str]:
+        """Declares what a stream can start with. Returns the C++ types."""
+        for e in elements:
+            if not isinstance(e.type, Complex):
+                raise SchemaError(f"{e.name[1]}: a message must have a complex type")
+            self.complex(e.type)
+        types = [self._ref(e.type.name, ns) for e in elements]
         if len(set(types)) != len(types):
             raise SchemaError(f"{ns}: two messages share one type")
+        codes = [str(grammar.codes[e.name]) for e in elements]
+        names = [f'"{e.name[1]}"' for e in elements]
         items = ",\n        ".join(types)
-        body = self.bodies[ns]
-        body.messages = [t.rpartition("::")[2] for t in types]
-        body.types.append(
-            "\n".join(
-                [
-                    "/// The document grammar.",
-                    "struct schema {",
-                    f'    static constexpr std::string_view uri = "{ns}";',
-                    f"    using message = std::variant<\n        {items}>;",
-                    f"    static constexpr unsigned root_bits = {doc.width};",
-                    f"    static constexpr std::array<std::uint16_t, {len(roots)}> root_codes"
-                    f"{{{{{', '.join(str(r[0]) for r in roots)}}}}};",
-                    f"    static constexpr std::array<std::string_view, {len(roots)}> root_names"
-                    f"{{{{{', '.join(chr(34) + r[1] + chr(34) for r in roots)}}}}};",
-                    "};",
-                ]
-            )
-        )
-        self.dump.append(f"document <{ns}> ({doc.width} bits, {len(doc.codes)} global elements)")
-        self.dump += [f"    {code}  SE({name})" for code, name, _ in roots] + [""]
+        about = "Complete messages." if grammar.end is None else "Elements encoded on their own, for signatures."
+        lines = [
+            f"/// {about}",
+            f"struct {name} {{",
+            f'    static constexpr std::string_view uri = "{ns}";',
+            f"    using message = std::variant<\n        {items}>;",
+            f"    static constexpr unsigned root_bits = {grammar.width};",
+            f"    static constexpr std::array<std::uint16_t, {len(codes)}> root_codes{{{{\n        {', '.join(codes)}}}}};",
+            f"    static constexpr std::array<std::string_view, {len(names)}> root_names{{{{\n        "
+            + ",\n        ".join(names) + "}};",
+        ]
+        if grammar.end is not None:
+            lines.append(f"    static constexpr std::uint16_t end_code = {grammar.end};")
+        self.bodies[ns].types.append("\n".join(lines + ["};"]))
+        self.dump.append(f"{name} <{ns}> ({grammar.width} bits, {len(grammar.codes)} elements)")
+        self.dump += [f"    {c}  SE({e.name[1]})" for c, e in zip(codes, elements)] + [""]
+        return [t.rpartition("::")[2] for t in types]
 
     def files(self) -> dict[str, str]:
         out = {}
@@ -298,16 +312,17 @@ class Emitter:
             body = self.bodies[uri]
             if not body.types:
                 continue
-            banner = f"// Generated by mexido_gen. Do not edit.\n// XML namespace: {uri}\n"
+            banner = f"// Written by generator/mexido_gen. Change the generator, not this file.\n// XML namespace: {uri}\n"
             stem = unit.header.removesuffix(".hpp")
 
             def includes(names) -> str:
                 return "".join(f'#include "{n}"\n' for n in names)
 
             others = sorted(body.includes)
-            engine = ["v2g/exi/arena.hpp", "v2g/exi/error.hpp"] if body.messages else []
-            standard = "#include <expected>\n#include <variant>\n\n" if body.messages else ""
-            parts = body.types + ([self._declarations(body)] if body.messages else [])
+            roots = body.messages or body.fragments
+            engine = ["v2g/exi/arena.hpp", "v2g/exi/error.hpp"] if roots else []
+            standard = "#include <expected>\n#include <variant>\n\n" if roots else ""
+            parts = body.types + ([self._declarations(body)] if roots else [])
             out[unit.header] = (
                 f"{banner}#pragma once\n\n{standard}"
                 + includes([*engine, "v2g/exi/types.hpp", *others])
@@ -331,24 +346,41 @@ class Emitter:
                 )
         return out
 
-    _ENCODE = "std::expected<std::size_t, exi::failure> encode(const {}& message, std::span<std::uint8_t> out)"
-    _DECODE = (
-        "std::expected<schema::message, exi::failure> decode(std::span<const std::uint8_t> in,\n"
-        "                                                    exi::arena& memory)"
-    )
+    @staticmethod
+    def _signatures(body: _Body) -> tuple[list[str], list[str]]:
+        """The public functions as (signature, schema) lines: encoders and decoders."""
+        encode, decode = [], []
+        for schema, suffix, types in (("schema", "", body.messages), ("fragment", "_fragment", body.fragments)):
+            for t in types:
+                encode.append(
+                    (f"std::expected<std::size_t, exi::failure> encode{suffix}(const {t}& message, "
+                     "std::span<std::uint8_t> out)", schema)
+                )
+            if types:
+                decode.append(
+                    (f"std::expected<{schema}::message, exi::failure> decode{suffix}(\n"
+                     "    std::span<const std::uint8_t> in, exi::arena& memory)", schema)
+                )
+        return encode, decode
 
     def _declarations(self, body: _Body) -> str:
+        encode, decode = self._signatures(body)
         lines = ["/// Writes a message to `out` and returns the number of bytes used. Allocates nothing."]
-        lines += [self._ENCODE.format(m) + ";" for m in body.messages]
+        if body.fragments:
+            lines += ["/// A fragment is the form in which an element is hashed for a signature."]
+        lines += [s + ";" for s, _ in encode]
         lines += ["", "/// Strings, binary values and lists in the result point into `memory`."]
-        return "\n".join(lines + [self._DECODE + ";"])
+        return "\n".join(lines + [s + ";" for s, _ in decode])
 
     def _definitions(self, body: _Body) -> dict[str, str]:
-        if not body.messages:
+        encode, decode = self._signatures(body)
+        if not encode:
             return {}
-        encode = [
-            f"{self._ENCODE.format(m)} {{\n    return exi::encode<schema>(message, out);\n}}"
-            for m in body.messages
-        ]
-        decode = f"{self._DECODE} {{\n    return exi::decode<schema>(in, memory);\n}}"
-        return {"encode": "\n\n".join(encode), "decode": decode}
+
+        def define(functions, call: str) -> str:
+            return "\n\n".join(f"{s} {{\n    return exi::{call};\n}}".replace("$", n) for s, n in functions)
+
+        return {
+            "encode": define(encode, "encode<$>(message, out)"),
+            "decode": define(decode, "decode<$>(in, memory)"),
+        }

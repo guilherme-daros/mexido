@@ -78,13 +78,6 @@ inline void json_big_integer(std::string& out, big_integer value) {
     out.append(digits.rbegin(), digits.rend());
 }
 
-template <class Codec>
-struct text_form {};
-template <text Text, std::uint32_t Min, std::uint32_t Max>
-struct text_form<binary<Text, Min, Max>> {
-    static constexpr text value = Text;
-};
-
 template <class T, class Codec>
 void json_value(std::string& out, const T& value, Codec) {
     if constexpr (std::is_same_v<Codec, structure>) {
@@ -100,12 +93,12 @@ void json_value(std::string& out, const T& value, Codec) {
     } else if constexpr (std::is_same_v<T, big_integer>) {
         json_big_integer(out, value);
     } else {
-        json_binary(out, value, text_form<Codec>::value);
+        json_binary(out, value, Codec::form);
     }
 }
 
 template <class T, class Codec>
-void json_value(std::string& out, const T& value, attribute<Codec>) {
+void json_value(std::string& out, const T& value, direct<Codec>) {
     json_value(out, value, Codec{});
 }
 

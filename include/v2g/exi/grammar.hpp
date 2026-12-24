@@ -47,11 +47,14 @@ struct string {};
 enum class text : std::uint8_t { hex, base64 };
 
 template <text Text, std::uint32_t MinLength, std::uint32_t MaxLength>
-struct binary {};
+struct binary {
+    static constexpr text form = Text;
+};
 
-/// An attribute: the value follows the event code directly, without events of its own.
+/// An attribute, or the text of an element that has attributes: the value follows the event
+/// code directly, without events of its own.
 template <class Codec>
-struct attribute {};
+struct direct {};
 
 // --- how often an element appears --------------------------------------------
 

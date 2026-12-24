@@ -9,15 +9,19 @@ occurrence: EXI only distinguishes "below minOccurs", "may repeat" and "exhauste
 
 Attributes are treated as elements that precede the content. That gives the event codes
 of EXI 8.5.4.1.3.2, which places the attribute uses before the content model.
+
+Wildcards and mixed text take up event codes, in the order of EXI 8.5.4.3, but are not
+followed any further: the codec rejects them.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from .xsd import Complex, Element, Group, SchemaError, SchemaSet
+from .xsd import WILDCARD, Complex, Element, Group, SchemaError, SchemaSet
 
 END = -1
+MIXED = -2  # character data between elements
 
 
 def code_width(count: int) -> int:
@@ -41,7 +45,7 @@ class Grammar:
     type: Complex
     elements: list[Element] = field(default_factory=list)
     occurs: list[Occurs] = field(default_factory=list)
-    states: list[tuple[int, ...]] = field(default_factory=list)  # element index or END
+    states: list[tuple[int, ...]] = field(default_factory=list)  # element index, END or MIXED
 
     @staticmethod
     def width(state: tuple[int, ...]) -> int:
@@ -80,15 +84,21 @@ def build(type_: Complex) -> Grammar:
     nullable, first, last = visit(Group("sequence", [*type_.attributes, type_.content]))
 
     def state(symbols: list[int]) -> int:
-        names = [(g.elements[s].name, g.elements[s].attribute) for s in symbols if s != END]
+        elements = [s for s in symbols if s != END]
+        names = [(g.elements[s].name, g.elements[s].attribute) for s in elements]
         if len(set(names)) != len(names):
             raise SchemaError(f"{type_.name[1]}: ambiguous content model")
-        key = tuple(symbols)
+        # SE(qname) comes before SE(*), then EE, then untyped CH.
+        key = tuple(sorted(elements, key=lambda s: (g.elements[s].name == WILDCARD, s)))
+        key += (END,) if END in symbols else ()
+        # Text belongs to the content, which starts after the last required attribute.
+        if type_.mixed and not any(g.elements[s].attribute and g.elements[s].min for s in elements):
+            key += (MIXED,)
         if key not in g.states:
             g.states.append(key)
         return g.states.index(key)
 
-    # Schema order equals element index order; EE always comes last.
+    # Schema order equals element index order.
     state(sorted(first) + ([END] if nullable else []))
     for index, element in enumerate(g.elements):
         after = sorted(follow[index]) + ([END] if index in last else [])
@@ -100,13 +110,25 @@ def build(type_: Complex) -> Grammar:
 
 
 @dataclass
-class Document:
-    """The document grammar: one code per global element of the whole schema set, plus SE(*)."""
+class Roots:
+    """The event codes that start a stream, and for fragments the one that ends it."""
 
     width: int
     codes: dict[tuple[str, str], int]
+    end: int | None = None
 
 
-def document(schemas: SchemaSet) -> Document:
-    ordered = sorted(schemas.globals, key=lambda q: (q[1], q[0]))
-    return Document(code_width(len(ordered) + 1), {q: i for i, q in enumerate(ordered)})
+def _numbered(names) -> dict[tuple[str, str], int]:
+    return {q: i for i, q in enumerate(sorted(names, key=lambda q: (q[1], q[0])))}
+
+
+def document(schemas: SchemaSet) -> Roots:
+    """EXI 8.5.1: one code per global element of the whole schema set, plus SE(*)."""
+    codes = _numbered(schemas.globals)
+    return Roots(code_width(len(codes) + 1), codes)
+
+
+def fragment(schemas: SchemaSet) -> Roots:
+    """EXI 8.5.2: one code per element name declared anywhere, plus SE(*) and ED."""
+    codes = _numbered(schemas.declared)
+    return Roots(code_width(len(codes) + 2), codes, len(codes) + 1)

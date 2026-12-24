@@ -13,12 +13,14 @@
 #include "v2g/iso20/common_messages_grammar.hpp"
 #include "v2g/iso20/dc_grammar.hpp"
 #include "v2g/sap_grammar.hpp"
+#include "v2g/xmldsig_grammar.hpp"
 
 namespace v2g::testing {
 
 struct source {
     std::mt19937_64 engine;
     exi::arena& memory;
+    bool ascii = false;  // plain text only, for codecs that support nothing else
     unsigned depth = 0;  // nesting of the struct being filled
 
     std::uint64_t below(std::uint64_t n) { return engine() % n; }
@@ -93,7 +95,7 @@ void random_value(source& s, std::string_view& out, exi::string<Min, Max>) {
                                              "\u00e9", "\u07ff", "\u20ac", "\uffe5", "\U0001f50c"};
     exi::list_builder<char> text(s.memory);
     for (std::size_t n = random_length(s, Min, Max); n > 0; --n) {
-        for (const char c : pool[s.below(std::size(pool))]) push(text, c);
+        for (const char c : pool[s.below(s.ascii ? 9 : std::size(pool))]) push(text, c);
     }
     out = {text.view().data(), text.size()};
 }
@@ -112,7 +114,7 @@ void random_value(source& s, T& out, exi::binary<X, Min, Max>) {
 }
 
 template <class T, class Codec>
-void random_value(source& s, T& out, exi::attribute<Codec>) {
+void random_value(source& s, T& out, exi::direct<Codec>) {
     random_value(s, out, Codec{});
 }
 
@@ -163,6 +165,7 @@ void random_struct(source& s, T& out) {
 template <class Schema>
 typename Schema::message random_message(source& s) {
     typename Schema::message out;
+    s.depth = is_fragment<Schema> ? 2 : 0;  // a fragment is a part from deep inside a message
     const std::size_t index = s.below(std::variant_size_v<typename Schema::message>);
     [&]<std::size_t... I>(std::index_sequence<I...>) {
         (void)((index == I && (random_struct(s, out.template emplace<I>()), true)) || ...);

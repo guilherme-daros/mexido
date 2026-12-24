@@ -14,12 +14,12 @@ enum class errc : std::uint8_t {
     invalid_utf8,          // a string is not valid UTF-8
     // decoding
     truncated,             // the stream ended early
-    trailing_data,         // whole bytes are left over after the message
+    trailing_data,         // something follows the message
     bad_header,            // not a plain EXI 1.0 header (0x80)
     unknown_root,          // the root element is not one of the generated messages
     invalid_event_code,    // an event code that the grammar does not define
     undeclared_content,    // legal EXI, but content the schema does not declare
-    opaque_content,        // a known element that cannot be decoded: a signature, or an abstract type
+    opaque_content,        // a known element that is not supported: rare signature parts, abstract types
     string_table_hit,      // ISO 15118 disables the EXI value string table
     invalid_character,     // a string contains something that is not a Unicode character
     arena_full,            // the caller's arena is too small

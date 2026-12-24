@@ -7,13 +7,14 @@ raises SchemaError, so a schema change can never silently produce wrong bytes.
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Optional
 
 XS = "http://www.w3.org/2001/XMLSchema"
 QName = tuple[str, str]  # (namespace, local name)
 UNBOUNDED = 0xFFFFFFFF
+WILDCARD: QName = ("", "*")
 
 
 class SchemaError(Exception):
@@ -38,6 +39,7 @@ class Element:
     min: int = 1
     max: int = 1
     attribute: bool = False  # an attribute is an optional or required leaf before the content
+    text: bool = False  # the character content of an element that also has attributes
 
 
 @dataclass
@@ -53,6 +55,7 @@ class Complex:
     content: Group
     attributes: list[Element] = field(default_factory=list)
     abstract: bool = False
+    mixed: bool = False  # text may appear between the elements; it cannot be read or written
 
 
 _INT_RANGES = {
@@ -88,8 +91,9 @@ class SchemaSet:
     """All schemas reachable from one main XSD: exactly what EXI builds grammars from."""
 
     def __init__(self, main: Path, search: list[Path], opaque: set[QName]):
-        self.opaque = opaque  # global elements that keep their event code but have no content model
+        self.opaque = opaque  # elements that keep their event code but have no content model
         self.globals: set[QName] = set()
+        self.declared: dict[QName, list[ET.Element]] = {}  # every named element, at any depth
         self.target_ns = ""
         self._nodes: dict[tuple[str, QName], ET.Element] = {}
         self._prefixes: dict[int, dict[str, str]] = {}
@@ -122,6 +126,8 @@ class SchemaSet:
         self._qualified_attributes[ns] = root.get("attributeFormDefault") == "qualified"
         for node in root.iter():
             self._prefixes[id(node)] = prefixes
+            if _tag(node) == "element" and node.get("name"):
+                self.declared.setdefault((ns, node.get("name")), []).append(node)
         self._keep = getattr(self, "_keep", []) + [root]  # ids stay valid while roots live
         for node in _children(root):
             kind = _tag(node)
@@ -158,6 +164,16 @@ class SchemaSet:
     def element(self, qname: QName) -> Element:
         return self._element(self._nodes[("element", qname)], qname[0])
 
+    def fragment_element(self, qname: QName) -> Element:
+        """An element that may start a fragment, wherever the schema declares it."""
+        nodes = self.declared.get(qname)
+        if not nodes:
+            raise SchemaError(f"{qname[1]}: no such element")
+        types = {self._qname(n, n.get("type")) if n.get("type") else id(n) for n in nodes}
+        if len(types) != 1:  # EXI 8.5.3 would need a relaxed grammar
+            raise SchemaError(f"{qname[1]}: declared with several types")
+        return Element(qname, self._element(nodes[0], qname[0]).type)
+
     def _reference(self, node, ns: str) -> Element | Group:
         """An element particle. A substitution group head stands for all of its members."""
         head = self._qname(node, node.get("ref")) if node.get("ref") else None
@@ -184,9 +200,7 @@ class SchemaSet:
         return out
 
     def _element(self, node, ns: str) -> Element:
-        lo = int(node.get("minOccurs", 1))
-        hi = node.get("maxOccurs", "1")
-        hi = UNBOUNDED if hi == "unbounded" else int(hi)
+        lo, hi = self._occurs(node)
         if node.get("ref"):
             qname = self._qname(node, node.get("ref"))
             target = self._nodes[("element", qname)]
@@ -231,7 +245,8 @@ class SchemaSet:
         attributes: list[Element] = []
         content = self._complex_content(node, qname, attributes)
         attributes.sort(key=lambda a: (a.name[1], a.name[0]))  # EXI 8.5.4.1.3.2
-        return Complex(qname, content, attributes, node.get("abstract") == "true")
+        mixed = node.get("mixed") == "true"
+        return Complex(qname, content, attributes, node.get("abstract") == "true", mixed)
 
     def _simple(self, node, qname: QName) -> Simple:
         (restriction,) = _children(node)
@@ -267,8 +282,6 @@ class SchemaSet:
 
     def _complex_content(self, node, qname: QName, attributes: list[Element]) -> Group:
         name = qname[1]
-        if node.get("mixed") == "true":
-            raise SchemaError(f"{name}: mixed content is not supported")
         out = Group("sequence")
         for child in _children(node):
             kind = _tag(child)
@@ -279,9 +292,25 @@ class SchemaSet:
                 if _tag(ext) != "extension":
                     raise SchemaError(f"{name}: unsupported <{_tag(ext)}>")
                 base = self.type(self._qname(ext, ext.get("base")))
+                if base.mixed or node.get("mixed") or child.get("mixed"):
+                    raise SchemaError(f"{name}: extended mixed content is not supported")
                 out.items.append(base.content)
                 attributes += base.attributes
                 out.items.append(self._complex_content(ext, qname, attributes))
+            elif kind == "simpleContent":
+                (ext,) = _children(child)
+                if _tag(ext) != "extension":
+                    raise SchemaError(f"{name}: unsupported <{_tag(ext)}>")
+                base = self.type(self._qname(ext, ext.get("base")))
+                if not isinstance(base, Simple):
+                    raise SchemaError(f"{name}: extends another simpleContent")
+                # Empty text would be written as a missing event. The only such type is
+                # SignatureValue, and an empty signature is not worth a second form.
+                base = replace(base, min_len=max(base.min_len, 1))
+                out.items.append(Element(("", "value"), base, text=True))
+                rest = self._complex_content(ext, qname, attributes)
+                if rest.items:
+                    raise SchemaError(f"{name}: elements in simpleContent")
             elif kind == "attribute":
                 attributes.append(self._attribute(child, qname))
             else:
@@ -300,8 +329,6 @@ class SchemaSet:
         return Element((ns, name), type_, int(use == "required"), 1, attribute=True)
 
     def _group(self, node, qname: QName) -> Group:
-        if node.get("maxOccurs", "1") != "1":
-            raise SchemaError(f"{qname[1]}: repeated groups are not supported")
         out = Group(_tag(node), min=int(node.get("minOccurs", 1)))
         for child in _children(node):
             kind = _tag(child)
@@ -309,6 +336,20 @@ class SchemaSet:
                 out.items.append(self._reference(child, qname[0]))
             elif kind in ("sequence", "choice"):
                 out.items.append(self._group(child, qname))
+            elif kind == "any":
+                if child.get("namespace", "##any") not in ("##any", "##other"):
+                    raise SchemaError(f"{qname[1]}: unsupported wildcard")
+                out.items.append(Element(WILDCARD, None, *self._occurs(child)))
             else:
                 raise SchemaError(f"{qname[1]}: unsupported <{kind}>")
+        # Repeating changes the grammar only after the first item, which cannot be passed
+        # when nothing in the group can be read or written.
+        opaque = all(isinstance(i, Element) and i.type is None for i in out.items)
+        if node.get("maxOccurs", "1") != "1" and not opaque:
+            raise SchemaError(f"{qname[1]}: repeated groups are not supported")
         return out
+
+    @staticmethod
+    def _occurs(node) -> tuple[int, int]:
+        hi = node.get("maxOccurs", "1")
+        return int(node.get("minOccurs", 1)), UNBOUNDED if hi == "unbounded" else int(hi)

@@ -1,4 +1,4 @@
-"""python -m v2gexi_gen --xsd-dir <dir> --out <dir> [--dump <file>]"""
+"""python -m mexido_gen --xsd-dir <dir> --out <dir> [--dump <file>]"""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ OPAQUE = {(XMLDSIG, "Signature")}
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(prog="v2gexi_gen", description=__doc__)
+    parser = argparse.ArgumentParser(prog="mexido_gen", description=__doc__)
     parser.add_argument("--xsd-dir", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--dump", type=Path, help="also write the grammars as text")
@@ -57,7 +57,7 @@ def main() -> int:
         if args.dump:
             args.dump.write_text("\n".join(emitter.dump), encoding="utf-8")
     except SchemaError as error:
-        print(f"v2gexi_gen: {error}", file=sys.stderr)
+        print(f"mexido_gen: {error}", file=sys.stderr)
         return 1
     return 0
 

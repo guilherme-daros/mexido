@@ -1,5 +1,5 @@
 // Feeds damaged messages to the decoder. It may reject them or decode something else, but
-// must never misbehave; build with -DV2G_SANITIZE=ON to make that check meaningful.
+// must never misbehave; build with -DMEXIDO_SANITIZE=ON to make that check meaningful.
 // Whatever does decode must encode and decode again to the same message.
 
 #include <vector>

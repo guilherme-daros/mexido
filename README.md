@@ -1,4 +1,6 @@
-# v2g-exi
+# mexido
+
+*Portuguese for "scrambled": XML goes in, tightly packed bits come out.*
 
 An EXI codec for ISO 15118-20 in C++23. A Python generator turns the XSDs into plain structs
 and `constexpr` grammar tables; a small hand-written engine interprets them.
@@ -20,16 +22,16 @@ Needs CMake 3.25, Python 3.10 and a compiler with `std::expected` (tested: GCC 1
 The XSDs belong to ISO and are not included; pass the folder that holds them.
 
 ```bash
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DV2G_XSD_DIR=../iso15118/iso15118/shared/schemas
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DMEXIDO_XSD_DIR=../iso15118/iso15118/shared/schemas
 cmake --build build
 ctest --test-dir build -j8 --output-on-failure
 ```
 
-Add `-DV2G_SANITIZE=ON` for the address and undefined behaviour sanitizers.
+Add `-DMEXIDO_SANITIZE=ON` for the address and undefined behaviour sanitizers.
 
 ## Use
 
-Link the CMake target `v2g_exi`, or compile the generated sources yourself.
+Link the CMake target `mexido`, or compile the generated sources yourself.
 
 ```cpp
 #include "v2g/iso20/common_messages.hpp"
@@ -59,9 +61,9 @@ car simulator of [JosEV](https://github.com/EcoG-io/iso15118), which uses the Ja
 
 | Path | Contents |
 |---|---|
-| `generator/v2gexi_gen/xsd.py` | XSD to resolved types. Rejects anything it does not understand |
-| `generator/v2gexi_gen/grammar.py` | Types to EXI grammars |
-| `generator/v2gexi_gen/emit.py` | Grammars to C++ |
+| `generator/mexido_gen/xsd.py` | XSD to resolved types. Rejects anything it does not understand |
+| `generator/mexido_gen/grammar.py` | Types to EXI grammars |
+| `generator/mexido_gen/emit.py` | Grammars to C++ |
 | `include/v2g/exi/codec.hpp` | The engine; every EXI rule lives here |
 | `build/generated/grammars.txt` | The grammars as text, for debugging |
 | `tests/vectors/java.tsv` | Messages on which this codec and the Java one agree |

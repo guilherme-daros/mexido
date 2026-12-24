@@ -1,0 +1,1 @@
+<Item xmlns="urn:example:library" xmlns:p="urn:example:people" shelf="1"><Book><Title>T</Title><Author><p:Name>A</p:Name></Author></Book><Condition>new</Condition></Item>

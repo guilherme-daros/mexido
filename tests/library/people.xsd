@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:example:people"
+           targetNamespace="urn:example:people" elementFormDefault="qualified">
+  <xs:complexType name="PersonType">
+    <xs:sequence>
+      <xs:element name="Name" type="xs:string"/>
+      <xs:element name="Born" type="Year" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:simpleType name="Year">
+    <xs:restriction base="xs:short"><xs:minInclusive value="1000"/><xs:maxInclusive value="3000"/></xs:restriction>
+  </xs:simpleType>
+</xs:schema>

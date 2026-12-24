@@ -1,0 +1,1 @@
+<Loan xmlns="urn:example:library" xmlns:p="urn:example:people"><Reader><p:Name>A</p:Name></Reader><Serial>0</Serial><Renewed>false</Renewed><Count>0</Count><Balance>7</Balance></Loan>

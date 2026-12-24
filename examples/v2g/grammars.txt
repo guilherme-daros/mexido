@@ -1,0 +1,3680 @@
+AppProtocol  <urn:iso:15118:2:2010:AppProtocol>
+  state 0 (1 bits)
+    0  SE(ProtocolNamespace) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(VersionNumberMajor) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(VersionNumberMinor) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  SE(SchemaID) -> 4
+    1  undeclared
+  state 4 (1 bits)
+    0  SE(Priority) -> 5
+    1  undeclared
+  state 5 (1 bits)
+    0  EE
+    1  undeclared
+
+SupportedAppProtocolReq  <urn:iso:15118:2:2010:AppProtocol>
+  state 0 (1 bits)
+    0  SE(AppProtocol) x1..20 -> 1/2/1
+    1  undeclared
+  state 1 (1 bits)
+    0  EE
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(AppProtocol) x1..20 -> 1/2/1
+    1  EE
+    2  undeclared
+
+SupportedAppProtocolRes  <urn:iso:15118:2:2010:AppProtocol>
+  state 0 (1 bits)
+    0  SE(ResponseCode) -> 1
+    1  undeclared
+  state 1 (2 bits)
+    0  SE(SchemaID) -> 2
+    1  EE
+    2  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+schema <urn:iso:15118:2:2010:AppProtocol> (2 bits, 2 elements)
+    0  SE(supportedAppProtocolReq)
+    1  SE(supportedAppProtocolRes)
+
+CanonicalizationMethod  <http://www.w3.org/2000/09/xmldsig#>
+  state 0 (1 bits)
+    0  AT(Algorithm) -> 1
+    1  undeclared
+  state 1 (2 bits)
+    0  SE(*) x1..unbounded -> 2/1/2  (opaque)
+    1  EE
+    2  CH  (opaque)
+    3  undeclared
+  state 2 (2 bits)
+    0  EE
+    1  CH  (opaque)
+    2  undeclared
+
+SignatureMethod  <http://www.w3.org/2000/09/xmldsig#>
+  state 0 (1 bits)
+    0  AT(Algorithm) -> 1
+    1  undeclared
+  state 1 (3 bits)
+    0  SE(HMACOutputLength) -> 2  (opaque)
+    1  SE(*) x1..unbounded -> 3/2/3  (opaque)
+    2  EE
+    3  CH  (opaque)
+    4  undeclared
+  state 2 (2 bits)
+    0  SE(*) x1..unbounded -> 3/2/3  (opaque)
+    1  EE
+    2  CH  (opaque)
+    3  undeclared
+  state 3 (2 bits)
+    0  EE
+    1  CH  (opaque)
+    2  undeclared
+
+Transform  <http://www.w3.org/2000/09/xmldsig#>
+  state 0 (1 bits)
+    0  AT(Algorithm) -> 1
+    1  undeclared
+  state 1 (3 bits)
+    0  SE(XPath) -> 2  (opaque)
+    1  SE(*) -> 2  (opaque)
+    2  EE
+    3  CH  (opaque)
+    4  undeclared
+  state 2 (2 bits)
+    0  EE
+    1  CH  (opaque)
+    2  undeclared
+
+Transforms  <http://www.w3.org/2000/09/xmldsig#>
+  state 0 (1 bits)
+    0  SE(Transform) x1..unbounded -> 1/2/1
+    1  undeclared
+  state 1 (1 bits)
+    0  EE
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(Transform) x1..unbounded -> 1/2/1
+    1  EE
+    2  undeclared
+
+DigestMethod  <http://www.w3.org/2000/09/xmldsig#>
+  state 0 (1 bits)
+    0  AT(Algorithm) -> 1
+    1  undeclared
+  state 1 (2 bits)
+    0  SE(*) x1..unbounded -> 2/1/2  (opaque)
+    1  EE
+    2  CH  (opaque)
+    3  undeclared
+  state 2 (2 bits)
+    0  EE
+    1  CH  (opaque)
+    2  undeclared
+
+Reference  <http://www.w3.org/2000/09/xmldsig#>
+  state 0 (3 bits)
+    0  AT(Id) -> 1
+    1  AT(Type) -> 2
+    2  AT(URI) -> 3
+    3  SE(Transforms) -> 4
+    4  SE(DigestMethod) -> 5
+    5  undeclared
+  state 1 (3 bits)
+    0  AT(Type) -> 2
+    1  AT(URI) -> 3
+    2  SE(Transforms) -> 4
+    3  SE(DigestMethod) -> 5
+    4  undeclared
+  state 2 (2 bits)
+    0  AT(URI) -> 3
+    1  SE(Transforms) -> 4
+    2  SE(DigestMethod) -> 5
+    3  undeclared
+  state 3 (2 bits)
+    0  SE(Transforms) -> 4
+    1  SE(DigestMethod) -> 5
+    2  undeclared
+  state 4 (1 bits)
+    0  SE(DigestMethod) -> 5
+    1  undeclared
+  state 5 (1 bits)
+    0  SE(DigestValue) -> 6
+    1  undeclared
+  state 6 (1 bits)
+    0  EE
+    1  undeclared
+
+SignedInfo  <http://www.w3.org/2000/09/xmldsig#>
+  state 0 (2 bits)
+    0  AT(Id) -> 1
+    1  SE(CanonicalizationMethod) -> 2
+    2  undeclared
+  state 1 (1 bits)
+    0  SE(CanonicalizationMethod) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(SignatureMethod) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  SE(Reference) x1..unbounded -> 4/5/4
+    1  undeclared
+  state 4 (1 bits)
+    0  EE
+    1  undeclared
+  state 5 (2 bits)
+    0  SE(Reference) x1..unbounded -> 4/5/4
+    1  EE
+    2  undeclared
+
+fragment <http://www.w3.org/2000/09/xmldsig#> (6 bits, 45 elements)
+    32  SE(SignedInfo)
+
+SignatureValue  <http://www.w3.org/2000/09/xmldsig#>
+  state 0 (2 bits)
+    0  AT(Id) -> 1
+    1  CH -> 2
+    2  undeclared
+  state 1 (1 bits)
+    0  CH -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+Signature  <http://www.w3.org/2000/09/xmldsig#>
+  state 0 (2 bits)
+    0  AT(Id) -> 1
+    1  SE(SignedInfo) -> 2
+    2  undeclared
+  state 1 (1 bits)
+    0  SE(SignedInfo) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(SignatureValue) -> 3
+    1  undeclared
+  state 3 (2 bits)
+    0  SE(KeyInfo) -> 4  (opaque)
+    1  SE(Object) x1..unbounded -> 5/4/5  (opaque)
+    2  EE
+    3  undeclared
+  state 4 (2 bits)
+    0  SE(Object) x1..unbounded -> 5/4/5  (opaque)
+    1  EE
+    2  undeclared
+  state 5 (1 bits)
+    0  EE
+    1  undeclared
+
+MessageHeader  <urn:iso:std:iso:15118:-20:CommonTypes>
+  state 0 (1 bits)
+    0  SE(SessionID) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(TimeStamp) -> 2
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(Signature) -> 3
+    1  EE
+    2  undeclared
+  state 3 (1 bits)
+    0  EE
+    1  undeclared
+
+EIM_AReqAuthorizationMode  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  EE
+    1  undeclared
+
+SubCertificates  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Certificate) x1..3 -> 1/2/1
+    1  undeclared
+  state 1 (1 bits)
+    0  EE
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(Certificate) x1..3 -> 1/2/1
+    1  EE
+    2  undeclared
+
+ContractCertificateChain  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Certificate) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(SubCertificates) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+PnC_AReqAuthorizationMode  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  AT(Id) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(GenChallenge) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(ContractCertificateChain) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  EE
+    1  undeclared
+
+AuthorizationReq  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(SelectedAuthorizationService) -> 2
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(EIM_AReqAuthorizationMode) -> 3
+    1  SE(PnC_AReqAuthorizationMode) -> 3
+    2  undeclared
+  state 3 (1 bits)
+    0  EE
+    1  undeclared
+
+AuthorizationRes  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ResponseCode) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(EVSEProcessing) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  EE
+    1  undeclared
+
+AuthorizationSetupReq  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  EE
+    1  undeclared
+
+EIM_ASResAuthorizationMode  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  EE
+    1  undeclared
+
+SupportedProvidersList  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(ProviderID) x1..128 -> 1/2/1
+    1  undeclared
+  state 1 (1 bits)
+    0  EE
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(ProviderID) x1..128 -> 1/2/1
+    1  EE
+    2  undeclared
+
+PnC_ASResAuthorizationMode  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(GenChallenge) -> 1
+    1  undeclared
+  state 1 (2 bits)
+    0  SE(SupportedProviders) -> 2
+    1  EE
+    2  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+AuthorizationSetupRes  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ResponseCode) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(AuthorizationServices) x1..2 -> 3/4/3
+    1  undeclared
+  state 3 (1 bits)
+    0  SE(CertificateInstallationService) -> 5
+    1  undeclared
+  state 4 (2 bits)
+    0  SE(AuthorizationServices) x1..2 -> 3/4/3
+    1  SE(CertificateInstallationService) -> 5
+    2  undeclared
+  state 5 (2 bits)
+    0  SE(EIM_ASResAuthorizationMode) -> 6
+    1  SE(PnC_ASResAuthorizationMode) -> 6
+    2  undeclared
+  state 6 (1 bits)
+    0  EE
+    1  undeclared
+
+SignedCertificateChain  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  AT(Id) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(Certificate) -> 2
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(SubCertificates) -> 3
+    1  EE
+    2  undeclared
+  state 3 (1 bits)
+    0  EE
+    1  undeclared
+
+X509IssuerSerial  <http://www.w3.org/2000/09/xmldsig#>
+  state 0 (1 bits)
+    0  SE(X509IssuerName) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(X509SerialNumber) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+ListOfRootCertificateIDs  <urn:iso:std:iso:15118:-20:CommonTypes>
+  state 0 (1 bits)
+    0  SE(RootCertificateID) x1..20 -> 1/2/1
+    1  undeclared
+  state 1 (1 bits)
+    0  EE
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(RootCertificateID) x1..20 -> 1/2/1
+    1  EE
+    2  undeclared
+
+EMAIDList  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(EMAID) x1..8 -> 1/2/1
+    1  undeclared
+  state 1 (1 bits)
+    0  EE
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(EMAID) x1..8 -> 1/2/1
+    1  EE
+    2  undeclared
+
+CertificateInstallationReq  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(OEMProvisioningCertificateChain) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(ListOfRootCertificateIDs) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  SE(MaximumContractCertificateChains) -> 4
+    1  undeclared
+  state 4 (2 bits)
+    0  SE(PrioritizedEMAIDs) -> 5
+    1  EE
+    2  undeclared
+  state 5 (1 bits)
+    0  EE
+    1  undeclared
+
+CertificateChain  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Certificate) -> 1
+    1  undeclared
+  state 1 (2 bits)
+    0  SE(SubCertificates) -> 2
+    1  EE
+    2  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+SignedInstallationData  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  AT(Id) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ContractCertificateChain) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(ECDHCurve) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  SE(DHPublicKey) -> 4
+    1  undeclared
+  state 4 (2 bits)
+    0  SE(SECP521_EncryptedPrivateKey) -> 5
+    1  SE(X448_EncryptedPrivateKey) -> 5
+    2  SE(TPM_EncryptedPrivateKey) -> 5
+    3  undeclared
+  state 5 (1 bits)
+    0  EE
+    1  undeclared
+
+CertificateInstallationRes  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ResponseCode) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(EVSEProcessing) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  SE(CPSCertificateChain) -> 4
+    1  undeclared
+  state 4 (1 bits)
+    0  SE(SignedInstallationData) -> 5
+    1  undeclared
+  state 5 (1 bits)
+    0  SE(RemainingContractCertificateChains) -> 6
+    1  undeclared
+  state 6 (1 bits)
+    0  EE
+    1  undeclared
+
+MeterInfo  <urn:iso:std:iso:15118:-20:CommonTypes>
+  state 0 (1 bits)
+    0  SE(MeterID) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ChargedEnergyReadingWh) -> 2
+    1  undeclared
+  state 2 (3 bits)
+    0  SE(BPT_DischargedEnergyReadingWh) -> 3
+    1  SE(CapacitiveEnergyReadingVARh) -> 4
+    2  SE(BPT_InductiveEnergyReadingVARh) -> 5
+    3  SE(MeterSignature) -> 6
+    4  SE(MeterStatus) -> 7
+    5  SE(MeterTimestamp) -> 8
+    6  EE
+    7  undeclared
+  state 3 (3 bits)
+    0  SE(CapacitiveEnergyReadingVARh) -> 4
+    1  SE(BPT_InductiveEnergyReadingVARh) -> 5
+    2  SE(MeterSignature) -> 6
+    3  SE(MeterStatus) -> 7
+    4  SE(MeterTimestamp) -> 8
+    5  EE
+    6  undeclared
+  state 4 (3 bits)
+    0  SE(BPT_InductiveEnergyReadingVARh) -> 5
+    1  SE(MeterSignature) -> 6
+    2  SE(MeterStatus) -> 7
+    3  SE(MeterTimestamp) -> 8
+    4  EE
+    5  undeclared
+  state 5 (3 bits)
+    0  SE(MeterSignature) -> 6
+    1  SE(MeterStatus) -> 7
+    2  SE(MeterTimestamp) -> 8
+    3  EE
+    4  undeclared
+  state 6 (2 bits)
+    0  SE(MeterStatus) -> 7
+    1  SE(MeterTimestamp) -> 8
+    2  EE
+    3  undeclared
+  state 7 (2 bits)
+    0  SE(MeterTimestamp) -> 8
+    1  EE
+    2  undeclared
+  state 8 (1 bits)
+    0  EE
+    1  undeclared
+
+RationalNumber  <urn:iso:std:iso:15118:-20:CommonTypes>
+  state 0 (1 bits)
+    0  SE(Exponent) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(Value) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+DetailedCost  <urn:iso:std:iso:15118:-20:CommonTypes>
+  state 0 (1 bits)
+    0  SE(Amount) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(CostPerUnit) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+DetailedTax  <urn:iso:std:iso:15118:-20:CommonTypes>
+  state 0 (1 bits)
+    0  SE(TaxRuleID) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(Amount) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+Receipt  <urn:iso:std:iso:15118:-20:CommonTypes>
+  state 0 (1 bits)
+    0  SE(TimeAnchor) -> 1
+    1  undeclared
+  state 1 (3 bits)
+    0  SE(EnergyCosts) -> 2
+    1  SE(OccupancyCosts) -> 3
+    2  SE(AdditionalServicesCosts) -> 4
+    3  SE(OverstayCosts) -> 5
+    4  SE(TaxCosts) x1..10 -> 6/5/6
+    5  EE
+    6  undeclared
+  state 2 (3 bits)
+    0  SE(OccupancyCosts) -> 3
+    1  SE(AdditionalServicesCosts) -> 4
+    2  SE(OverstayCosts) -> 5
+    3  SE(TaxCosts) x1..10 -> 6/5/6
+    4  EE
+    5  undeclared
+  state 3 (3 bits)
+    0  SE(AdditionalServicesCosts) -> 4
+    1  SE(OverstayCosts) -> 5
+    2  SE(TaxCosts) x1..10 -> 6/5/6
+    3  EE
+    4  undeclared
+  state 4 (2 bits)
+    0  SE(OverstayCosts) -> 5
+    1  SE(TaxCosts) x1..10 -> 6/5/6
+    2  EE
+    3  undeclared
+  state 5 (2 bits)
+    0  SE(TaxCosts) x1..10 -> 6/5/6
+    1  EE
+    2  undeclared
+  state 6 (1 bits)
+    0  EE
+    1  undeclared
+
+Dynamic_SMDTControlMode  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  EE
+    1  undeclared
+
+Scheduled_SMDTControlMode  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(SelectedScheduleTupleID) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  EE
+    1  undeclared
+
+SignedMeteringData  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  AT(Id) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(SessionID) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(MeterInfo) -> 3
+    1  undeclared
+  state 3 (2 bits)
+    0  SE(Receipt) -> 4
+    1  SE(Dynamic_SMDTControlMode) -> 5
+    2  SE(Scheduled_SMDTControlMode) -> 5
+    3  undeclared
+  state 4 (2 bits)
+    0  SE(Dynamic_SMDTControlMode) -> 5
+    1  SE(Scheduled_SMDTControlMode) -> 5
+    2  undeclared
+  state 5 (1 bits)
+    0  EE
+    1  undeclared
+
+MeteringConfirmationReq  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(SignedMeteringData) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+MeteringConfirmationRes  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ResponseCode) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+Dynamic_EVPPTControlMode  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  EE
+    1  undeclared
+
+Scheduled_EVPPTControlMode  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(SelectedScheduleTupleID) -> 1
+    1  undeclared
+  state 1 (2 bits)
+    0  SE(PowerToleranceAcceptance) -> 2
+    1  EE
+    2  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+PowerScheduleEntry  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Duration) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(Power) -> 2
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(Power_L2) -> 3
+    1  SE(Power_L3) -> 4
+    2  EE
+    3  undeclared
+  state 3 (2 bits)
+    0  SE(Power_L3) -> 4
+    1  EE
+    2  undeclared
+  state 4 (1 bits)
+    0  EE
+    1  undeclared
+
+EVPowerProfileEntryList  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(EVPowerProfileEntry) x1..2048 -> 1/2/1
+    1  undeclared
+  state 1 (1 bits)
+    0  EE
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(EVPowerProfileEntry) x1..2048 -> 1/2/1
+    1  EE
+    2  undeclared
+
+EVPowerProfile  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(TimeAnchor) -> 1
+    1  undeclared
+  state 1 (2 bits)
+    0  SE(Dynamic_EVPPTControlMode) -> 2
+    1  SE(Scheduled_EVPPTControlMode) -> 2
+    2  undeclared
+  state 2 (1 bits)
+    0  SE(EVPowerProfileEntries) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  EE
+    1  undeclared
+
+PowerDeliveryReq  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(EVProcessing) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(ChargeProgress) -> 3
+    1  undeclared
+  state 3 (2 bits)
+    0  SE(EVPowerProfile) -> 4
+    1  SE(BPT_ChannelSelection) -> 5
+    2  EE
+    3  undeclared
+  state 4 (2 bits)
+    0  SE(BPT_ChannelSelection) -> 5
+    1  EE
+    2  undeclared
+  state 5 (1 bits)
+    0  EE
+    1  undeclared
+
+EVSEStatus  <urn:iso:std:iso:15118:-20:CommonTypes>
+  state 0 (1 bits)
+    0  SE(NotificationMaxDelay) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(EVSENotification) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+PowerDeliveryRes  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ResponseCode) -> 2
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(EVSEStatus) -> 3
+    1  EE
+    2  undeclared
+  state 3 (1 bits)
+    0  EE
+    1  undeclared
+
+Dynamic_SEReqControlMode  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(DepartureTime) -> 1
+    1  undeclared
+  state 1 (2 bits)
+    0  SE(MinimumSOC) -> 2
+    1  SE(TargetSOC) -> 3
+    2  SE(EVTargetEnergyRequest) -> 4
+    3  undeclared
+  state 2 (2 bits)
+    0  SE(TargetSOC) -> 3
+    1  SE(EVTargetEnergyRequest) -> 4
+    2  undeclared
+  state 3 (1 bits)
+    0  SE(EVTargetEnergyRequest) -> 4
+    1  undeclared
+  state 4 (1 bits)
+    0  SE(EVMaximumEnergyRequest) -> 5
+    1  undeclared
+  state 5 (1 bits)
+    0  SE(EVMinimumEnergyRequest) -> 6
+    1  undeclared
+  state 6 (2 bits)
+    0  SE(EVMaximumV2XEnergyRequest) -> 7
+    1  SE(EVMinimumV2XEnergyRequest) -> 8
+    2  EE
+    3  undeclared
+  state 7 (2 bits)
+    0  SE(EVMinimumV2XEnergyRequest) -> 8
+    1  EE
+    2  undeclared
+  state 8 (1 bits)
+    0  EE
+    1  undeclared
+
+EVPowerScheduleEntry  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Duration) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(Power) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+EVPowerScheduleEntryList  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(EVPowerScheduleEntry) x1..1024 -> 1/2/1
+    1  undeclared
+  state 1 (1 bits)
+    0  EE
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(EVPowerScheduleEntry) x1..1024 -> 1/2/1
+    1  EE
+    2  undeclared
+
+EVPowerSchedule  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(TimeAnchor) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(EVPowerScheduleEntries) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+EVPriceRule  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(EnergyFee) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(PowerRangeStart) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+EVPriceRuleStack  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Duration) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(EVPriceRule) x1..8 -> 2/3/2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+  state 3 (2 bits)
+    0  SE(EVPriceRule) x1..8 -> 2/3/2
+    1  EE
+    2  undeclared
+
+EVPriceRuleStackList  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(EVPriceRuleStack) x1..1024 -> 1/2/1
+    1  undeclared
+  state 1 (1 bits)
+    0  EE
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(EVPriceRuleStack) x1..1024 -> 1/2/1
+    1  EE
+    2  undeclared
+
+EVAbsolutePriceSchedule  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(TimeAnchor) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(Currency) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(PriceAlgorithm) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  SE(EVPriceRuleStacks) -> 4
+    1  undeclared
+  state 4 (1 bits)
+    0  EE
+    1  undeclared
+
+EVEnergyOffer  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(EVPowerSchedule) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(EVAbsolutePriceSchedule) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+Scheduled_SEReqControlMode  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (3 bits)
+    0  SE(DepartureTime) -> 1
+    1  SE(EVTargetEnergyRequest) -> 2
+    2  SE(EVMaximumEnergyRequest) -> 3
+    3  SE(EVMinimumEnergyRequest) -> 4
+    4  SE(EVEnergyOffer) -> 5
+    5  EE
+    6  undeclared
+  state 1 (3 bits)
+    0  SE(EVTargetEnergyRequest) -> 2
+    1  SE(EVMaximumEnergyRequest) -> 3
+    2  SE(EVMinimumEnergyRequest) -> 4
+    3  SE(EVEnergyOffer) -> 5
+    4  EE
+    5  undeclared
+  state 2 (3 bits)
+    0  SE(EVMaximumEnergyRequest) -> 3
+    1  SE(EVMinimumEnergyRequest) -> 4
+    2  SE(EVEnergyOffer) -> 5
+    3  EE
+    4  undeclared
+  state 3 (2 bits)
+    0  SE(EVMinimumEnergyRequest) -> 4
+    1  SE(EVEnergyOffer) -> 5
+    2  EE
+    3  undeclared
+  state 4 (2 bits)
+    0  SE(EVEnergyOffer) -> 5
+    1  EE
+    2  undeclared
+  state 5 (1 bits)
+    0  EE
+    1  undeclared
+
+ScheduleExchangeReq  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(MaximumSupportingPoints) -> 2
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(Dynamic_SEReqControlMode) -> 3
+    1  SE(Scheduled_SEReqControlMode) -> 3
+    2  undeclared
+  state 3 (1 bits)
+    0  EE
+    1  undeclared
+
+TaxRule  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(TaxRuleID) -> 1
+    1  undeclared
+  state 1 (2 bits)
+    0  SE(TaxRuleName) -> 2
+    1  SE(TaxRate) -> 3
+    2  undeclared
+  state 2 (1 bits)
+    0  SE(TaxRate) -> 3
+    1  undeclared
+  state 3 (2 bits)
+    0  SE(TaxIncludedInPrice) -> 4
+    1  SE(AppliesToEnergyFee) -> 5
+    2  undeclared
+  state 4 (1 bits)
+    0  SE(AppliesToEnergyFee) -> 5
+    1  undeclared
+  state 5 (1 bits)
+    0  SE(AppliesToParkingFee) -> 6
+    1  undeclared
+  state 6 (1 bits)
+    0  SE(AppliesToOverstayFee) -> 7
+    1  undeclared
+  state 7 (1 bits)
+    0  SE(AppliesMinimumMaximumCost) -> 8
+    1  undeclared
+  state 8 (1 bits)
+    0  EE
+    1  undeclared
+
+TaxRuleList  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(TaxRule) x1..10 -> 1/2/1
+    1  undeclared
+  state 1 (1 bits)
+    0  EE
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(TaxRule) x1..10 -> 1/2/1
+    1  EE
+    2  undeclared
+
+PriceRule  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(EnergyFee) -> 1
+    1  undeclared
+  state 1 (3 bits)
+    0  SE(ParkingFee) -> 2
+    1  SE(ParkingFeePeriod) -> 3
+    2  SE(CarbonDioxideEmission) -> 4
+    3  SE(RenewableGenerationPercentage) -> 5
+    4  SE(PowerRangeStart) -> 6
+    5  undeclared
+  state 2 (3 bits)
+    0  SE(ParkingFeePeriod) -> 3
+    1  SE(CarbonDioxideEmission) -> 4
+    2  SE(RenewableGenerationPercentage) -> 5
+    3  SE(PowerRangeStart) -> 6
+    4  undeclared
+  state 3 (2 bits)
+    0  SE(CarbonDioxideEmission) -> 4
+    1  SE(RenewableGenerationPercentage) -> 5
+    2  SE(PowerRangeStart) -> 6
+    3  undeclared
+  state 4 (2 bits)
+    0  SE(RenewableGenerationPercentage) -> 5
+    1  SE(PowerRangeStart) -> 6
+    2  undeclared
+  state 5 (1 bits)
+    0  SE(PowerRangeStart) -> 6
+    1  undeclared
+  state 6 (1 bits)
+    0  EE
+    1  undeclared
+
+PriceRuleStack  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Duration) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(PriceRule) x1..8 -> 2/3/2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+  state 3 (2 bits)
+    0  SE(PriceRule) x1..8 -> 2/3/2
+    1  EE
+    2  undeclared
+
+PriceRuleStackList  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(PriceRuleStack) x1..1024 -> 1/2/1
+    1  undeclared
+  state 1 (1 bits)
+    0  EE
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(PriceRuleStack) x1..1024 -> 1/2/1
+    1  EE
+    2  undeclared
+
+OverstayRule  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (2 bits)
+    0  SE(OverstayRuleDescription) -> 1
+    1  SE(StartTime) -> 2
+    2  undeclared
+  state 1 (1 bits)
+    0  SE(StartTime) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(OverstayFee) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  SE(OverstayFeePeriod) -> 4
+    1  undeclared
+  state 4 (1 bits)
+    0  EE
+    1  undeclared
+
+OverstayRuleList  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (2 bits)
+    0  SE(OverstayTimeThreshold) -> 1
+    1  SE(OverstayPowerThreshold) -> 2
+    2  SE(OverstayRule) x1..5 -> 3/4/3
+    3  undeclared
+  state 1 (2 bits)
+    0  SE(OverstayPowerThreshold) -> 2
+    1  SE(OverstayRule) x1..5 -> 3/4/3
+    2  undeclared
+  state 2 (1 bits)
+    0  SE(OverstayRule) x1..5 -> 3/4/3
+    1  undeclared
+  state 3 (1 bits)
+    0  EE
+    1  undeclared
+  state 4 (2 bits)
+    0  SE(OverstayRule) x1..5 -> 3/4/3
+    1  EE
+    2  undeclared
+
+AdditionalService  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(ServiceName) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ServiceFee) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+AdditionalServiceList  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(AdditionalService) x1..5 -> 1/2/1
+    1  undeclared
+  state 1 (1 bits)
+    0  EE
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(AdditionalService) x1..5 -> 1/2/1
+    1  EE
+    2  undeclared
+
+AbsolutePriceSchedule  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (2 bits)
+    0  AT(Id) -> 1
+    1  SE(TimeAnchor) -> 2
+    2  undeclared
+  state 1 (1 bits)
+    0  SE(TimeAnchor) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(PriceScheduleID) -> 3
+    1  undeclared
+  state 3 (2 bits)
+    0  SE(PriceScheduleDescription) -> 4
+    1  SE(Currency) -> 5
+    2  undeclared
+  state 4 (1 bits)
+    0  SE(Currency) -> 5
+    1  undeclared
+  state 5 (1 bits)
+    0  SE(Language) -> 6
+    1  undeclared
+  state 6 (1 bits)
+    0  SE(PriceAlgorithm) -> 7
+    1  undeclared
+  state 7 (3 bits)
+    0  SE(MinimumCost) -> 8
+    1  SE(MaximumCost) -> 9
+    2  SE(TaxRules) -> 10
+    3  SE(PriceRuleStacks) -> 11
+    4  undeclared
+  state 8 (2 bits)
+    0  SE(MaximumCost) -> 9
+    1  SE(TaxRules) -> 10
+    2  SE(PriceRuleStacks) -> 11
+    3  undeclared
+  state 9 (2 bits)
+    0  SE(TaxRules) -> 10
+    1  SE(PriceRuleStacks) -> 11
+    2  undeclared
+  state 10 (1 bits)
+    0  SE(PriceRuleStacks) -> 11
+    1  undeclared
+  state 11 (2 bits)
+    0  SE(OverstayRules) -> 12
+    1  SE(AdditionalSelectedServices) -> 13
+    2  EE
+    3  undeclared
+  state 12 (2 bits)
+    0  SE(AdditionalSelectedServices) -> 13
+    1  EE
+    2  undeclared
+  state 13 (1 bits)
+    0  EE
+    1  undeclared
+
+PriceLevelScheduleEntry  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Duration) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(PriceLevel) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+PriceLevelScheduleEntryList  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(PriceLevelScheduleEntry) x1..1024 -> 1/2/1
+    1  undeclared
+  state 1 (1 bits)
+    0  EE
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(PriceLevelScheduleEntry) x1..1024 -> 1/2/1
+    1  EE
+    2  undeclared
+
+PriceLevelSchedule  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (2 bits)
+    0  AT(Id) -> 1
+    1  SE(TimeAnchor) -> 2
+    2  undeclared
+  state 1 (1 bits)
+    0  SE(TimeAnchor) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(PriceScheduleID) -> 3
+    1  undeclared
+  state 3 (2 bits)
+    0  SE(PriceScheduleDescription) -> 4
+    1  SE(NumberOfPriceLevels) -> 5
+    2  undeclared
+  state 4 (1 bits)
+    0  SE(NumberOfPriceLevels) -> 5
+    1  undeclared
+  state 5 (1 bits)
+    0  SE(PriceLevelScheduleEntries) -> 6
+    1  undeclared
+  state 6 (1 bits)
+    0  EE
+    1  undeclared
+
+Dynamic_SEResControlMode  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (3 bits)
+    0  SE(DepartureTime) -> 1
+    1  SE(MinimumSOC) -> 2
+    2  SE(TargetSOC) -> 3
+    3  SE(AbsolutePriceSchedule) -> 4
+    4  SE(PriceLevelSchedule) -> 4
+    5  EE
+    6  undeclared
+  state 1 (3 bits)
+    0  SE(MinimumSOC) -> 2
+    1  SE(TargetSOC) -> 3
+    2  SE(AbsolutePriceSchedule) -> 4
+    3  SE(PriceLevelSchedule) -> 4
+    4  EE
+    5  undeclared
+  state 2 (3 bits)
+    0  SE(TargetSOC) -> 3
+    1  SE(AbsolutePriceSchedule) -> 4
+    2  SE(PriceLevelSchedule) -> 4
+    3  EE
+    4  undeclared
+  state 3 (2 bits)
+    0  SE(AbsolutePriceSchedule) -> 4
+    1  SE(PriceLevelSchedule) -> 4
+    2  EE
+    3  undeclared
+  state 4 (1 bits)
+    0  EE
+    1  undeclared
+
+PowerScheduleEntryList  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(PowerScheduleEntry) x1..1024 -> 1/2/1
+    1  undeclared
+  state 1 (1 bits)
+    0  EE
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(PowerScheduleEntry) x1..1024 -> 1/2/1
+    1  EE
+    2  undeclared
+
+PowerSchedule  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(TimeAnchor) -> 1
+    1  undeclared
+  state 1 (2 bits)
+    0  SE(AvailableEnergy) -> 2
+    1  SE(PowerTolerance) -> 3
+    2  SE(PowerScheduleEntries) -> 4
+    3  undeclared
+  state 2 (2 bits)
+    0  SE(PowerTolerance) -> 3
+    1  SE(PowerScheduleEntries) -> 4
+    2  undeclared
+  state 3 (1 bits)
+    0  SE(PowerScheduleEntries) -> 4
+    1  undeclared
+  state 4 (1 bits)
+    0  EE
+    1  undeclared
+
+ChargingSchedule  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(PowerSchedule) -> 1
+    1  undeclared
+  state 1 (2 bits)
+    0  SE(AbsolutePriceSchedule) -> 2
+    1  SE(PriceLevelSchedule) -> 2
+    2  EE
+    3  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+ScheduleTuple  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(ScheduleTupleID) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ChargingSchedule) -> 2
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(DischargingSchedule) -> 3
+    1  EE
+    2  undeclared
+  state 3 (1 bits)
+    0  EE
+    1  undeclared
+
+Scheduled_SEResControlMode  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(ScheduleTuple) x1..3 -> 1/2/1
+    1  undeclared
+  state 1 (1 bits)
+    0  EE
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(ScheduleTuple) x1..3 -> 1/2/1
+    1  EE
+    2  undeclared
+
+ScheduleExchangeRes  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ResponseCode) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(EVSEProcessing) -> 3
+    1  undeclared
+  state 3 (2 bits)
+    0  SE(GoToPause) -> 4
+    1  SE(Dynamic_SEResControlMode) -> 5
+    2  SE(Scheduled_SEResControlMode) -> 5
+    3  undeclared
+  state 4 (2 bits)
+    0  SE(Dynamic_SEResControlMode) -> 5
+    1  SE(Scheduled_SEResControlMode) -> 5
+    2  undeclared
+  state 5 (1 bits)
+    0  EE
+    1  undeclared
+
+ServiceDetailReq  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ServiceID) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+Parameter  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  AT(Name) -> 1
+    1  undeclared
+  state 1 (3 bits)
+    0  SE(boolValue) -> 2
+    1  SE(byteValue) -> 2
+    2  SE(shortValue) -> 2
+    3  SE(intValue) -> 2
+    4  SE(rationalNumber) -> 2
+    5  SE(finiteString) -> 2
+    6  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+ParameterSet  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(ParameterSetID) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(Parameter) x1..32 -> 2/3/2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+  state 3 (2 bits)
+    0  SE(Parameter) x1..32 -> 2/3/2
+    1  EE
+    2  undeclared
+
+ServiceParameterList  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(ParameterSet) x1..32 -> 1/2/1
+    1  undeclared
+  state 1 (1 bits)
+    0  EE
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(ParameterSet) x1..32 -> 1/2/1
+    1  EE
+    2  undeclared
+
+ServiceDetailRes  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ResponseCode) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(ServiceID) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  SE(ServiceParameterList) -> 4
+    1  undeclared
+  state 4 (1 bits)
+    0  EE
+    1  undeclared
+
+ServiceIDList  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(ServiceID) x1..16 -> 1/2/1
+    1  undeclared
+  state 1 (1 bits)
+    0  EE
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(ServiceID) x1..16 -> 1/2/1
+    1  EE
+    2  undeclared
+
+ServiceDiscoveryReq  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (2 bits)
+    0  SE(SupportedServiceIDs) -> 2
+    1  EE
+    2  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+Service  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(ServiceID) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(FreeService) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+ServiceList  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Service) x1..8 -> 1/2/1
+    1  undeclared
+  state 1 (1 bits)
+    0  EE
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(Service) x1..8 -> 1/2/1
+    1  EE
+    2  undeclared
+
+ServiceDiscoveryRes  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ResponseCode) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(ServiceRenegotiationSupported) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  SE(EnergyTransferServiceList) -> 4
+    1  undeclared
+  state 4 (2 bits)
+    0  SE(VASList) -> 5
+    1  EE
+    2  undeclared
+  state 5 (1 bits)
+    0  EE
+    1  undeclared
+
+SelectedService  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(ServiceID) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ParameterSetID) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+SelectedServiceList  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(SelectedService) x1..16 -> 1/2/1
+    1  undeclared
+  state 1 (1 bits)
+    0  EE
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(SelectedService) x1..16 -> 1/2/1
+    1  EE
+    2  undeclared
+
+ServiceSelectionReq  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(SelectedEnergyTransferService) -> 2
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(SelectedVASList) -> 3
+    1  EE
+    2  undeclared
+  state 3 (1 bits)
+    0  EE
+    1  undeclared
+
+ServiceSelectionRes  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ResponseCode) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+SessionSetupReq  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(EVCCID) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+SessionSetupRes  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ResponseCode) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(EVSEID) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  EE
+    1  undeclared
+
+SessionStopReq  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ChargingSession) -> 2
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(EVTerminationCode) -> 3
+    1  SE(EVTerminationExplanation) -> 4
+    2  EE
+    3  undeclared
+  state 3 (2 bits)
+    0  SE(EVTerminationExplanation) -> 4
+    1  EE
+    2  undeclared
+  state 4 (1 bits)
+    0  EE
+    1  undeclared
+
+SessionStopRes  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ResponseCode) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+VehicleCheckInReq  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(EVCheckInStatus) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(ParkingMethod) -> 3
+    1  undeclared
+  state 3 (3 bits)
+    0  SE(VehicleFrame) -> 4
+    1  SE(DeviceOffset) -> 5
+    2  SE(VehicleTravel) -> 6
+    3  EE
+    4  undeclared
+  state 4 (2 bits)
+    0  SE(DeviceOffset) -> 5
+    1  SE(VehicleTravel) -> 6
+    2  EE
+    3  undeclared
+  state 5 (2 bits)
+    0  SE(VehicleTravel) -> 6
+    1  EE
+    2  undeclared
+  state 6 (1 bits)
+    0  EE
+    1  undeclared
+
+VehicleCheckInRes  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ResponseCode) -> 2
+    1  undeclared
+  state 2 (3 bits)
+    0  SE(ParkingSpace) -> 3
+    1  SE(DeviceLocation) -> 4
+    2  SE(TargetDistance) -> 5
+    3  EE
+    4  undeclared
+  state 3 (2 bits)
+    0  SE(DeviceLocation) -> 4
+    1  SE(TargetDistance) -> 5
+    2  EE
+    3  undeclared
+  state 4 (2 bits)
+    0  SE(TargetDistance) -> 5
+    1  EE
+    2  undeclared
+  state 5 (1 bits)
+    0  EE
+    1  undeclared
+
+VehicleCheckOutReq  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(EVCheckOutStatus) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(CheckOutTime) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  EE
+    1  undeclared
+
+VehicleCheckOutRes  <urn:iso:std:iso:15118:-20:CommonMessages>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ResponseCode) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(EVSECheckOutStatus) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  EE
+    1  undeclared
+
+schema <urn:iso:std:iso:15118:-20:CommonMessages> (6 bits, 54 elements)
+    0  SE(AuthorizationReq)
+    1  SE(AuthorizationRes)
+    2  SE(AuthorizationSetupReq)
+    3  SE(AuthorizationSetupRes)
+    7  SE(CertificateInstallationReq)
+    8  SE(CertificateInstallationRes)
+    16  SE(MeteringConfirmationReq)
+    17  SE(MeteringConfirmationRes)
+    21  SE(PowerDeliveryReq)
+    22  SE(PowerDeliveryRes)
+    27  SE(ScheduleExchangeReq)
+    28  SE(ScheduleExchangeRes)
+    29  SE(ServiceDetailReq)
+    30  SE(ServiceDetailRes)
+    31  SE(ServiceDiscoveryReq)
+    32  SE(ServiceDiscoveryRes)
+    33  SE(ServiceSelectionReq)
+    34  SE(ServiceSelectionRes)
+    35  SE(SessionSetupReq)
+    36  SE(SessionSetupRes)
+    37  SE(SessionStopReq)
+    38  SE(SessionStopRes)
+    49  SE(VehicleCheckInReq)
+    50  SE(VehicleCheckInRes)
+    51  SE(VehicleCheckOutReq)
+    52  SE(VehicleCheckOutRes)
+
+fragment <urn:iso:std:iso:15118:-20:CommonMessages> (9 bits, 281 elements)
+    0  SE(AbsolutePriceSchedule)
+    128  SE(OEMProvisioningCertificateChain)
+    151  SE(PnC_AReqAuthorizationMode)
+    167  SE(PriceLevelSchedule)
+    231  SE(SignedInstallationData)
+    232  SE(SignedMeteringData)
+
+DC_CableCheckReq  <urn:iso:std:iso:15118:-20:DC>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  EE
+    1  undeclared
+
+DC_CableCheckRes  <urn:iso:std:iso:15118:-20:DC>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ResponseCode) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(EVSEProcessing) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  EE
+    1  undeclared
+
+DisplayParameters  <urn:iso:std:iso:15118:-20:CommonTypes>
+  state 0 (4 bits)
+    0  SE(PresentSOC) -> 1
+    1  SE(MinimumSOC) -> 2
+    2  SE(TargetSOC) -> 3
+    3  SE(MaximumSOC) -> 4
+    4  SE(RemainingTimeToMinimumSOC) -> 5
+    5  SE(RemainingTimeToTargetSOC) -> 6
+    6  SE(RemainingTimeToMaximumSOC) -> 7
+    7  SE(ChargingComplete) -> 8
+    8  SE(BatteryEnergyCapacity) -> 9
+    9  SE(InletHot) -> 10
+    10  EE
+    11  undeclared
+  state 1 (4 bits)
+    0  SE(MinimumSOC) -> 2
+    1  SE(TargetSOC) -> 3
+    2  SE(MaximumSOC) -> 4
+    3  SE(RemainingTimeToMinimumSOC) -> 5
+    4  SE(RemainingTimeToTargetSOC) -> 6
+    5  SE(RemainingTimeToMaximumSOC) -> 7
+    6  SE(ChargingComplete) -> 8
+    7  SE(BatteryEnergyCapacity) -> 9
+    8  SE(InletHot) -> 10
+    9  EE
+    10  undeclared
+  state 2 (4 bits)
+    0  SE(TargetSOC) -> 3
+    1  SE(MaximumSOC) -> 4
+    2  SE(RemainingTimeToMinimumSOC) -> 5
+    3  SE(RemainingTimeToTargetSOC) -> 6
+    4  SE(RemainingTimeToMaximumSOC) -> 7
+    5  SE(ChargingComplete) -> 8
+    6  SE(BatteryEnergyCapacity) -> 9
+    7  SE(InletHot) -> 10
+    8  EE
+    9  undeclared
+  state 3 (4 bits)
+    0  SE(MaximumSOC) -> 4
+    1  SE(RemainingTimeToMinimumSOC) -> 5
+    2  SE(RemainingTimeToTargetSOC) -> 6
+    3  SE(RemainingTimeToMaximumSOC) -> 7
+    4  SE(ChargingComplete) -> 8
+    5  SE(BatteryEnergyCapacity) -> 9
+    6  SE(InletHot) -> 10
+    7  EE
+    8  undeclared
+  state 4 (3 bits)
+    0  SE(RemainingTimeToMinimumSOC) -> 5
+    1  SE(RemainingTimeToTargetSOC) -> 6
+    2  SE(RemainingTimeToMaximumSOC) -> 7
+    3  SE(ChargingComplete) -> 8
+    4  SE(BatteryEnergyCapacity) -> 9
+    5  SE(InletHot) -> 10
+    6  EE
+    7  undeclared
+  state 5 (3 bits)
+    0  SE(RemainingTimeToTargetSOC) -> 6
+    1  SE(RemainingTimeToMaximumSOC) -> 7
+    2  SE(ChargingComplete) -> 8
+    3  SE(BatteryEnergyCapacity) -> 9
+    4  SE(InletHot) -> 10
+    5  EE
+    6  undeclared
+  state 6 (3 bits)
+    0  SE(RemainingTimeToMaximumSOC) -> 7
+    1  SE(ChargingComplete) -> 8
+    2  SE(BatteryEnergyCapacity) -> 9
+    3  SE(InletHot) -> 10
+    4  EE
+    5  undeclared
+  state 7 (3 bits)
+    0  SE(ChargingComplete) -> 8
+    1  SE(BatteryEnergyCapacity) -> 9
+    2  SE(InletHot) -> 10
+    3  EE
+    4  undeclared
+  state 8 (2 bits)
+    0  SE(BatteryEnergyCapacity) -> 9
+    1  SE(InletHot) -> 10
+    2  EE
+    3  undeclared
+  state 9 (2 bits)
+    0  SE(InletHot) -> 10
+    1  EE
+    2  undeclared
+  state 10 (1 bits)
+    0  EE
+    1  undeclared
+
+BPT_Dynamic_DC_CLReqControlMode  <urn:iso:std:iso:15118:-20:DC>
+  state 0 (2 bits)
+    0  SE(DepartureTime) -> 1
+    1  SE(EVTargetEnergyRequest) -> 2
+    2  undeclared
+  state 1 (1 bits)
+    0  SE(EVTargetEnergyRequest) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(EVMaximumEnergyRequest) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  SE(EVMinimumEnergyRequest) -> 4
+    1  undeclared
+  state 4 (1 bits)
+    0  SE(EVMaximumChargePower) -> 5
+    1  undeclared
+  state 5 (1 bits)
+    0  SE(EVMinimumChargePower) -> 6
+    1  undeclared
+  state 6 (1 bits)
+    0  SE(EVMaximumChargeCurrent) -> 7
+    1  undeclared
+  state 7 (1 bits)
+    0  SE(EVMaximumVoltage) -> 8
+    1  undeclared
+  state 8 (1 bits)
+    0  SE(EVMinimumVoltage) -> 9
+    1  undeclared
+  state 9 (1 bits)
+    0  SE(EVMaximumDischargePower) -> 10
+    1  undeclared
+  state 10 (1 bits)
+    0  SE(EVMinimumDischargePower) -> 11
+    1  undeclared
+  state 11 (1 bits)
+    0  SE(EVMaximumDischargeCurrent) -> 12
+    1  undeclared
+  state 12 (2 bits)
+    0  SE(EVMaximumV2XEnergyRequest) -> 13
+    1  SE(EVMinimumV2XEnergyRequest) -> 14
+    2  EE
+    3  undeclared
+  state 13 (2 bits)
+    0  SE(EVMinimumV2XEnergyRequest) -> 14
+    1  EE
+    2  undeclared
+  state 14 (1 bits)
+    0  EE
+    1  undeclared
+
+BPT_Scheduled_DC_CLReqControlMode  <urn:iso:std:iso:15118:-20:DC>
+  state 0 (3 bits)
+    0  SE(EVTargetEnergyRequest) -> 1
+    1  SE(EVMaximumEnergyRequest) -> 2
+    2  SE(EVMinimumEnergyRequest) -> 3
+    3  SE(EVTargetCurrent) -> 4
+    4  undeclared
+  state 1 (2 bits)
+    0  SE(EVMaximumEnergyRequest) -> 2
+    1  SE(EVMinimumEnergyRequest) -> 3
+    2  SE(EVTargetCurrent) -> 4
+    3  undeclared
+  state 2 (2 bits)
+    0  SE(EVMinimumEnergyRequest) -> 3
+    1  SE(EVTargetCurrent) -> 4
+    2  undeclared
+  state 3 (1 bits)
+    0  SE(EVTargetCurrent) -> 4
+    1  undeclared
+  state 4 (1 bits)
+    0  SE(EVTargetVoltage) -> 5
+    1  undeclared
+  state 5 (4 bits)
+    0  SE(EVMaximumChargePower) -> 6
+    1  SE(EVMinimumChargePower) -> 7
+    2  SE(EVMaximumChargeCurrent) -> 8
+    3  SE(EVMaximumVoltage) -> 9
+    4  SE(EVMinimumVoltage) -> 10
+    5  SE(EVMaximumDischargePower) -> 11
+    6  SE(EVMinimumDischargePower) -> 12
+    7  SE(EVMaximumDischargeCurrent) -> 13
+    8  EE
+    9  undeclared
+  state 6 (4 bits)
+    0  SE(EVMinimumChargePower) -> 7
+    1  SE(EVMaximumChargeCurrent) -> 8
+    2  SE(EVMaximumVoltage) -> 9
+    3  SE(EVMinimumVoltage) -> 10
+    4  SE(EVMaximumDischargePower) -> 11
+    5  SE(EVMinimumDischargePower) -> 12
+    6  SE(EVMaximumDischargeCurrent) -> 13
+    7  EE
+    8  undeclared
+  state 7 (3 bits)
+    0  SE(EVMaximumChargeCurrent) -> 8
+    1  SE(EVMaximumVoltage) -> 9
+    2  SE(EVMinimumVoltage) -> 10
+    3  SE(EVMaximumDischargePower) -> 11
+    4  SE(EVMinimumDischargePower) -> 12
+    5  SE(EVMaximumDischargeCurrent) -> 13
+    6  EE
+    7  undeclared
+  state 8 (3 bits)
+    0  SE(EVMaximumVoltage) -> 9
+    1  SE(EVMinimumVoltage) -> 10
+    2  SE(EVMaximumDischargePower) -> 11
+    3  SE(EVMinimumDischargePower) -> 12
+    4  SE(EVMaximumDischargeCurrent) -> 13
+    5  EE
+    6  undeclared
+  state 9 (3 bits)
+    0  SE(EVMinimumVoltage) -> 10
+    1  SE(EVMaximumDischargePower) -> 11
+    2  SE(EVMinimumDischargePower) -> 12
+    3  SE(EVMaximumDischargeCurrent) -> 13
+    4  EE
+    5  undeclared
+  state 10 (3 bits)
+    0  SE(EVMaximumDischargePower) -> 11
+    1  SE(EVMinimumDischargePower) -> 12
+    2  SE(EVMaximumDischargeCurrent) -> 13
+    3  EE
+    4  undeclared
+  state 11 (2 bits)
+    0  SE(EVMinimumDischargePower) -> 12
+    1  SE(EVMaximumDischargeCurrent) -> 13
+    2  EE
+    3  undeclared
+  state 12 (2 bits)
+    0  SE(EVMaximumDischargeCurrent) -> 13
+    1  EE
+    2  undeclared
+  state 13 (1 bits)
+    0  EE
+    1  undeclared
+
+Dynamic_DC_CLReqControlMode  <urn:iso:std:iso:15118:-20:DC>
+  state 0 (2 bits)
+    0  SE(DepartureTime) -> 1
+    1  SE(EVTargetEnergyRequest) -> 2
+    2  undeclared
+  state 1 (1 bits)
+    0  SE(EVTargetEnergyRequest) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(EVMaximumEnergyRequest) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  SE(EVMinimumEnergyRequest) -> 4
+    1  undeclared
+  state 4 (1 bits)
+    0  SE(EVMaximumChargePower) -> 5
+    1  undeclared
+  state 5 (1 bits)
+    0  SE(EVMinimumChargePower) -> 6
+    1  undeclared
+  state 6 (1 bits)
+    0  SE(EVMaximumChargeCurrent) -> 7
+    1  undeclared
+  state 7 (1 bits)
+    0  SE(EVMaximumVoltage) -> 8
+    1  undeclared
+  state 8 (1 bits)
+    0  SE(EVMinimumVoltage) -> 9
+    1  undeclared
+  state 9 (1 bits)
+    0  EE
+    1  undeclared
+
+Scheduled_DC_CLReqControlMode  <urn:iso:std:iso:15118:-20:DC>
+  state 0 (3 bits)
+    0  SE(EVTargetEnergyRequest) -> 1
+    1  SE(EVMaximumEnergyRequest) -> 2
+    2  SE(EVMinimumEnergyRequest) -> 3
+    3  SE(EVTargetCurrent) -> 4
+    4  undeclared
+  state 1 (2 bits)
+    0  SE(EVMaximumEnergyRequest) -> 2
+    1  SE(EVMinimumEnergyRequest) -> 3
+    2  SE(EVTargetCurrent) -> 4
+    3  undeclared
+  state 2 (2 bits)
+    0  SE(EVMinimumEnergyRequest) -> 3
+    1  SE(EVTargetCurrent) -> 4
+    2  undeclared
+  state 3 (1 bits)
+    0  SE(EVTargetCurrent) -> 4
+    1  undeclared
+  state 4 (1 bits)
+    0  SE(EVTargetVoltage) -> 5
+    1  undeclared
+  state 5 (3 bits)
+    0  SE(EVMaximumChargePower) -> 6
+    1  SE(EVMinimumChargePower) -> 7
+    2  SE(EVMaximumChargeCurrent) -> 8
+    3  SE(EVMaximumVoltage) -> 9
+    4  SE(EVMinimumVoltage) -> 10
+    5  EE
+    6  undeclared
+  state 6 (3 bits)
+    0  SE(EVMinimumChargePower) -> 7
+    1  SE(EVMaximumChargeCurrent) -> 8
+    2  SE(EVMaximumVoltage) -> 9
+    3  SE(EVMinimumVoltage) -> 10
+    4  EE
+    5  undeclared
+  state 7 (3 bits)
+    0  SE(EVMaximumChargeCurrent) -> 8
+    1  SE(EVMaximumVoltage) -> 9
+    2  SE(EVMinimumVoltage) -> 10
+    3  EE
+    4  undeclared
+  state 8 (2 bits)
+    0  SE(EVMaximumVoltage) -> 9
+    1  SE(EVMinimumVoltage) -> 10
+    2  EE
+    3  undeclared
+  state 9 (2 bits)
+    0  SE(EVMinimumVoltage) -> 10
+    1  EE
+    2  undeclared
+  state 10 (1 bits)
+    0  EE
+    1  undeclared
+
+DC_ChargeLoopReq  <urn:iso:std:iso:15118:-20:DC>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (2 bits)
+    0  SE(DisplayParameters) -> 2
+    1  SE(MeterInfoRequested) -> 3
+    2  undeclared
+  state 2 (1 bits)
+    0  SE(MeterInfoRequested) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  SE(EVPresentVoltage) -> 4
+    1  undeclared
+  state 4 (3 bits)
+    0  SE(BPT_Dynamic_DC_CLReqControlMode) -> 5
+    1  SE(BPT_Scheduled_DC_CLReqControlMode) -> 5
+    2  SE(CLReqControlMode) -> 5  (opaque)
+    3  SE(Dynamic_DC_CLReqControlMode) -> 5
+    4  SE(Scheduled_DC_CLReqControlMode) -> 5
+    5  undeclared
+  state 5 (1 bits)
+    0  EE
+    1  undeclared
+
+BPT_Dynamic_DC_CLResControlMode  <urn:iso:std:iso:15118:-20:DC>
+  state 0 (3 bits)
+    0  SE(DepartureTime) -> 1
+    1  SE(MinimumSOC) -> 2
+    2  SE(TargetSOC) -> 3
+    3  SE(AckMaxDelay) -> 4
+    4  SE(EVSEMaximumChargePower) -> 5
+    5  undeclared
+  state 1 (3 bits)
+    0  SE(MinimumSOC) -> 2
+    1  SE(TargetSOC) -> 3
+    2  SE(AckMaxDelay) -> 4
+    3  SE(EVSEMaximumChargePower) -> 5
+    4  undeclared
+  state 2 (2 bits)
+    0  SE(TargetSOC) -> 3
+    1  SE(AckMaxDelay) -> 4
+    2  SE(EVSEMaximumChargePower) -> 5
+    3  undeclared
+  state 3 (2 bits)
+    0  SE(AckMaxDelay) -> 4
+    1  SE(EVSEMaximumChargePower) -> 5
+    2  undeclared
+  state 4 (1 bits)
+    0  SE(EVSEMaximumChargePower) -> 5
+    1  undeclared
+  state 5 (1 bits)
+    0  SE(EVSEMinimumChargePower) -> 6
+    1  undeclared
+  state 6 (1 bits)
+    0  SE(EVSEMaximumChargeCurrent) -> 7
+    1  undeclared
+  state 7 (1 bits)
+    0  SE(EVSEMaximumVoltage) -> 8
+    1  undeclared
+  state 8 (1 bits)
+    0  SE(EVSEMaximumDischargePower) -> 9
+    1  undeclared
+  state 9 (1 bits)
+    0  SE(EVSEMinimumDischargePower) -> 10
+    1  undeclared
+  state 10 (1 bits)
+    0  SE(EVSEMaximumDischargeCurrent) -> 11
+    1  undeclared
+  state 11 (1 bits)
+    0  SE(EVSEMinimumVoltage) -> 12
+    1  undeclared
+  state 12 (1 bits)
+    0  EE
+    1  undeclared
+
+BPT_Scheduled_DC_CLResControlMode  <urn:iso:std:iso:15118:-20:DC>
+  state 0 (4 bits)
+    0  SE(EVSEMaximumChargePower) -> 1
+    1  SE(EVSEMinimumChargePower) -> 2
+    2  SE(EVSEMaximumChargeCurrent) -> 3
+    3  SE(EVSEMaximumVoltage) -> 4
+    4  SE(EVSEMaximumDischargePower) -> 5
+    5  SE(EVSEMinimumDischargePower) -> 6
+    6  SE(EVSEMaximumDischargeCurrent) -> 7
+    7  SE(EVSEMinimumVoltage) -> 8
+    8  EE
+    9  undeclared
+  state 1 (4 bits)
+    0  SE(EVSEMinimumChargePower) -> 2
+    1  SE(EVSEMaximumChargeCurrent) -> 3
+    2  SE(EVSEMaximumVoltage) -> 4
+    3  SE(EVSEMaximumDischargePower) -> 5
+    4  SE(EVSEMinimumDischargePower) -> 6
+    5  SE(EVSEMaximumDischargeCurrent) -> 7
+    6  SE(EVSEMinimumVoltage) -> 8
+    7  EE
+    8  undeclared
+  state 2 (3 bits)
+    0  SE(EVSEMaximumChargeCurrent) -> 3
+    1  SE(EVSEMaximumVoltage) -> 4
+    2  SE(EVSEMaximumDischargePower) -> 5
+    3  SE(EVSEMinimumDischargePower) -> 6
+    4  SE(EVSEMaximumDischargeCurrent) -> 7
+    5  SE(EVSEMinimumVoltage) -> 8
+    6  EE
+    7  undeclared
+  state 3 (3 bits)
+    0  SE(EVSEMaximumVoltage) -> 4
+    1  SE(EVSEMaximumDischargePower) -> 5
+    2  SE(EVSEMinimumDischargePower) -> 6
+    3  SE(EVSEMaximumDischargeCurrent) -> 7
+    4  SE(EVSEMinimumVoltage) -> 8
+    5  EE
+    6  undeclared
+  state 4 (3 bits)
+    0  SE(EVSEMaximumDischargePower) -> 5
+    1  SE(EVSEMinimumDischargePower) -> 6
+    2  SE(EVSEMaximumDischargeCurrent) -> 7
+    3  SE(EVSEMinimumVoltage) -> 8
+    4  EE
+    5  undeclared
+  state 5 (3 bits)
+    0  SE(EVSEMinimumDischargePower) -> 6
+    1  SE(EVSEMaximumDischargeCurrent) -> 7
+    2  SE(EVSEMinimumVoltage) -> 8
+    3  EE
+    4  undeclared
+  state 6 (2 bits)
+    0  SE(EVSEMaximumDischargeCurrent) -> 7
+    1  SE(EVSEMinimumVoltage) -> 8
+    2  EE
+    3  undeclared
+  state 7 (2 bits)
+    0  SE(EVSEMinimumVoltage) -> 8
+    1  EE
+    2  undeclared
+  state 8 (1 bits)
+    0  EE
+    1  undeclared
+
+Dynamic_DC_CLResControlMode  <urn:iso:std:iso:15118:-20:DC>
+  state 0 (3 bits)
+    0  SE(DepartureTime) -> 1
+    1  SE(MinimumSOC) -> 2
+    2  SE(TargetSOC) -> 3
+    3  SE(AckMaxDelay) -> 4
+    4  SE(EVSEMaximumChargePower) -> 5
+    5  undeclared
+  state 1 (3 bits)
+    0  SE(MinimumSOC) -> 2
+    1  SE(TargetSOC) -> 3
+    2  SE(AckMaxDelay) -> 4
+    3  SE(EVSEMaximumChargePower) -> 5
+    4  undeclared
+  state 2 (2 bits)
+    0  SE(TargetSOC) -> 3
+    1  SE(AckMaxDelay) -> 4
+    2  SE(EVSEMaximumChargePower) -> 5
+    3  undeclared
+  state 3 (2 bits)
+    0  SE(AckMaxDelay) -> 4
+    1  SE(EVSEMaximumChargePower) -> 5
+    2  undeclared
+  state 4 (1 bits)
+    0  SE(EVSEMaximumChargePower) -> 5
+    1  undeclared
+  state 5 (1 bits)
+    0  SE(EVSEMinimumChargePower) -> 6
+    1  undeclared
+  state 6 (1 bits)
+    0  SE(EVSEMaximumChargeCurrent) -> 7
+    1  undeclared
+  state 7 (1 bits)
+    0  SE(EVSEMaximumVoltage) -> 8
+    1  undeclared
+  state 8 (1 bits)
+    0  EE
+    1  undeclared
+
+Scheduled_DC_CLResControlMode  <urn:iso:std:iso:15118:-20:DC>
+  state 0 (3 bits)
+    0  SE(EVSEMaximumChargePower) -> 1
+    1  SE(EVSEMinimumChargePower) -> 2
+    2  SE(EVSEMaximumChargeCurrent) -> 3
+    3  SE(EVSEMaximumVoltage) -> 4
+    4  EE
+    5  undeclared
+  state 1 (3 bits)
+    0  SE(EVSEMinimumChargePower) -> 2
+    1  SE(EVSEMaximumChargeCurrent) -> 3
+    2  SE(EVSEMaximumVoltage) -> 4
+    3  EE
+    4  undeclared
+  state 2 (2 bits)
+    0  SE(EVSEMaximumChargeCurrent) -> 3
+    1  SE(EVSEMaximumVoltage) -> 4
+    2  EE
+    3  undeclared
+  state 3 (2 bits)
+    0  SE(EVSEMaximumVoltage) -> 4
+    1  EE
+    2  undeclared
+  state 4 (1 bits)
+    0  EE
+    1  undeclared
+
+DC_ChargeLoopRes  <urn:iso:std:iso:15118:-20:DC>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ResponseCode) -> 2
+    1  undeclared
+  state 2 (3 bits)
+    0  SE(EVSEStatus) -> 3
+    1  SE(MeterInfo) -> 4
+    2  SE(Receipt) -> 5
+    3  SE(EVSEPresentCurrent) -> 6
+    4  undeclared
+  state 3 (2 bits)
+    0  SE(MeterInfo) -> 4
+    1  SE(Receipt) -> 5
+    2  SE(EVSEPresentCurrent) -> 6
+    3  undeclared
+  state 4 (2 bits)
+    0  SE(Receipt) -> 5
+    1  SE(EVSEPresentCurrent) -> 6
+    2  undeclared
+  state 5 (1 bits)
+    0  SE(EVSEPresentCurrent) -> 6
+    1  undeclared
+  state 6 (1 bits)
+    0  SE(EVSEPresentVoltage) -> 7
+    1  undeclared
+  state 7 (1 bits)
+    0  SE(EVSEPowerLimitAchieved) -> 8
+    1  undeclared
+  state 8 (1 bits)
+    0  SE(EVSECurrentLimitAchieved) -> 9
+    1  undeclared
+  state 9 (1 bits)
+    0  SE(EVSEVoltageLimitAchieved) -> 10
+    1  undeclared
+  state 10 (3 bits)
+    0  SE(BPT_Dynamic_DC_CLResControlMode) -> 11
+    1  SE(BPT_Scheduled_DC_CLResControlMode) -> 11
+    2  SE(CLResControlMode) -> 11  (opaque)
+    3  SE(Dynamic_DC_CLResControlMode) -> 11
+    4  SE(Scheduled_DC_CLResControlMode) -> 11
+    5  undeclared
+  state 11 (1 bits)
+    0  EE
+    1  undeclared
+
+BPT_DC_CPDReqEnergyTransferMode  <urn:iso:std:iso:15118:-20:DC>
+  state 0 (1 bits)
+    0  SE(EVMaximumChargePower) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(EVMinimumChargePower) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(EVMaximumChargeCurrent) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  SE(EVMinimumChargeCurrent) -> 4
+    1  undeclared
+  state 4 (1 bits)
+    0  SE(EVMaximumVoltage) -> 5
+    1  undeclared
+  state 5 (1 bits)
+    0  SE(EVMinimumVoltage) -> 6
+    1  undeclared
+  state 6 (2 bits)
+    0  SE(TargetSOC) -> 7
+    1  SE(EVMaximumDischargePower) -> 8
+    2  undeclared
+  state 7 (1 bits)
+    0  SE(EVMaximumDischargePower) -> 8
+    1  undeclared
+  state 8 (1 bits)
+    0  SE(EVMinimumDischargePower) -> 9
+    1  undeclared
+  state 9 (1 bits)
+    0  SE(EVMaximumDischargeCurrent) -> 10
+    1  undeclared
+  state 10 (1 bits)
+    0  SE(EVMinimumDischargeCurrent) -> 11
+    1  undeclared
+  state 11 (1 bits)
+    0  EE
+    1  undeclared
+
+DC_CPDReqEnergyTransferMode  <urn:iso:std:iso:15118:-20:DC>
+  state 0 (1 bits)
+    0  SE(EVMaximumChargePower) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(EVMinimumChargePower) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(EVMaximumChargeCurrent) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  SE(EVMinimumChargeCurrent) -> 4
+    1  undeclared
+  state 4 (1 bits)
+    0  SE(EVMaximumVoltage) -> 5
+    1  undeclared
+  state 5 (1 bits)
+    0  SE(EVMinimumVoltage) -> 6
+    1  undeclared
+  state 6 (2 bits)
+    0  SE(TargetSOC) -> 7
+    1  EE
+    2  undeclared
+  state 7 (1 bits)
+    0  EE
+    1  undeclared
+
+DC_ChargeParameterDiscoveryReq  <urn:iso:std:iso:15118:-20:DC>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (2 bits)
+    0  SE(BPT_DC_CPDReqEnergyTransferMode) -> 2
+    1  SE(DC_CPDReqEnergyTransferMode) -> 2
+    2  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+BPT_DC_CPDResEnergyTransferMode  <urn:iso:std:iso:15118:-20:DC>
+  state 0 (1 bits)
+    0  SE(EVSEMaximumChargePower) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(EVSEMinimumChargePower) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(EVSEMaximumChargeCurrent) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  SE(EVSEMinimumChargeCurrent) -> 4
+    1  undeclared
+  state 4 (1 bits)
+    0  SE(EVSEMaximumVoltage) -> 5
+    1  undeclared
+  state 5 (1 bits)
+    0  SE(EVSEMinimumVoltage) -> 6
+    1  undeclared
+  state 6 (2 bits)
+    0  SE(EVSEPowerRampLimitation) -> 7
+    1  SE(EVSEMaximumDischargePower) -> 8
+    2  undeclared
+  state 7 (1 bits)
+    0  SE(EVSEMaximumDischargePower) -> 8
+    1  undeclared
+  state 8 (1 bits)
+    0  SE(EVSEMinimumDischargePower) -> 9
+    1  undeclared
+  state 9 (1 bits)
+    0  SE(EVSEMaximumDischargeCurrent) -> 10
+    1  undeclared
+  state 10 (1 bits)
+    0  SE(EVSEMinimumDischargeCurrent) -> 11
+    1  undeclared
+  state 11 (1 bits)
+    0  EE
+    1  undeclared
+
+DC_CPDResEnergyTransferMode  <urn:iso:std:iso:15118:-20:DC>
+  state 0 (1 bits)
+    0  SE(EVSEMaximumChargePower) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(EVSEMinimumChargePower) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(EVSEMaximumChargeCurrent) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  SE(EVSEMinimumChargeCurrent) -> 4
+    1  undeclared
+  state 4 (1 bits)
+    0  SE(EVSEMaximumVoltage) -> 5
+    1  undeclared
+  state 5 (1 bits)
+    0  SE(EVSEMinimumVoltage) -> 6
+    1  undeclared
+  state 6 (2 bits)
+    0  SE(EVSEPowerRampLimitation) -> 7
+    1  EE
+    2  undeclared
+  state 7 (1 bits)
+    0  EE
+    1  undeclared
+
+DC_ChargeParameterDiscoveryRes  <urn:iso:std:iso:15118:-20:DC>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ResponseCode) -> 2
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(BPT_DC_CPDResEnergyTransferMode) -> 3
+    1  SE(DC_CPDResEnergyTransferMode) -> 3
+    2  undeclared
+  state 3 (1 bits)
+    0  EE
+    1  undeclared
+
+DC_PreChargeReq  <urn:iso:std:iso:15118:-20:DC>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(EVProcessing) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(EVPresentVoltage) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  SE(EVTargetVoltage) -> 4
+    1  undeclared
+  state 4 (1 bits)
+    0  EE
+    1  undeclared
+
+DC_PreChargeRes  <urn:iso:std:iso:15118:-20:DC>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ResponseCode) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(EVSEPresentVoltage) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  EE
+    1  undeclared
+
+DC_WeldingDetectionReq  <urn:iso:std:iso:15118:-20:DC>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(EVProcessing) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+DC_WeldingDetectionRes  <urn:iso:std:iso:15118:-20:DC>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ResponseCode) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(EVSEPresentVoltage) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  EE
+    1  undeclared
+
+schema <urn:iso:std:iso:15118:-20:DC> (6 bits, 48 elements)
+    11  SE(DC_CableCheckReq)
+    12  SE(DC_CableCheckRes)
+    13  SE(DC_ChargeLoopReq)
+    14  SE(DC_ChargeLoopRes)
+    15  SE(DC_ChargeParameterDiscoveryReq)
+    16  SE(DC_ChargeParameterDiscoveryRes)
+    17  SE(DC_PreChargeReq)
+    18  SE(DC_PreChargeRes)
+    19  SE(DC_WeldingDetectionReq)
+    20  SE(DC_WeldingDetectionRes)
+
+BPT_Dynamic_AC_CLReqControlMode  <urn:iso:std:iso:15118:-20:AC>
+  state 0 (2 bits)
+    0  SE(DepartureTime) -> 1
+    1  SE(EVTargetEnergyRequest) -> 2
+    2  undeclared
+  state 1 (1 bits)
+    0  SE(EVTargetEnergyRequest) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(EVMaximumEnergyRequest) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  SE(EVMinimumEnergyRequest) -> 4
+    1  undeclared
+  state 4 (1 bits)
+    0  SE(EVMaximumChargePower) -> 5
+    1  undeclared
+  state 5 (2 bits)
+    0  SE(EVMaximumChargePower_L2) -> 6
+    1  SE(EVMaximumChargePower_L3) -> 7
+    2  SE(EVMinimumChargePower) -> 8
+    3  undeclared
+  state 6 (2 bits)
+    0  SE(EVMaximumChargePower_L3) -> 7
+    1  SE(EVMinimumChargePower) -> 8
+    2  undeclared
+  state 7 (1 bits)
+    0  SE(EVMinimumChargePower) -> 8
+    1  undeclared
+  state 8 (2 bits)
+    0  SE(EVMinimumChargePower_L2) -> 9
+    1  SE(EVMinimumChargePower_L3) -> 10
+    2  SE(EVPresentActivePower) -> 11
+    3  undeclared
+  state 9 (2 bits)
+    0  SE(EVMinimumChargePower_L3) -> 10
+    1  SE(EVPresentActivePower) -> 11
+    2  undeclared
+  state 10 (1 bits)
+    0  SE(EVPresentActivePower) -> 11
+    1  undeclared
+  state 11 (2 bits)
+    0  SE(EVPresentActivePower_L2) -> 12
+    1  SE(EVPresentActivePower_L3) -> 13
+    2  SE(EVPresentReactivePower) -> 14
+    3  undeclared
+  state 12 (2 bits)
+    0  SE(EVPresentActivePower_L3) -> 13
+    1  SE(EVPresentReactivePower) -> 14
+    2  undeclared
+  state 13 (1 bits)
+    0  SE(EVPresentReactivePower) -> 14
+    1  undeclared
+  state 14 (2 bits)
+    0  SE(EVPresentReactivePower_L2) -> 15
+    1  SE(EVPresentReactivePower_L3) -> 16
+    2  SE(EVMaximumDischargePower) -> 17
+    3  undeclared
+  state 15 (2 bits)
+    0  SE(EVPresentReactivePower_L3) -> 16
+    1  SE(EVMaximumDischargePower) -> 17
+    2  undeclared
+  state 16 (1 bits)
+    0  SE(EVMaximumDischargePower) -> 17
+    1  undeclared
+  state 17 (2 bits)
+    0  SE(EVMaximumDischargePower_L2) -> 18
+    1  SE(EVMaximumDischargePower_L3) -> 19
+    2  SE(EVMinimumDischargePower) -> 20
+    3  undeclared
+  state 18 (2 bits)
+    0  SE(EVMaximumDischargePower_L3) -> 19
+    1  SE(EVMinimumDischargePower) -> 20
+    2  undeclared
+  state 19 (1 bits)
+    0  SE(EVMinimumDischargePower) -> 20
+    1  undeclared
+  state 20 (3 bits)
+    0  SE(EVMinimumDischargePower_L2) -> 21
+    1  SE(EVMinimumDischargePower_L3) -> 22
+    2  SE(EVMaximumV2XEnergyRequest) -> 23
+    3  SE(EVMinimumV2XEnergyRequest) -> 24
+    4  EE
+    5  undeclared
+  state 21 (3 bits)
+    0  SE(EVMinimumDischargePower_L3) -> 22
+    1  SE(EVMaximumV2XEnergyRequest) -> 23
+    2  SE(EVMinimumV2XEnergyRequest) -> 24
+    3  EE
+    4  undeclared
+  state 22 (2 bits)
+    0  SE(EVMaximumV2XEnergyRequest) -> 23
+    1  SE(EVMinimumV2XEnergyRequest) -> 24
+    2  EE
+    3  undeclared
+  state 23 (2 bits)
+    0  SE(EVMinimumV2XEnergyRequest) -> 24
+    1  EE
+    2  undeclared
+  state 24 (1 bits)
+    0  EE
+    1  undeclared
+
+BPT_Scheduled_AC_CLReqControlMode  <urn:iso:std:iso:15118:-20:AC>
+  state 0 (4 bits)
+    0  SE(EVTargetEnergyRequest) -> 1
+    1  SE(EVMaximumEnergyRequest) -> 2
+    2  SE(EVMinimumEnergyRequest) -> 3
+    3  SE(EVMaximumChargePower) -> 4
+    4  SE(EVMaximumChargePower_L2) -> 5
+    5  SE(EVMaximumChargePower_L3) -> 6
+    6  SE(EVMinimumChargePower) -> 7
+    7  SE(EVMinimumChargePower_L2) -> 8
+    8  SE(EVMinimumChargePower_L3) -> 9
+    9  SE(EVPresentActivePower) -> 10
+    10  undeclared
+  state 1 (4 bits)
+    0  SE(EVMaximumEnergyRequest) -> 2
+    1  SE(EVMinimumEnergyRequest) -> 3
+    2  SE(EVMaximumChargePower) -> 4
+    3  SE(EVMaximumChargePower_L2) -> 5
+    4  SE(EVMaximumChargePower_L3) -> 6
+    5  SE(EVMinimumChargePower) -> 7
+    6  SE(EVMinimumChargePower_L2) -> 8
+    7  SE(EVMinimumChargePower_L3) -> 9
+    8  SE(EVPresentActivePower) -> 10
+    9  undeclared
+  state 2 (4 bits)
+    0  SE(EVMinimumEnergyRequest) -> 3
+    1  SE(EVMaximumChargePower) -> 4
+    2  SE(EVMaximumChargePower_L2) -> 5
+    3  SE(EVMaximumChargePower_L3) -> 6
+    4  SE(EVMinimumChargePower) -> 7
+    5  SE(EVMinimumChargePower_L2) -> 8
+    6  SE(EVMinimumChargePower_L3) -> 9
+    7  SE(EVPresentActivePower) -> 10
+    8  undeclared
+  state 3 (3 bits)
+    0  SE(EVMaximumChargePower) -> 4
+    1  SE(EVMaximumChargePower_L2) -> 5
+    2  SE(EVMaximumChargePower_L3) -> 6
+    3  SE(EVMinimumChargePower) -> 7
+    4  SE(EVMinimumChargePower_L2) -> 8
+    5  SE(EVMinimumChargePower_L3) -> 9
+    6  SE(EVPresentActivePower) -> 10
+    7  undeclared
+  state 4 (3 bits)
+    0  SE(EVMaximumChargePower_L2) -> 5
+    1  SE(EVMaximumChargePower_L3) -> 6
+    2  SE(EVMinimumChargePower) -> 7
+    3  SE(EVMinimumChargePower_L2) -> 8
+    4  SE(EVMinimumChargePower_L3) -> 9
+    5  SE(EVPresentActivePower) -> 10
+    6  undeclared
+  state 5 (3 bits)
+    0  SE(EVMaximumChargePower_L3) -> 6
+    1  SE(EVMinimumChargePower) -> 7
+    2  SE(EVMinimumChargePower_L2) -> 8
+    3  SE(EVMinimumChargePower_L3) -> 9
+    4  SE(EVPresentActivePower) -> 10
+    5  undeclared
+  state 6 (3 bits)
+    0  SE(EVMinimumChargePower) -> 7
+    1  SE(EVMinimumChargePower_L2) -> 8
+    2  SE(EVMinimumChargePower_L3) -> 9
+    3  SE(EVPresentActivePower) -> 10
+    4  undeclared
+  state 7 (2 bits)
+    0  SE(EVMinimumChargePower_L2) -> 8
+    1  SE(EVMinimumChargePower_L3) -> 9
+    2  SE(EVPresentActivePower) -> 10
+    3  undeclared
+  state 8 (2 bits)
+    0  SE(EVMinimumChargePower_L3) -> 9
+    1  SE(EVPresentActivePower) -> 10
+    2  undeclared
+  state 9 (1 bits)
+    0  SE(EVPresentActivePower) -> 10
+    1  undeclared
+  state 10 (4 bits)
+    0  SE(EVPresentActivePower_L2) -> 11
+    1  SE(EVPresentActivePower_L3) -> 12
+    2  SE(EVPresentReactivePower) -> 13
+    3  SE(EVPresentReactivePower_L2) -> 14
+    4  SE(EVPresentReactivePower_L3) -> 15
+    5  SE(EVMaximumDischargePower) -> 16
+    6  SE(EVMaximumDischargePower_L2) -> 17
+    7  SE(EVMaximumDischargePower_L3) -> 18
+    8  SE(EVMinimumDischargePower) -> 19
+    9  SE(EVMinimumDischargePower_L2) -> 20
+    10  SE(EVMinimumDischargePower_L3) -> 21
+    11  EE
+    12  undeclared
+  state 11 (4 bits)
+    0  SE(EVPresentActivePower_L3) -> 12
+    1  SE(EVPresentReactivePower) -> 13
+    2  SE(EVPresentReactivePower_L2) -> 14
+    3  SE(EVPresentReactivePower_L3) -> 15
+    4  SE(EVMaximumDischargePower) -> 16
+    5  SE(EVMaximumDischargePower_L2) -> 17
+    6  SE(EVMaximumDischargePower_L3) -> 18
+    7  SE(EVMinimumDischargePower) -> 19
+    8  SE(EVMinimumDischargePower_L2) -> 20
+    9  SE(EVMinimumDischargePower_L3) -> 21
+    10  EE
+    11  undeclared
+  state 12 (4 bits)
+    0  SE(EVPresentReactivePower) -> 13
+    1  SE(EVPresentReactivePower_L2) -> 14
+    2  SE(EVPresentReactivePower_L3) -> 15
+    3  SE(EVMaximumDischargePower) -> 16
+    4  SE(EVMaximumDischargePower_L2) -> 17
+    5  SE(EVMaximumDischargePower_L3) -> 18
+    6  SE(EVMinimumDischargePower) -> 19
+    7  SE(EVMinimumDischargePower_L2) -> 20
+    8  SE(EVMinimumDischargePower_L3) -> 21
+    9  EE
+    10  undeclared
+  state 13 (4 bits)
+    0  SE(EVPresentReactivePower_L2) -> 14
+    1  SE(EVPresentReactivePower_L3) -> 15
+    2  SE(EVMaximumDischargePower) -> 16
+    3  SE(EVMaximumDischargePower_L2) -> 17
+    4  SE(EVMaximumDischargePower_L3) -> 18
+    5  SE(EVMinimumDischargePower) -> 19
+    6  SE(EVMinimumDischargePower_L2) -> 20
+    7  SE(EVMinimumDischargePower_L3) -> 21
+    8  EE
+    9  undeclared
+  state 14 (4 bits)
+    0  SE(EVPresentReactivePower_L3) -> 15
+    1  SE(EVMaximumDischargePower) -> 16
+    2  SE(EVMaximumDischargePower_L2) -> 17
+    3  SE(EVMaximumDischargePower_L3) -> 18
+    4  SE(EVMinimumDischargePower) -> 19
+    5  SE(EVMinimumDischargePower_L2) -> 20
+    6  SE(EVMinimumDischargePower_L3) -> 21
+    7  EE
+    8  undeclared
+  state 15 (3 bits)
+    0  SE(EVMaximumDischargePower) -> 16
+    1  SE(EVMaximumDischargePower_L2) -> 17
+    2  SE(EVMaximumDischargePower_L3) -> 18
+    3  SE(EVMinimumDischargePower) -> 19
+    4  SE(EVMinimumDischargePower_L2) -> 20
+    5  SE(EVMinimumDischargePower_L3) -> 21
+    6  EE
+    7  undeclared
+  state 16 (3 bits)
+    0  SE(EVMaximumDischargePower_L2) -> 17
+    1  SE(EVMaximumDischargePower_L3) -> 18
+    2  SE(EVMinimumDischargePower) -> 19
+    3  SE(EVMinimumDischargePower_L2) -> 20
+    4  SE(EVMinimumDischargePower_L3) -> 21
+    5  EE
+    6  undeclared
+  state 17 (3 bits)
+    0  SE(EVMaximumDischargePower_L3) -> 18
+    1  SE(EVMinimumDischargePower) -> 19
+    2  SE(EVMinimumDischargePower_L2) -> 20
+    3  SE(EVMinimumDischargePower_L3) -> 21
+    4  EE
+    5  undeclared
+  state 18 (3 bits)
+    0  SE(EVMinimumDischargePower) -> 19
+    1  SE(EVMinimumDischargePower_L2) -> 20
+    2  SE(EVMinimumDischargePower_L3) -> 21
+    3  EE
+    4  undeclared
+  state 19 (2 bits)
+    0  SE(EVMinimumDischargePower_L2) -> 20
+    1  SE(EVMinimumDischargePower_L3) -> 21
+    2  EE
+    3  undeclared
+  state 20 (2 bits)
+    0  SE(EVMinimumDischargePower_L3) -> 21
+    1  EE
+    2  undeclared
+  state 21 (1 bits)
+    0  EE
+    1  undeclared
+
+Dynamic_AC_CLReqControlMode  <urn:iso:std:iso:15118:-20:AC>
+  state 0 (2 bits)
+    0  SE(DepartureTime) -> 1
+    1  SE(EVTargetEnergyRequest) -> 2
+    2  undeclared
+  state 1 (1 bits)
+    0  SE(EVTargetEnergyRequest) -> 2
+    1  undeclared
+  state 2 (1 bits)
+    0  SE(EVMaximumEnergyRequest) -> 3
+    1  undeclared
+  state 3 (1 bits)
+    0  SE(EVMinimumEnergyRequest) -> 4
+    1  undeclared
+  state 4 (1 bits)
+    0  SE(EVMaximumChargePower) -> 5
+    1  undeclared
+  state 5 (2 bits)
+    0  SE(EVMaximumChargePower_L2) -> 6
+    1  SE(EVMaximumChargePower_L3) -> 7
+    2  SE(EVMinimumChargePower) -> 8
+    3  undeclared
+  state 6 (2 bits)
+    0  SE(EVMaximumChargePower_L3) -> 7
+    1  SE(EVMinimumChargePower) -> 8
+    2  undeclared
+  state 7 (1 bits)
+    0  SE(EVMinimumChargePower) -> 8
+    1  undeclared
+  state 8 (2 bits)
+    0  SE(EVMinimumChargePower_L2) -> 9
+    1  SE(EVMinimumChargePower_L3) -> 10
+    2  SE(EVPresentActivePower) -> 11
+    3  undeclared
+  state 9 (2 bits)
+    0  SE(EVMinimumChargePower_L3) -> 10
+    1  SE(EVPresentActivePower) -> 11
+    2  undeclared
+  state 10 (1 bits)
+    0  SE(EVPresentActivePower) -> 11
+    1  undeclared
+  state 11 (2 bits)
+    0  SE(EVPresentActivePower_L2) -> 12
+    1  SE(EVPresentActivePower_L3) -> 13
+    2  SE(EVPresentReactivePower) -> 14
+    3  undeclared
+  state 12 (2 bits)
+    0  SE(EVPresentActivePower_L3) -> 13
+    1  SE(EVPresentReactivePower) -> 14
+    2  undeclared
+  state 13 (1 bits)
+    0  SE(EVPresentReactivePower) -> 14
+    1  undeclared
+  state 14 (2 bits)
+    0  SE(EVPresentReactivePower_L2) -> 15
+    1  SE(EVPresentReactivePower_L3) -> 16
+    2  EE
+    3  undeclared
+  state 15 (2 bits)
+    0  SE(EVPresentReactivePower_L3) -> 16
+    1  EE
+    2  undeclared
+  state 16 (1 bits)
+    0  EE
+    1  undeclared
+
+Scheduled_AC_CLReqControlMode  <urn:iso:std:iso:15118:-20:AC>
+  state 0 (4 bits)
+    0  SE(EVTargetEnergyRequest) -> 1
+    1  SE(EVMaximumEnergyRequest) -> 2
+    2  SE(EVMinimumEnergyRequest) -> 3
+    3  SE(EVMaximumChargePower) -> 4
+    4  SE(EVMaximumChargePower_L2) -> 5
+    5  SE(EVMaximumChargePower_L3) -> 6
+    6  SE(EVMinimumChargePower) -> 7
+    7  SE(EVMinimumChargePower_L2) -> 8
+    8  SE(EVMinimumChargePower_L3) -> 9
+    9  SE(EVPresentActivePower) -> 10
+    10  undeclared
+  state 1 (4 bits)
+    0  SE(EVMaximumEnergyRequest) -> 2
+    1  SE(EVMinimumEnergyRequest) -> 3
+    2  SE(EVMaximumChargePower) -> 4
+    3  SE(EVMaximumChargePower_L2) -> 5
+    4  SE(EVMaximumChargePower_L3) -> 6
+    5  SE(EVMinimumChargePower) -> 7
+    6  SE(EVMinimumChargePower_L2) -> 8
+    7  SE(EVMinimumChargePower_L3) -> 9
+    8  SE(EVPresentActivePower) -> 10
+    9  undeclared
+  state 2 (4 bits)
+    0  SE(EVMinimumEnergyRequest) -> 3
+    1  SE(EVMaximumChargePower) -> 4
+    2  SE(EVMaximumChargePower_L2) -> 5
+    3  SE(EVMaximumChargePower_L3) -> 6
+    4  SE(EVMinimumChargePower) -> 7
+    5  SE(EVMinimumChargePower_L2) -> 8
+    6  SE(EVMinimumChargePower_L3) -> 9
+    7  SE(EVPresentActivePower) -> 10
+    8  undeclared
+  state 3 (3 bits)
+    0  SE(EVMaximumChargePower) -> 4
+    1  SE(EVMaximumChargePower_L2) -> 5
+    2  SE(EVMaximumChargePower_L3) -> 6
+    3  SE(EVMinimumChargePower) -> 7
+    4  SE(EVMinimumChargePower_L2) -> 8
+    5  SE(EVMinimumChargePower_L3) -> 9
+    6  SE(EVPresentActivePower) -> 10
+    7  undeclared
+  state 4 (3 bits)
+    0  SE(EVMaximumChargePower_L2) -> 5
+    1  SE(EVMaximumChargePower_L3) -> 6
+    2  SE(EVMinimumChargePower) -> 7
+    3  SE(EVMinimumChargePower_L2) -> 8
+    4  SE(EVMinimumChargePower_L3) -> 9
+    5  SE(EVPresentActivePower) -> 10
+    6  undeclared
+  state 5 (3 bits)
+    0  SE(EVMaximumChargePower_L3) -> 6
+    1  SE(EVMinimumChargePower) -> 7
+    2  SE(EVMinimumChargePower_L2) -> 8
+    3  SE(EVMinimumChargePower_L3) -> 9
+    4  SE(EVPresentActivePower) -> 10
+    5  undeclared
+  state 6 (3 bits)
+    0  SE(EVMinimumChargePower) -> 7
+    1  SE(EVMinimumChargePower_L2) -> 8
+    2  SE(EVMinimumChargePower_L3) -> 9
+    3  SE(EVPresentActivePower) -> 10
+    4  undeclared
+  state 7 (2 bits)
+    0  SE(EVMinimumChargePower_L2) -> 8
+    1  SE(EVMinimumChargePower_L3) -> 9
+    2  SE(EVPresentActivePower) -> 10
+    3  undeclared
+  state 8 (2 bits)
+    0  SE(EVMinimumChargePower_L3) -> 9
+    1  SE(EVPresentActivePower) -> 10
+    2  undeclared
+  state 9 (1 bits)
+    0  SE(EVPresentActivePower) -> 10
+    1  undeclared
+  state 10 (3 bits)
+    0  SE(EVPresentActivePower_L2) -> 11
+    1  SE(EVPresentActivePower_L3) -> 12
+    2  SE(EVPresentReactivePower) -> 13
+    3  SE(EVPresentReactivePower_L2) -> 14
+    4  SE(EVPresentReactivePower_L3) -> 15
+    5  EE
+    6  undeclared
+  state 11 (3 bits)
+    0  SE(EVPresentActivePower_L3) -> 12
+    1  SE(EVPresentReactivePower) -> 13
+    2  SE(EVPresentReactivePower_L2) -> 14
+    3  SE(EVPresentReactivePower_L3) -> 15
+    4  EE
+    5  undeclared
+  state 12 (3 bits)
+    0  SE(EVPresentReactivePower) -> 13
+    1  SE(EVPresentReactivePower_L2) -> 14
+    2  SE(EVPresentReactivePower_L3) -> 15
+    3  EE
+    4  undeclared
+  state 13 (2 bits)
+    0  SE(EVPresentReactivePower_L2) -> 14
+    1  SE(EVPresentReactivePower_L3) -> 15
+    2  EE
+    3  undeclared
+  state 14 (2 bits)
+    0  SE(EVPresentReactivePower_L3) -> 15
+    1  EE
+    2  undeclared
+  state 15 (1 bits)
+    0  EE
+    1  undeclared
+
+AC_ChargeLoopReq  <urn:iso:std:iso:15118:-20:AC>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (2 bits)
+    0  SE(DisplayParameters) -> 2
+    1  SE(MeterInfoRequested) -> 3
+    2  undeclared
+  state 2 (1 bits)
+    0  SE(MeterInfoRequested) -> 3
+    1  undeclared
+  state 3 (3 bits)
+    0  SE(BPT_Dynamic_AC_CLReqControlMode) -> 4
+    1  SE(BPT_Scheduled_AC_CLReqControlMode) -> 4
+    2  SE(CLReqControlMode) -> 4  (opaque)
+    3  SE(Dynamic_AC_CLReqControlMode) -> 4
+    4  SE(Scheduled_AC_CLReqControlMode) -> 4
+    5  undeclared
+  state 4 (1 bits)
+    0  EE
+    1  undeclared
+
+BPT_Dynamic_AC_CLResControlMode  <urn:iso:std:iso:15118:-20:AC>
+  state 0 (3 bits)
+    0  SE(DepartureTime) -> 1
+    1  SE(MinimumSOC) -> 2
+    2  SE(TargetSOC) -> 3
+    3  SE(AckMaxDelay) -> 4
+    4  SE(EVSETargetActivePower) -> 5
+    5  undeclared
+  state 1 (3 bits)
+    0  SE(MinimumSOC) -> 2
+    1  SE(TargetSOC) -> 3
+    2  SE(AckMaxDelay) -> 4
+    3  SE(EVSETargetActivePower) -> 5
+    4  undeclared
+  state 2 (2 bits)
+    0  SE(TargetSOC) -> 3
+    1  SE(AckMaxDelay) -> 4
+    2  SE(EVSETargetActivePower) -> 5
+    3  undeclared
+  state 3 (2 bits)
+    0  SE(AckMaxDelay) -> 4
+    1  SE(EVSETargetActivePower) -> 5
+    2  undeclared
+  state 4 (1 bits)
+    0  SE(EVSETargetActivePower) -> 5
+    1  undeclared
+  state 5 (4 bits)
+    0  SE(EVSETargetActivePower_L2) -> 6
+    1  SE(EVSETargetActivePower_L3) -> 7
+    2  SE(EVSETargetReactivePower) -> 8
+    3  SE(EVSETargetReactivePower_L2) -> 9
+    4  SE(EVSETargetReactivePower_L3) -> 10
+    5  SE(EVSEPresentActivePower) -> 11
+    6  SE(EVSEPresentActivePower_L2) -> 12
+    7  SE(EVSEPresentActivePower_L3) -> 13
+    8  EE
+    9  undeclared
+  state 6 (4 bits)
+    0  SE(EVSETargetActivePower_L3) -> 7
+    1  SE(EVSETargetReactivePower) -> 8
+    2  SE(EVSETargetReactivePower_L2) -> 9
+    3  SE(EVSETargetReactivePower_L3) -> 10
+    4  SE(EVSEPresentActivePower) -> 11
+    5  SE(EVSEPresentActivePower_L2) -> 12
+    6  SE(EVSEPresentActivePower_L3) -> 13
+    7  EE
+    8  undeclared
+  state 7 (3 bits)
+    0  SE(EVSETargetReactivePower) -> 8
+    1  SE(EVSETargetReactivePower_L2) -> 9
+    2  SE(EVSETargetReactivePower_L3) -> 10
+    3  SE(EVSEPresentActivePower) -> 11
+    4  SE(EVSEPresentActivePower_L2) -> 12
+    5  SE(EVSEPresentActivePower_L3) -> 13
+    6  EE
+    7  undeclared
+  state 8 (3 bits)
+    0  SE(EVSETargetReactivePower_L2) -> 9
+    1  SE(EVSETargetReactivePower_L3) -> 10
+    2  SE(EVSEPresentActivePower) -> 11
+    3  SE(EVSEPresentActivePower_L2) -> 12
+    4  SE(EVSEPresentActivePower_L3) -> 13
+    5  EE
+    6  undeclared
+  state 9 (3 bits)
+    0  SE(EVSETargetReactivePower_L3) -> 10
+    1  SE(EVSEPresentActivePower) -> 11
+    2  SE(EVSEPresentActivePower_L2) -> 12
+    3  SE(EVSEPresentActivePower_L3) -> 13
+    4  EE
+    5  undeclared
+  state 10 (3 bits)
+    0  SE(EVSEPresentActivePower) -> 11
+    1  SE(EVSEPresentActivePower_L2) -> 12
+    2  SE(EVSEPresentActivePower_L3) -> 13
+    3  EE
+    4  undeclared
+  state 11 (2 bits)
+    0  SE(EVSEPresentActivePower_L2) -> 12
+    1  SE(EVSEPresentActivePower_L3) -> 13
+    2  EE
+    3  undeclared
+  state 12 (2 bits)
+    0  SE(EVSEPresentActivePower_L3) -> 13
+    1  EE
+    2  undeclared
+  state 13 (1 bits)
+    0  EE
+    1  undeclared
+
+BPT_Scheduled_AC_CLResControlMode  <urn:iso:std:iso:15118:-20:AC>
+  state 0 (4 bits)
+    0  SE(EVSETargetActivePower) -> 1
+    1  SE(EVSETargetActivePower_L2) -> 2
+    2  SE(EVSETargetActivePower_L3) -> 3
+    3  SE(EVSETargetReactivePower) -> 4
+    4  SE(EVSETargetReactivePower_L2) -> 5
+    5  SE(EVSETargetReactivePower_L3) -> 6
+    6  SE(EVSEPresentActivePower) -> 7
+    7  SE(EVSEPresentActivePower_L2) -> 8
+    8  SE(EVSEPresentActivePower_L3) -> 9
+    9  EE
+    10  undeclared
+  state 1 (4 bits)
+    0  SE(EVSETargetActivePower_L2) -> 2
+    1  SE(EVSETargetActivePower_L3) -> 3
+    2  SE(EVSETargetReactivePower) -> 4
+    3  SE(EVSETargetReactivePower_L2) -> 5
+    4  SE(EVSETargetReactivePower_L3) -> 6
+    5  SE(EVSEPresentActivePower) -> 7
+    6  SE(EVSEPresentActivePower_L2) -> 8
+    7  SE(EVSEPresentActivePower_L3) -> 9
+    8  EE
+    9  undeclared
+  state 2 (4 bits)
+    0  SE(EVSETargetActivePower_L3) -> 3
+    1  SE(EVSETargetReactivePower) -> 4
+    2  SE(EVSETargetReactivePower_L2) -> 5
+    3  SE(EVSETargetReactivePower_L3) -> 6
+    4  SE(EVSEPresentActivePower) -> 7
+    5  SE(EVSEPresentActivePower_L2) -> 8
+    6  SE(EVSEPresentActivePower_L3) -> 9
+    7  EE
+    8  undeclared
+  state 3 (3 bits)
+    0  SE(EVSETargetReactivePower) -> 4
+    1  SE(EVSETargetReactivePower_L2) -> 5
+    2  SE(EVSETargetReactivePower_L3) -> 6
+    3  SE(EVSEPresentActivePower) -> 7
+    4  SE(EVSEPresentActivePower_L2) -> 8
+    5  SE(EVSEPresentActivePower_L3) -> 9
+    6  EE
+    7  undeclared
+  state 4 (3 bits)
+    0  SE(EVSETargetReactivePower_L2) -> 5
+    1  SE(EVSETargetReactivePower_L3) -> 6
+    2  SE(EVSEPresentActivePower) -> 7
+    3  SE(EVSEPresentActivePower_L2) -> 8
+    4  SE(EVSEPresentActivePower_L3) -> 9
+    5  EE
+    6  undeclared
+  state 5 (3 bits)
+    0  SE(EVSETargetReactivePower_L3) -> 6
+    1  SE(EVSEPresentActivePower) -> 7
+    2  SE(EVSEPresentActivePower_L2) -> 8
+    3  SE(EVSEPresentActivePower_L3) -> 9
+    4  EE
+    5  undeclared
+  state 6 (3 bits)
+    0  SE(EVSEPresentActivePower) -> 7
+    1  SE(EVSEPresentActivePower_L2) -> 8
+    2  SE(EVSEPresentActivePower_L3) -> 9
+    3  EE
+    4  undeclared
+  state 7 (2 bits)
+    0  SE(EVSEPresentActivePower_L2) -> 8
+    1  SE(EVSEPresentActivePower_L3) -> 9
+    2  EE
+    3  undeclared
+  state 8 (2 bits)
+    0  SE(EVSEPresentActivePower_L3) -> 9
+    1  EE
+    2  undeclared
+  state 9 (1 bits)
+    0  EE
+    1  undeclared
+
+Dynamic_AC_CLResControlMode  <urn:iso:std:iso:15118:-20:AC>
+  state 0 (3 bits)
+    0  SE(DepartureTime) -> 1
+    1  SE(MinimumSOC) -> 2
+    2  SE(TargetSOC) -> 3
+    3  SE(AckMaxDelay) -> 4
+    4  SE(EVSETargetActivePower) -> 5
+    5  undeclared
+  state 1 (3 bits)
+    0  SE(MinimumSOC) -> 2
+    1  SE(TargetSOC) -> 3
+    2  SE(AckMaxDelay) -> 4
+    3  SE(EVSETargetActivePower) -> 5
+    4  undeclared
+  state 2 (2 bits)
+    0  SE(TargetSOC) -> 3
+    1  SE(AckMaxDelay) -> 4
+    2  SE(EVSETargetActivePower) -> 5
+    3  undeclared
+  state 3 (2 bits)
+    0  SE(AckMaxDelay) -> 4
+    1  SE(EVSETargetActivePower) -> 5
+    2  undeclared
+  state 4 (1 bits)
+    0  SE(EVSETargetActivePower) -> 5
+    1  undeclared
+  state 5 (4 bits)
+    0  SE(EVSETargetActivePower_L2) -> 6
+    1  SE(EVSETargetActivePower_L3) -> 7
+    2  SE(EVSETargetReactivePower) -> 8
+    3  SE(EVSETargetReactivePower_L2) -> 9
+    4  SE(EVSETargetReactivePower_L3) -> 10
+    5  SE(EVSEPresentActivePower) -> 11
+    6  SE(EVSEPresentActivePower_L2) -> 12
+    7  SE(EVSEPresentActivePower_L3) -> 13
+    8  EE
+    9  undeclared
+  state 6 (4 bits)
+    0  SE(EVSETargetActivePower_L3) -> 7
+    1  SE(EVSETargetReactivePower) -> 8
+    2  SE(EVSETargetReactivePower_L2) -> 9
+    3  SE(EVSETargetReactivePower_L3) -> 10
+    4  SE(EVSEPresentActivePower) -> 11
+    5  SE(EVSEPresentActivePower_L2) -> 12
+    6  SE(EVSEPresentActivePower_L3) -> 13
+    7  EE
+    8  undeclared
+  state 7 (3 bits)
+    0  SE(EVSETargetReactivePower) -> 8
+    1  SE(EVSETargetReactivePower_L2) -> 9
+    2  SE(EVSETargetReactivePower_L3) -> 10
+    3  SE(EVSEPresentActivePower) -> 11
+    4  SE(EVSEPresentActivePower_L2) -> 12
+    5  SE(EVSEPresentActivePower_L3) -> 13
+    6  EE
+    7  undeclared
+  state 8 (3 bits)
+    0  SE(EVSETargetReactivePower_L2) -> 9
+    1  SE(EVSETargetReactivePower_L3) -> 10
+    2  SE(EVSEPresentActivePower) -> 11
+    3  SE(EVSEPresentActivePower_L2) -> 12
+    4  SE(EVSEPresentActivePower_L3) -> 13
+    5  EE
+    6  undeclared
+  state 9 (3 bits)
+    0  SE(EVSETargetReactivePower_L3) -> 10
+    1  SE(EVSEPresentActivePower) -> 11
+    2  SE(EVSEPresentActivePower_L2) -> 12
+    3  SE(EVSEPresentActivePower_L3) -> 13
+    4  EE
+    5  undeclared
+  state 10 (3 bits)
+    0  SE(EVSEPresentActivePower) -> 11
+    1  SE(EVSEPresentActivePower_L2) -> 12
+    2  SE(EVSEPresentActivePower_L3) -> 13
+    3  EE
+    4  undeclared
+  state 11 (2 bits)
+    0  SE(EVSEPresentActivePower_L2) -> 12
+    1  SE(EVSEPresentActivePower_L3) -> 13
+    2  EE
+    3  undeclared
+  state 12 (2 bits)
+    0  SE(EVSEPresentActivePower_L3) -> 13
+    1  EE
+    2  undeclared
+  state 13 (1 bits)
+    0  EE
+    1  undeclared
+
+Scheduled_AC_CLResControlMode  <urn:iso:std:iso:15118:-20:AC>
+  state 0 (4 bits)
+    0  SE(EVSETargetActivePower) -> 1
+    1  SE(EVSETargetActivePower_L2) -> 2
+    2  SE(EVSETargetActivePower_L3) -> 3
+    3  SE(EVSETargetReactivePower) -> 4
+    4  SE(EVSETargetReactivePower_L2) -> 5
+    5  SE(EVSETargetReactivePower_L3) -> 6
+    6  SE(EVSEPresentActivePower) -> 7
+    7  SE(EVSEPresentActivePower_L2) -> 8
+    8  SE(EVSEPresentActivePower_L3) -> 9
+    9  EE
+    10  undeclared
+  state 1 (4 bits)
+    0  SE(EVSETargetActivePower_L2) -> 2
+    1  SE(EVSETargetActivePower_L3) -> 3
+    2  SE(EVSETargetReactivePower) -> 4
+    3  SE(EVSETargetReactivePower_L2) -> 5
+    4  SE(EVSETargetReactivePower_L3) -> 6
+    5  SE(EVSEPresentActivePower) -> 7
+    6  SE(EVSEPresentActivePower_L2) -> 8
+    7  SE(EVSEPresentActivePower_L3) -> 9
+    8  EE
+    9  undeclared
+  state 2 (4 bits)
+    0  SE(EVSETargetActivePower_L3) -> 3
+    1  SE(EVSETargetReactivePower) -> 4
+    2  SE(EVSETargetReactivePower_L2) -> 5
+    3  SE(EVSETargetReactivePower_L3) -> 6
+    4  SE(EVSEPresentActivePower) -> 7
+    5  SE(EVSEPresentActivePower_L2) -> 8
+    6  SE(EVSEPresentActivePower_L3) -> 9
+    7  EE
+    8  undeclared
+  state 3 (3 bits)
+    0  SE(EVSETargetReactivePower) -> 4
+    1  SE(EVSETargetReactivePower_L2) -> 5
+    2  SE(EVSETargetReactivePower_L3) -> 6
+    3  SE(EVSEPresentActivePower) -> 7
+    4  SE(EVSEPresentActivePower_L2) -> 8
+    5  SE(EVSEPresentActivePower_L3) -> 9
+    6  EE
+    7  undeclared
+  state 4 (3 bits)
+    0  SE(EVSETargetReactivePower_L2) -> 5
+    1  SE(EVSETargetReactivePower_L3) -> 6
+    2  SE(EVSEPresentActivePower) -> 7
+    3  SE(EVSEPresentActivePower_L2) -> 8
+    4  SE(EVSEPresentActivePower_L3) -> 9
+    5  EE
+    6  undeclared
+  state 5 (3 bits)
+    0  SE(EVSETargetReactivePower_L3) -> 6
+    1  SE(EVSEPresentActivePower) -> 7
+    2  SE(EVSEPresentActivePower_L2) -> 8
+    3  SE(EVSEPresentActivePower_L3) -> 9
+    4  EE
+    5  undeclared
+  state 6 (3 bits)
+    0  SE(EVSEPresentActivePower) -> 7
+    1  SE(EVSEPresentActivePower_L2) -> 8
+    2  SE(EVSEPresentActivePower_L3) -> 9
+    3  EE
+    4  undeclared
+  state 7 (2 bits)
+    0  SE(EVSEPresentActivePower_L2) -> 8
+    1  SE(EVSEPresentActivePower_L3) -> 9
+    2  EE
+    3  undeclared
+  state 8 (2 bits)
+    0  SE(EVSEPresentActivePower_L3) -> 9
+    1  EE
+    2  undeclared
+  state 9 (1 bits)
+    0  EE
+    1  undeclared
+
+AC_ChargeLoopRes  <urn:iso:std:iso:15118:-20:AC>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ResponseCode) -> 2
+    1  undeclared
+  state 2 (4 bits)
+    0  SE(EVSEStatus) -> 3
+    1  SE(MeterInfo) -> 4
+    2  SE(Receipt) -> 5
+    3  SE(EVSETargetFrequency) -> 6
+    4  SE(BPT_Dynamic_AC_CLResControlMode) -> 7
+    5  SE(BPT_Scheduled_AC_CLResControlMode) -> 7
+    6  SE(CLResControlMode) -> 7  (opaque)
+    7  SE(Dynamic_AC_CLResControlMode) -> 7
+    8  SE(Scheduled_AC_CLResControlMode) -> 7
+    9  undeclared
+  state 3 (4 bits)
+    0  SE(MeterInfo) -> 4
+    1  SE(Receipt) -> 5
+    2  SE(EVSETargetFrequency) -> 6
+    3  SE(BPT_Dynamic_AC_CLResControlMode) -> 7
+    4  SE(BPT_Scheduled_AC_CLResControlMode) -> 7
+    5  SE(CLResControlMode) -> 7  (opaque)
+    6  SE(Dynamic_AC_CLResControlMode) -> 7
+    7  SE(Scheduled_AC_CLResControlMode) -> 7
+    8  undeclared
+  state 4 (3 bits)
+    0  SE(Receipt) -> 5
+    1  SE(EVSETargetFrequency) -> 6
+    2  SE(BPT_Dynamic_AC_CLResControlMode) -> 7
+    3  SE(BPT_Scheduled_AC_CLResControlMode) -> 7
+    4  SE(CLResControlMode) -> 7  (opaque)
+    5  SE(Dynamic_AC_CLResControlMode) -> 7
+    6  SE(Scheduled_AC_CLResControlMode) -> 7
+    7  undeclared
+  state 5 (3 bits)
+    0  SE(EVSETargetFrequency) -> 6
+    1  SE(BPT_Dynamic_AC_CLResControlMode) -> 7
+    2  SE(BPT_Scheduled_AC_CLResControlMode) -> 7
+    3  SE(CLResControlMode) -> 7  (opaque)
+    4  SE(Dynamic_AC_CLResControlMode) -> 7
+    5  SE(Scheduled_AC_CLResControlMode) -> 7
+    6  undeclared
+  state 6 (3 bits)
+    0  SE(BPT_Dynamic_AC_CLResControlMode) -> 7
+    1  SE(BPT_Scheduled_AC_CLResControlMode) -> 7
+    2  SE(CLResControlMode) -> 7  (opaque)
+    3  SE(Dynamic_AC_CLResControlMode) -> 7
+    4  SE(Scheduled_AC_CLResControlMode) -> 7
+    5  undeclared
+  state 7 (1 bits)
+    0  EE
+    1  undeclared
+
+AC_CPDReqEnergyTransferMode  <urn:iso:std:iso:15118:-20:AC>
+  state 0 (1 bits)
+    0  SE(EVMaximumChargePower) -> 1
+    1  undeclared
+  state 1 (2 bits)
+    0  SE(EVMaximumChargePower_L2) -> 2
+    1  SE(EVMaximumChargePower_L3) -> 3
+    2  SE(EVMinimumChargePower) -> 4
+    3  undeclared
+  state 2 (2 bits)
+    0  SE(EVMaximumChargePower_L3) -> 3
+    1  SE(EVMinimumChargePower) -> 4
+    2  undeclared
+  state 3 (1 bits)
+    0  SE(EVMinimumChargePower) -> 4
+    1  undeclared
+  state 4 (2 bits)
+    0  SE(EVMinimumChargePower_L2) -> 5
+    1  SE(EVMinimumChargePower_L3) -> 6
+    2  EE
+    3  undeclared
+  state 5 (2 bits)
+    0  SE(EVMinimumChargePower_L3) -> 6
+    1  EE
+    2  undeclared
+  state 6 (1 bits)
+    0  EE
+    1  undeclared
+
+BPT_AC_CPDReqEnergyTransferMode  <urn:iso:std:iso:15118:-20:AC>
+  state 0 (1 bits)
+    0  SE(EVMaximumChargePower) -> 1
+    1  undeclared
+  state 1 (2 bits)
+    0  SE(EVMaximumChargePower_L2) -> 2
+    1  SE(EVMaximumChargePower_L3) -> 3
+    2  SE(EVMinimumChargePower) -> 4
+    3  undeclared
+  state 2 (2 bits)
+    0  SE(EVMaximumChargePower_L3) -> 3
+    1  SE(EVMinimumChargePower) -> 4
+    2  undeclared
+  state 3 (1 bits)
+    0  SE(EVMinimumChargePower) -> 4
+    1  undeclared
+  state 4 (2 bits)
+    0  SE(EVMinimumChargePower_L2) -> 5
+    1  SE(EVMinimumChargePower_L3) -> 6
+    2  SE(EVMaximumDischargePower) -> 7
+    3  undeclared
+  state 5 (2 bits)
+    0  SE(EVMinimumChargePower_L3) -> 6
+    1  SE(EVMaximumDischargePower) -> 7
+    2  undeclared
+  state 6 (1 bits)
+    0  SE(EVMaximumDischargePower) -> 7
+    1  undeclared
+  state 7 (2 bits)
+    0  SE(EVMaximumDischargePower_L2) -> 8
+    1  SE(EVMaximumDischargePower_L3) -> 9
+    2  SE(EVMinimumDischargePower) -> 10
+    3  undeclared
+  state 8 (2 bits)
+    0  SE(EVMaximumDischargePower_L3) -> 9
+    1  SE(EVMinimumDischargePower) -> 10
+    2  undeclared
+  state 9 (1 bits)
+    0  SE(EVMinimumDischargePower) -> 10
+    1  undeclared
+  state 10 (2 bits)
+    0  SE(EVMinimumDischargePower_L2) -> 11
+    1  SE(EVMinimumDischargePower_L3) -> 12
+    2  EE
+    3  undeclared
+  state 11 (2 bits)
+    0  SE(EVMinimumDischargePower_L3) -> 12
+    1  EE
+    2  undeclared
+  state 12 (1 bits)
+    0  EE
+    1  undeclared
+
+AC_ChargeParameterDiscoveryReq  <urn:iso:std:iso:15118:-20:AC>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (2 bits)
+    0  SE(AC_CPDReqEnergyTransferMode) -> 2
+    1  SE(BPT_AC_CPDReqEnergyTransferMode) -> 2
+    2  undeclared
+  state 2 (1 bits)
+    0  EE
+    1  undeclared
+
+AC_CPDResEnergyTransferMode  <urn:iso:std:iso:15118:-20:AC>
+  state 0 (1 bits)
+    0  SE(EVSEMaximumChargePower) -> 1
+    1  undeclared
+  state 1 (2 bits)
+    0  SE(EVSEMaximumChargePower_L2) -> 2
+    1  SE(EVSEMaximumChargePower_L3) -> 3
+    2  SE(EVSEMinimumChargePower) -> 4
+    3  undeclared
+  state 2 (2 bits)
+    0  SE(EVSEMaximumChargePower_L3) -> 3
+    1  SE(EVSEMinimumChargePower) -> 4
+    2  undeclared
+  state 3 (1 bits)
+    0  SE(EVSEMinimumChargePower) -> 4
+    1  undeclared
+  state 4 (2 bits)
+    0  SE(EVSEMinimumChargePower_L2) -> 5
+    1  SE(EVSEMinimumChargePower_L3) -> 6
+    2  SE(EVSENominalFrequency) -> 7
+    3  undeclared
+  state 5 (2 bits)
+    0  SE(EVSEMinimumChargePower_L3) -> 6
+    1  SE(EVSENominalFrequency) -> 7
+    2  undeclared
+  state 6 (1 bits)
+    0  SE(EVSENominalFrequency) -> 7
+    1  undeclared
+  state 7 (3 bits)
+    0  SE(MaximumPowerAsymmetry) -> 8
+    1  SE(EVSEPowerRampLimitation) -> 9
+    2  SE(EVSEPresentActivePower) -> 10
+    3  SE(EVSEPresentActivePower_L2) -> 11
+    4  SE(EVSEPresentActivePower_L3) -> 12
+    5  EE
+    6  undeclared
+  state 8 (3 bits)
+    0  SE(EVSEPowerRampLimitation) -> 9
+    1  SE(EVSEPresentActivePower) -> 10
+    2  SE(EVSEPresentActivePower_L2) -> 11
+    3  SE(EVSEPresentActivePower_L3) -> 12
+    4  EE
+    5  undeclared
+  state 9 (3 bits)
+    0  SE(EVSEPresentActivePower) -> 10
+    1  SE(EVSEPresentActivePower_L2) -> 11
+    2  SE(EVSEPresentActivePower_L3) -> 12
+    3  EE
+    4  undeclared
+  state 10 (2 bits)
+    0  SE(EVSEPresentActivePower_L2) -> 11
+    1  SE(EVSEPresentActivePower_L3) -> 12
+    2  EE
+    3  undeclared
+  state 11 (2 bits)
+    0  SE(EVSEPresentActivePower_L3) -> 12
+    1  EE
+    2  undeclared
+  state 12 (1 bits)
+    0  EE
+    1  undeclared
+
+BPT_AC_CPDResEnergyTransferMode  <urn:iso:std:iso:15118:-20:AC>
+  state 0 (1 bits)
+    0  SE(EVSEMaximumChargePower) -> 1
+    1  undeclared
+  state 1 (2 bits)
+    0  SE(EVSEMaximumChargePower_L2) -> 2
+    1  SE(EVSEMaximumChargePower_L3) -> 3
+    2  SE(EVSEMinimumChargePower) -> 4
+    3  undeclared
+  state 2 (2 bits)
+    0  SE(EVSEMaximumChargePower_L3) -> 3
+    1  SE(EVSEMinimumChargePower) -> 4
+    2  undeclared
+  state 3 (1 bits)
+    0  SE(EVSEMinimumChargePower) -> 4
+    1  undeclared
+  state 4 (2 bits)
+    0  SE(EVSEMinimumChargePower_L2) -> 5
+    1  SE(EVSEMinimumChargePower_L3) -> 6
+    2  SE(EVSENominalFrequency) -> 7
+    3  undeclared
+  state 5 (2 bits)
+    0  SE(EVSEMinimumChargePower_L3) -> 6
+    1  SE(EVSENominalFrequency) -> 7
+    2  undeclared
+  state 6 (1 bits)
+    0  SE(EVSENominalFrequency) -> 7
+    1  undeclared
+  state 7 (3 bits)
+    0  SE(MaximumPowerAsymmetry) -> 8
+    1  SE(EVSEPowerRampLimitation) -> 9
+    2  SE(EVSEPresentActivePower) -> 10
+    3  SE(EVSEPresentActivePower_L2) -> 11
+    4  SE(EVSEPresentActivePower_L3) -> 12
+    5  SE(EVSEMaximumDischargePower) -> 13
+    6  undeclared
+  state 8 (3 bits)
+    0  SE(EVSEPowerRampLimitation) -> 9
+    1  SE(EVSEPresentActivePower) -> 10
+    2  SE(EVSEPresentActivePower_L2) -> 11
+    3  SE(EVSEPresentActivePower_L3) -> 12
+    4  SE(EVSEMaximumDischargePower) -> 13
+    5  undeclared
+  state 9 (3 bits)
+    0  SE(EVSEPresentActivePower) -> 10
+    1  SE(EVSEPresentActivePower_L2) -> 11
+    2  SE(EVSEPresentActivePower_L3) -> 12
+    3  SE(EVSEMaximumDischargePower) -> 13
+    4  undeclared
+  state 10 (2 bits)
+    0  SE(EVSEPresentActivePower_L2) -> 11
+    1  SE(EVSEPresentActivePower_L3) -> 12
+    2  SE(EVSEMaximumDischargePower) -> 13
+    3  undeclared
+  state 11 (2 bits)
+    0  SE(EVSEPresentActivePower_L3) -> 12
+    1  SE(EVSEMaximumDischargePower) -> 13
+    2  undeclared
+  state 12 (1 bits)
+    0  SE(EVSEMaximumDischargePower) -> 13
+    1  undeclared
+  state 13 (2 bits)
+    0  SE(EVSEMaximumDischargePower_L2) -> 14
+    1  SE(EVSEMaximumDischargePower_L3) -> 15
+    2  SE(EVSEMinimumDischargePower) -> 16
+    3  undeclared
+  state 14 (2 bits)
+    0  SE(EVSEMaximumDischargePower_L3) -> 15
+    1  SE(EVSEMinimumDischargePower) -> 16
+    2  undeclared
+  state 15 (1 bits)
+    0  SE(EVSEMinimumDischargePower) -> 16
+    1  undeclared
+  state 16 (2 bits)
+    0  SE(EVSEMinimumDischargePower_L2) -> 17
+    1  SE(EVSEMinimumDischargePower_L3) -> 18
+    2  EE
+    3  undeclared
+  state 17 (2 bits)
+    0  SE(EVSEMinimumDischargePower_L3) -> 18
+    1  EE
+    2  undeclared
+  state 18 (1 bits)
+    0  EE
+    1  undeclared
+
+AC_ChargeParameterDiscoveryRes  <urn:iso:std:iso:15118:-20:AC>
+  state 0 (1 bits)
+    0  SE(Header) -> 1
+    1  undeclared
+  state 1 (1 bits)
+    0  SE(ResponseCode) -> 2
+    1  undeclared
+  state 2 (2 bits)
+    0  SE(AC_CPDResEnergyTransferMode) -> 3
+    1  SE(BPT_AC_CPDResEnergyTransferMode) -> 3
+    2  undeclared
+  state 3 (1 bits)
+    0  EE
+    1  undeclared
+
+schema <urn:iso:std:iso:15118:-20:AC> (6 bits, 42 elements)
+    2  SE(AC_ChargeLoopReq)
+    3  SE(AC_ChargeLoopRes)
+    4  SE(AC_ChargeParameterDiscoveryReq)
+    5  SE(AC_ChargeParameterDiscoveryRes)
+

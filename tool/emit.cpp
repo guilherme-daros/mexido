@@ -1,0 +1,477 @@
+#include "emit.hpp"
+
+#include <algorithm>
+#include <array>
+#include <format>
+#include <iterator>
+#include <optional>
+#include <ranges>
+#include <utility>
+
+namespace mexido::generator {
+namespace {
+
+using schema::kind;
+using schema::particle;
+using schema::qname;
+using schema::schema_error;
+using schema::wide;
+
+constexpr auto keywords = std::to_array<std::string_view>(
+    {"alignas",   "alignof",   "and",      "asm",      "auto",      "bool",     "break",    "case",     "catch",
+     "char",      "class",     "const",    "continue", "default",   "delete",   "do",       "double",   "else",
+     "enum",      "explicit",  "export",   "extern",   "false",     "float",    "for",      "friend",   "goto",
+     "if",        "inline",    "int",      "long",     "mutable",   "namespace", "new",     "not",      "nullptr",
+     "operator",  "or",        "private",  "protected", "public",   "register", "return",   "short",    "signed",
+     "sizeof",    "static",    "struct",   "switch",   "template",  "this",     "throw",    "true",     "try",
+     "typedef",   "union",     "unsigned", "using",    "virtual",   "void",     "volatile", "while",    "xor"});
+
+constexpr bool is_lower(char c) { return c >= 'a' && c <= 'z'; }
+constexpr bool is_upper(char c) { return c >= 'A' && c <= 'Z'; }
+constexpr bool is_digit(char c) { return c >= '0' && c <= '9'; }
+constexpr char to_lower(char c) { return is_upper(c) ? static_cast<char>(c - 'A' + 'a') : c; }
+constexpr char to_upper(char c) { return is_lower(c) ? static_cast<char>(c - 'a' + 'A') : c; }
+
+std::string identifier(std::string text) {
+    for (char& c : text) {
+        const bool ascii = static_cast<unsigned char>(c) < 0x80;
+        if (ascii && !is_lower(c) && !is_upper(c) && !is_digit(c)) c = '_';
+    }
+    if (text.empty() || is_digit(text[0])) text.insert(0, "_");
+    if (std::ranges::contains(keywords, text)) text += '_';
+    return text;
+}
+
+/// EVSEStatusCode -> evse_status_code
+std::string snake(std::string_view name) {
+    std::string out;
+    const auto add = [&](char c) {
+        if (c != '_' || !out.ends_with('_')) out += to_lower(c);
+    };
+    for (std::size_t i = 0; i < name.size(); ++i) {
+        if (i > 0 && is_upper(name[i])) {
+            const char before = name[i - 1];
+            const bool word_follows = i + 1 < name.size() && is_lower(name[i + 1]);
+            if (is_lower(before) || is_digit(before) || (is_upper(before) && word_follows)) add('_');
+        }
+        add(name[i]);
+    }
+    return identifier(out);
+}
+
+std::string type_name(const qname& name) {
+    std::string out = name.local;
+    if (out.size() > 4 && out.ends_with("Type")) out.resize(out.size() - 4);
+    if (!out.empty()) out[0] = to_upper(out[0]);
+    return identifier(out);
+}
+
+/// A C++ string literal.
+std::string literal(std::string_view text) {
+    std::string out = "\"";
+    for (const char c : text) {
+        if (static_cast<unsigned char>(c) < 0x20) {
+            out += std::format("\\{:03o}", static_cast<int>(c));
+            continue;
+        }
+        if (c == '"' || c == '\\') out += '\\';
+        out += c;
+    }
+    return out + '"';
+}
+
+std::string join(const std::vector<std::string>& parts, std::string_view separator) {
+    std::string out;
+    for (const auto& part : parts) {
+        if (&part != &parts.front()) out += separator;
+        out += part;
+    }
+    return out;
+}
+
+template <class T>
+bool has_duplicates(std::vector<T> items) {
+    std::ranges::sort(items);
+    return std::ranges::adjacent_find(items) != items.end();
+}
+
+std::string limit(std::uint32_t value, std::string_view prefix = "mexido::") {
+    return value == schema::unbounded ? std::format("{}unbounded", prefix) : std::to_string(value);
+}
+
+std::vector<std::string> path_of(std::string_view cpp_namespace) {
+    std::vector<std::string> out;
+    for (const auto part : std::views::split(cpp_namespace, std::string_view("::"))) {
+        out.emplace_back(part.begin(), part.end());
+    }
+    return out;
+}
+
+std::string without_extension(const std::string& header) { return header.substr(0, header.rfind('.')); }
+
+/// True when no path from the first state to the end avoids this element.
+bool always_present(const schema::grammar& g, int element) {
+    std::set<std::size_t> seen;
+    std::vector<std::size_t> todo{0};
+    while (!todo.empty()) {
+        const auto s = todo.back();
+        todo.pop_back();
+        if (!seen.insert(s).second) continue;
+        for (const int symbol : g.states[s]) {
+            if (symbol == schema::end_symbol) return false;
+            if (symbol == element || symbol == schema::text_symbol) continue;
+            const auto& o = g.occurrences[static_cast<std::size_t>(symbol)];
+            todo.insert(todo.end(), {o.again, o.more, o.done});
+        }
+    }
+    return true;
+}
+
+}  // namespace
+
+emitter::emitter(std::vector<unit> units) : units_(std::move(units)) {
+    for (const auto& u : units_) bodies_[u.uri];
+}
+
+// --- naming ------------------------------------------------------------------
+
+const unit& emitter::unit_of(const qname& name) const {
+    const auto found = std::ranges::find(units_, name.uri, &unit::uri);
+    if (found == units_.end()) {
+        throw schema_error(std::format("{}: no C++ namespace configured for '{}'", name.local, name.uri));
+    }
+    return *found;
+}
+
+/// The shortest name of a type as seen from the namespace that uses it.
+std::string emitter::reference(const qname& name, const std::string& user) {
+    const auto& target = unit_of(name);
+    if (name.uri != user) bodies_.at(user).includes.insert(target.header);
+    const auto path = path_of(target.cpp_namespace);
+    const auto from = path_of(unit_of({user, name.local}).cpp_namespace);
+    std::string out;
+    for (auto rest = std::ranges::mismatch(path, from).in1; rest != path.end(); ++rest) out += *rest + "::";
+    return out + type_name(name);
+}
+
+std::string emitter::full_name(const qname& name) const {
+    return std::format("{}::{}", unit_of(name).cpp_namespace, type_name(name));
+}
+
+void emitter::claim(const qname& name) {
+    auto& names = bodies_.at(unit_of(name).uri).names;
+    if (names.emplace(type_name(name), name).first->second != name) {
+        throw schema_error(std::format("two types map to the C++ name {}", type_name(name)));
+    }
+}
+
+// --- types -------------------------------------------------------------------
+
+emitter::value emitter::describe(const schema::type_ref& type, const std::string& user) {
+    if (type.complex) {
+        structure(type.complex);
+        return {reference(type.complex->name, user), "mexido::structure"};
+    }
+    const auto& t = *type.simple;
+    if (!t.values.empty()) {
+        enumeration(t);
+        return {reference(t.name, user),
+                std::format("mexido::enumeration<{}, {}>", t.values.size(), schema::code_width(t.values.size()))};
+    }
+    switch (t.base) {
+        case kind::big_integer: return {"mexido::big_integer", "mexido::unbounded_integer"};
+        case kind::boolean: return {"bool", "mexido::boolean"};
+        case kind::string:
+        case kind::uri:
+            return {"std::string_view", std::format("mexido::string<{}, {}>", t.min_length, limit(t.max_length))};
+        case kind::hex:
+        case kind::base64: {
+            const bool fixed = t.min_length == t.max_length;
+            return {fixed ? std::format("std::array<std::uint8_t, {}>", t.min_length) : "mexido::bytes",
+                    std::format("mexido::binary<mexido::text::{}, {}, {}>", t.base == kind::hex ? "hex" : "base64",
+                                t.min_length, limit(t.max_length))};
+        }
+        case kind::integer: break;
+    }
+    const bool is_signed = t.lo < 0;
+    int bits = 8;
+    const auto lowest = [&] { return is_signed ? -(wide{1} << (bits - 1)) : wide{0}; };
+    const auto highest = [&] { return (wide{1} << (is_signed ? bits - 1 : bits)) - 1; };
+    while (bits <= 64 && (t.lo < lowest() || t.hi > highest())) bits *= 2;
+    if (bits > 64) throw schema_error(t.name.local + ": does not fit into 64 bits");
+    const auto cpp = std::format("std::{}int{}_t", is_signed ? "" : "u", bits);
+
+    // EXI 7.1.5: small ranges use an n-bit offset, others a variable-length integer.
+    const wide size = t.hi - t.lo + 1;
+    if (size <= 4096) {
+        return {cpp, std::format("mexido::ranged<{}, {}, {}>", schema::to_string(t.lo), schema::to_string(t.hi),
+                                 schema::code_width(static_cast<std::uint64_t>(size)))};
+    }
+    const auto limits = std::format("std::numeric_limits<{}>", cpp);
+    const auto lo = is_signed && t.lo == lowest() ? limits + "::min()" : schema::to_string(t.lo);
+    const auto hi = t.hi == highest() ? limits + "::max()" : schema::to_string(t.hi);
+    return {cpp, std::format("mexido::{}<{}, {}>", is_signed ? "integer" : "uinteger", lo, hi)};
+}
+
+void emitter::enumeration(const schema::simple_type& t) {
+    if (const auto [known, added] = enumerations_.emplace(t.name, t); !added) {
+        if (known->second != t) throw schema_error(t.name.local + ": differs between two schema sets");
+        return;
+    }
+    claim(t.name);
+    const auto name = type_name(t.name);
+    std::vector<std::string> members;
+    for (const auto& v : t.values) members.push_back(identifier(v));
+    if (has_duplicates(members)) throw schema_error(name + ": enumeration values clash in C++");
+    if (members.size() > 256) throw schema_error(name + ": more than 256 enumeration values");
+
+    std::string text = std::format("enum class {} : std::uint8_t {{\n", name);
+    for (const auto& m : members) text += std::format("    {},\n", m);
+    text += std::format("}};\n\nconstexpr std::string_view to_string({} v) {{\n", name);
+    text += std::format("    constexpr std::array<std::string_view, {}> names{{\n", members.size());
+    for (const auto& v : t.values) text += std::format("        {},\n", literal(v));
+    text +=
+        "    };\n"
+        "    const auto i = static_cast<std::size_t>(v);\n"
+        "    return i < names.size() ? names[i] : \"?\";\n"
+        "}";
+    bodies_.at(t.name.uri).types.push_back(std::move(text));
+}
+
+void emitter::structure(const std::shared_ptr<const schema::complex_type>& type) {
+    const auto& xml_name = type->name;
+    if (const auto known = structures_.find(xml_name); known != structures_.end()) {
+        // Schema sets share types. Extra substitution group members would change them.
+        if (known->second != type && *known->second != *type) {
+            throw schema_error(xml_name.local + ": differs between two schema sets");
+        }
+        return;
+    }
+    claim(xml_name);
+    const auto g = schema::build(type);
+    std::vector<std::string> members, declarations, fields, names;
+    std::map<int, std::size_t> numbers;  // element -> field
+    for (int index = 0; const auto& e : g.elements) {
+        const int element = index++;
+        if (!e.type) continue;  // opaque: keeps its event code, but has no C++ member
+        auto [cpp, codec] = describe(e.type, xml_name.uri);
+        if (e.attribute || e.text) codec = std::format("mexido::direct<{}>", codec);
+        auto member = snake(e.name.local);
+        std::string_view shape = "mexido::required";
+        if (e.max > 1) {
+            shape = "mexido::list";
+            cpp = std::format("std::span<const {}>", cpp);
+        } else if (!always_present(g, element)) {
+            shape = "mexido::optional";
+            cpp = std::format("std::optional<{}>", cpp);
+        }
+        numbers[element] = fields.size();
+        declarations.push_back(std::format("    {} {}{{}};\n", cpp, member));
+        fields.push_back(std::format("mexido::field<&{}::{}, {}, {}>", full_name(xml_name), member, shape, codec));
+        names.push_back(literal(e.name.local));
+        members.push_back(std::move(member));
+    }
+    if (has_duplicates(members)) throw schema_error(xml_name.local + ": two members have the same C++ name");
+    structures_.emplace(xml_name, type);
+    auto& b = bodies_.at(xml_name.uri);
+    b.types.push_back(std::format("struct {} {{\n{}}};", type_name(xml_name), join(declarations, "")));
+    b.grammars.push_back(table(g, fields, names, numbers));
+    dump_grammar(g);
+}
+
+std::string emitter::table(const schema::grammar& g, const std::vector<std::string>& fields,
+                           const std::vector<std::string>& names, const std::map<int, std::size_t>& numbers) const {
+    std::vector<std::string> symbols, states, occurrences;
+    for (const auto& s : g.states) {
+        states.push_back(std::format("{{{}, {}, {}}}", schema::grammar::width(s), s.size(), symbols.size()));
+        for (const int symbol : s) {
+            const auto number = numbers.find(symbol);
+            symbols.push_back(symbol == schema::end_symbol ? "mexido::end_element"
+                              : number != numbers.end()    ? std::to_string(number->second)
+                                                           : "mexido::opaque_element");
+        }
+    }
+    for (const int element : numbers | std::views::keys) {
+        const auto& o = g.occurrences[static_cast<std::size_t>(element)];
+        occurrences.push_back(std::format("{{{}, {}, {}, {}, {}}}", o.min, limit(o.max), o.again, o.more, o.done));
+    }
+    const auto array = [](std::string_view type, std::string_view name, const std::vector<std::string>& items) {
+        return std::format("    static constexpr std::array<{}, {}> {}{{{{{}}}}};\n", type, items.size(), name,
+                           join(items, ", "));
+    };
+    std::string out = std::format("template <>\nstruct mexido::grammar<{}> {{\n", full_name(g.type->name));
+    out += std::format("    using fields = mexido::field_list<{}{}>;\n", fields.empty() ? "" : "\n        ",
+                       join(fields, ",\n        "));
+    out += array("std::string_view", "names", names);
+    out += array("mexido::occurs", "occurrences", occurrences);
+    out += array("mexido::state", "states", states);
+    out += array("std::int16_t", "symbols", symbols);
+    return out + "};";
+}
+
+void emitter::dump_grammar(const schema::grammar& g) {
+    auto out = std::back_inserter(dump_);
+    std::format_to(out, "{}  <{}>\n", type_name(g.type->name), g.type->name.uri);
+    for (std::size_t i = 0; i < g.states.size(); ++i) {
+        const auto& s = g.states[i];
+        std::format_to(out, "  state {} ({} bits)\n", i, schema::grammar::width(s));
+        for (std::size_t code = 0; code < s.size(); ++code) {
+            if (s[code] < 0) {
+                std::format_to(out, "    {}  {}\n", code, s[code] == schema::end_symbol ? "EE" : "CH  (opaque)");
+                continue;
+            }
+            const auto& o = g.occurrences[static_cast<std::size_t>(s[code])];
+            const auto& e = g.elements[static_cast<std::size_t>(s[code])];
+            const auto go = e.max > 1 ? std::format("x{}..{} -> {}/{}/{}", o.min, limit(o.max, ""), o.again, o.more,
+                                                    o.done)
+                                      : std::format("-> {}", o.done);
+            const auto event = e.text ? "CH" : std::format("{}({})", e.attribute ? "AT" : "SE", e.name.local);
+            std::format_to(out, "    {}  {} {}{}\n", code, event, go, e.type ? "" : "  (opaque)");
+        }
+        std::format_to(out, "    {}  undeclared\n", s.size());
+    }
+    dump_ += '\n';
+}
+
+// --- roots -------------------------------------------------------------------
+
+void emitter::add(schema::schema_set& schemas, const std::vector<std::string>& messages,
+                  const std::vector<std::string>& fragments) {
+    const auto& uri = unit_of({schemas.target_namespace(), "schema"}).uri;
+    auto& b = bodies_.at(uri);
+    std::vector<particle> elements;
+    if (!messages.empty()) {
+        for (const auto& name : messages) elements.push_back(schemas.element({uri, name}));
+        b.messages = add_roots(uri, "schema", document_roots(schemas), elements);
+    }
+    elements.clear();
+    if (!fragments.empty()) {
+        for (const auto& name : fragments) elements.push_back(schemas.fragment_element({uri, name}));
+        b.fragments = add_roots(uri, "fragment", fragment_roots(schemas), elements);
+    }
+}
+
+/// Declares what a stream can start with. Returns the C++ types.
+std::vector<std::string> emitter::add_roots(const std::string& uri, std::string_view name, const schema::roots& roots,
+                                            const std::vector<particle>& elements) {
+    std::vector<std::string> types, codes, names;
+    for (const auto& e : elements) {
+        if (!e.type.complex) throw schema_error(e.name.local + ": a message must have a complex type");
+        structure(e.type.complex);
+        types.push_back(reference(e.type.complex->name, uri));
+        codes.push_back(std::to_string(roots.codes.at(e.name)));
+        names.push_back(literal(e.name.local));
+    }
+    if (has_duplicates(types)) throw schema_error(uri + ": two messages share one type");
+
+    constexpr std::string_view separator = ",\n        ";
+    std::string text = roots.end ? "/// Elements encoded on their own, for signatures.\n" : "/// Complete messages.\n";
+    text += std::format("struct {} {{\n", name);
+    text += std::format("    static constexpr std::string_view uri = {};\n", literal(uri));
+    text += std::format("    using message = std::variant<\n        {}>;\n", join(types, separator));
+    text += std::format("    static constexpr unsigned root_bits = {};\n", roots.width);
+    text += std::format("    static constexpr std::array<std::uint16_t, {}> root_codes{{{{\n        {}}}}};\n",
+                        codes.size(), join(codes, ", "));
+    text += std::format("    static constexpr std::array<std::string_view, {}> root_names{{{{\n        {}}}}};\n",
+                        names.size(), join(names, separator));
+    if (roots.end) text += std::format("    static constexpr std::uint16_t end_code = {};\n", *roots.end);
+    bodies_.at(uri).types.push_back(text + "};");
+
+    auto out = std::back_inserter(dump_);
+    std::format_to(out, "{} <{}> ({} bits, {} elements)\n", name, uri, roots.width, roots.codes.size());
+    for (std::size_t i = 0; i < codes.size(); ++i) {
+        std::format_to(out, "    {}  SE({})\n", codes[i], elements[i].name.local);
+    }
+    dump_ += '\n';
+
+    for (auto& t : types) t.erase(0, t.rfind(':') + 1);  // 0 when there is no colon
+    return types;
+}
+
+// --- files -------------------------------------------------------------------
+
+std::vector<emitter::function> emitter::encoders(const body& b) {
+    std::vector<function> out;
+    const auto add = [&](const std::vector<std::string>& types, std::string_view suffix, std::string_view schema) {
+        for (const auto& t : types) {
+            out.push_back({std::format("std::expected<std::size_t, mexido::failure> encode{}(const {}& message, "
+                                       "std::span<std::uint8_t> out)",
+                                       suffix, t),
+                           std::string(schema)});
+        }
+    };
+    add(b.messages, "", "schema");
+    add(b.fragments, "_fragment", "fragment");
+    return out;
+}
+
+std::vector<emitter::function> emitter::decoders(const body& b) {
+    std::vector<function> out;
+    const auto add = [&](const std::vector<std::string>& types, std::string_view suffix, std::string_view schema) {
+        if (types.empty()) return;
+        out.push_back({std::format("std::expected<{}::message, mexido::failure> decode{}(\n"
+                                   "    std::span<const std::uint8_t> in, mexido::arena& memory)",
+                                   schema, suffix),
+                       std::string(schema)});
+    };
+    add(b.messages, "", "schema");
+    add(b.fragments, "_fragment", "fragment");
+    return out;
+}
+
+std::string emitter::declarations(const body& b) {
+    std::string out = "/// Writes a message to `out` and returns the number of bytes used. Allocates nothing.\n";
+    if (!b.fragments.empty()) out += "/// A fragment is the form in which an element is hashed for a signature.\n";
+    for (const auto& f : encoders(b)) out += f.signature + ";\n";
+    out += "\n/// Strings, binary values and lists in the result point into `memory`.";
+    for (const auto& f : decoders(b)) out += "\n" + f.signature + ";";
+    return out;
+}
+
+std::map<std::string, std::string> emitter::files() const {
+    std::map<std::string, std::string> out;
+    for (const auto& u : units_) {
+        const auto& b = bodies_.at(u.uri);
+        if (b.types.empty()) continue;
+        const auto banner = std::format(
+            "// Written by `mexido generate`. Do not edit.\n// XML namespace: {}\n", u.uri);
+        const auto stem = without_extension(u.header);
+        const auto grammar_header = stem + "_grammar.hpp";
+        const auto include = [](std::string_view name) { return std::format("#include \"{}\"\n", name); };
+        const bool roots = !b.messages.empty() || !b.fragments.empty();
+
+        auto types = b.types;
+        if (roots) types.push_back(declarations(b));
+        auto& header = out["include/" + u.header];
+        header = banner + "#pragma once\n\n";
+        if (roots) {
+            header += "#include <expected>\n#include <variant>\n\n";
+            header += include("mexido/arena.hpp") + include("mexido/error.hpp");
+        }
+        header += include("mexido/types.hpp");
+        for (const auto& other : b.includes) header += include(other);
+        header += std::format("\nnamespace {} {{\n\n{}\n\n}}  // namespace {}\n",
+                              u.cpp_namespace, join(types, "\n\n"), u.cpp_namespace);
+
+        auto& tables = out["include/" + grammar_header];
+        tables = banner + "#pragma once\n\n" + include("mexido/grammar.hpp") + include(u.header);
+        for (const auto& other : b.includes) tables += include(without_extension(other) + "_grammar.hpp");
+        tables += "\n" + join(b.grammars, "\n\n") + "\n";
+
+        if (!roots) continue;
+        const auto source = [&](std::string_view verb, const std::vector<function>& functions, std::string_view args) {
+            auto& text = out[std::format("src/{}_{}.cpp", stem, verb)];
+            text = banner + include("mexido/codec.hpp") + include(grammar_header);
+            text += std::format("\nnamespace {} {{\n", u.cpp_namespace);
+            for (const auto& f : functions) {
+                text += std::format("\n{} {{\n    return mexido::{}<{}>({});\n}}\n", f.signature, verb, f.schema, args);
+            }
+            text += std::format("\n}}  // namespace {}\n", u.cpp_namespace);
+        };
+        source("encode", encoders(b), "message, out");
+        source("decode", decoders(b), "in, memory");
+    }
+    return out;
+}
+
+}  // namespace mexido::generator

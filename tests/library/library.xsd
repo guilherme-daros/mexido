@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Uses every construct that the generator supports. -->
+<schema xmlns="http://www.w3.org/2001/XMLSchema" xmlns:l="urn:example:library" xmlns:p="urn:example:people"
+        targetNamespace="urn:example:library" elementFormDefault="qualified">
+  <import namespace="urn:example:people" schemaLocation="people.xsd"/>
+
+  <element name="Loan" type="l:LoanType"/>
+  <element name="Catalogue">
+    <complexType>
+      <sequence>
+        <element name="Item" type="l:ItemType" minOccurs="0" maxOccurs="unbounded"/>
+      </sequence>
+    </complexType>
+  </element>
+
+  <!-- A substitution group with an abstract head. -->
+  <element name="Medium" type="l:MediumType" abstract="true"/>
+  <element name="Tape" type="l:TapeType" substitutionGroup="l:Medium"/>
+  <element name="Book" type="l:BookType" substitutionGroup="l:Medium"/>
+
+  <complexType name="MediumType" abstract="true">
+    <sequence>
+      <element name="Title" type="l:TitleType"/>
+    </sequence>
+  </complexType>
+  <complexType name="BookType">
+    <complexContent>
+      <extension base="l:MediumType">
+        <sequence>
+          <element name="Author" type="p:PersonType" maxOccurs="3"/>
+          <element name="Pages" type="unsignedShort" minOccurs="0"/>
+        </sequence>
+      </extension>
+    </complexContent>
+  </complexType>
+  <complexType name="TapeType">
+    <complexContent>
+      <extension base="l:MediumType">
+        <choice>
+          <element name="Minutes" type="unsignedByte"/>
+          <element name="Side" type="string" minOccurs="2" maxOccurs="2"/>
+        </choice>
+      </extension>
+    </complexContent>
+  </complexType>
+
+  <complexType name="ItemType">
+    <sequence>
+      <element ref="l:Medium"/>
+      <element name="Condition" type="l:ConditionType"/>
+      <element name="Barcode" type="l:BarcodeType" minOccurs="0"/>
+      <element name="Price" type="l:PriceType" minOccurs="0"/>
+    </sequence>
+    <attribute name="shelf" type="l:ShelfType" use="required"/>
+    <attribute name="added" type="long"/>
+  </complexType>
+  <complexType name="PriceType">
+    <simpleContent>
+      <extension base="int">
+        <attribute name="currency" type="string" use="required"/>
+      </extension>
+    </simpleContent>
+  </complexType>
+
+  <complexType name="LoanType">
+    <sequence>
+      <element name="Reader" type="p:PersonType"/>
+      <element name="Serial" type="integer"/>
+      <element name="Renewed" type="boolean"/>
+      <element name="Cover" type="base64Binary" minOccurs="0"/>
+      <element name="Link" type="anyURI" minOccurs="0"/>
+      <element name="Count" type="unsignedLong"/>
+      <element name="Balance" type="short"/>
+    </sequence>
+  </complexType>
+
+  <simpleType name="TitleType">
+    <restriction base="string"><minLength value="1"/><maxLength value="40"/></restriction>
+  </simpleType>
+  <simpleType name="ShelfType">
+    <restriction base="byte"><minInclusive value="-3"/><maxInclusive value="12"/></restriction>
+  </simpleType>
+  <simpleType name="BarcodeType">
+    <restriction base="hexBinary"><length value="4"/></restriction>
+  </simpleType>
+  <simpleType name="ConditionType">
+    <restriction base="string">
+      <enumeration value="new"/>
+      <enumeration value="well-read"/>
+      <enumeration value="2nd hand"/>
+    </restriction>
+  </simpleType>
+</schema>

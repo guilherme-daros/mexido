@@ -163,3 +163,7 @@ a certificate chain and a signature.
   also refuses empty strings in their canonical form.
 - **The Java codec's JSON layer** cannot express an absent `SchemaID` in `supportedAppProtocolRes`;
   it writes 0. EXIficient itself agrees with this codec.
+
+## License
+
+[MIT](LICENSE)

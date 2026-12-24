@@ -1,0 +1,123 @@
+#pragma once
+
+// The vocabulary used by generated headers. Nothing here has behaviour: codec.hpp
+// interprets these descriptions.
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <optional>
+#include <span>
+#include <string_view>
+#include <tuple>
+#include <type_traits>
+#include <variant>
+
+namespace v2g::exi {
+
+inline constexpr std::uint32_t unbounded = 0xffffffff;
+
+using bytes = std::span<const std::uint8_t>;
+
+// --- how a value is encoded --------------------------------------------------
+
+struct structure {};  // a nested complex type
+struct boolean {};
+
+template <std::uint32_t Count, unsigned Bits>
+struct enumeration {};
+
+/// Integers with at most 4096 possible values: an n-bit offset from Min.
+template <std::int64_t Min, std::int64_t Max, unsigned Bits>
+struct ranged {};
+
+template <std::uint64_t Min, std::uint64_t Max>
+struct uinteger {};
+
+template <std::int64_t Min, std::int64_t Max>
+struct integer {};
+
+/// Lengths count Unicode characters, not bytes.
+template <std::uint32_t MinLength, std::uint32_t MaxLength>
+struct string {};
+
+/// xs:hexBinary and xs:base64Binary are the same in EXI and differ only as text.
+enum class text : std::uint8_t { hex, base64 };
+
+template <text Text, std::uint32_t MinLength, std::uint32_t MaxLength>
+struct binary {};
+
+// --- how often an element appears --------------------------------------------
+
+struct required {};  // T
+struct optional {};  // std::optional<T>
+struct list {};      // std::span<const T>
+
+template <auto Member, class Shape, class Codec>
+struct field {
+    static constexpr auto member = Member;
+    using shape = Shape;
+    using codec = Codec;
+};
+
+template <class... Fields>
+struct field_list {
+    static constexpr std::size_t size = sizeof...(Fields);
+    template <std::size_t I>
+    using at = std::tuple_element_t<I, std::tuple<Fields...>>;
+};
+
+// --- grammar tables ----------------------------------------------------------
+
+/// The state to enter after an occurrence, depending on how many there have been.
+struct occurs {
+    std::uint32_t min;
+    std::uint32_t max;
+    std::uint16_t again;  // fewer than min
+    std::uint16_t more;   // may repeat
+    std::uint16_t done;   // max reached
+
+    constexpr std::uint16_t next(std::uint32_t count) const {
+        return count < min ? again : count < max ? more : done;
+    }
+};
+
+/// Event code n selects symbols[first + n]. Code `count` starts undeclared content.
+struct state {
+    std::uint8_t bits;
+    std::uint8_t count;
+    std::uint16_t first;
+};
+
+// Symbols are field indices, or one of these.
+inline constexpr std::int16_t end_element = -1;
+inline constexpr std::int16_t opaque_element = -2;
+
+/// Specialised by the generated headers for every struct.
+template <class T>
+struct grammar;
+
+template <class T>
+struct element_of { using type = T; };
+template <class T>
+struct element_of<std::optional<T>> { using type = T; };
+template <class T>
+struct element_of<std::span<const T>> { using type = T; };
+
+/// The C++ type of a single occurrence of field F in T.
+template <class T, class F>
+using occurrence_t = typename std::conditional_t<
+    std::is_same_v<typename F::shape, required>,
+    std::type_identity<std::remove_cvref_t<decltype(std::declval<T&>().*F::member)>>,
+    element_of<std::remove_cvref_t<decltype(std::declval<T&>().*F::member)>>>::type;
+
+/// Calls f.template operator()<I>() for the field with run-time index `index`.
+template <class T, class F>
+constexpr void visit_field(std::size_t index, F&& f) {
+    [&]<std::size_t... I>(std::index_sequence<I...>) {
+        (void)((index == I && (f.template operator()<I>(), true)) || ...);
+    }(std::make_index_sequence<grammar<T>::fields::size>{});
+}
+
+}  // namespace v2g::exi

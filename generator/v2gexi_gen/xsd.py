@@ -1,0 +1,263 @@
+"""Loads XSD files into a small resolved model.
+
+Only the constructs used by the ISO 15118 schemas are understood. Anything else
+raises SchemaError, so a schema change can never silently produce wrong bytes.
+"""
+
+from __future__ import annotations
+
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Optional
+
+XS = "http://www.w3.org/2001/XMLSchema"
+QName = tuple[str, str]  # (namespace, local name)
+UNBOUNDED = 0xFFFFFFFF
+
+
+class SchemaError(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class Simple:
+    kind: str  # string | uri | bool | int | hex | base64
+    name: Optional[QName] = None
+    lo: Optional[int] = None
+    hi: Optional[int] = None
+    min_len: int = 0
+    max_len: int = UNBOUNDED
+    values: tuple[str, ...] = ()
+
+
+@dataclass
+class Element:
+    name: QName
+    type: object  # Simple | Complex | None when opaque
+    min: int = 1
+    max: int = 1
+
+
+@dataclass
+class Group:
+    kind: str  # sequence | choice
+    items: list = field(default_factory=list)  # Element | Group
+    min: int = 1
+
+
+@dataclass
+class Complex:
+    name: QName
+    content: Group
+
+
+_INT_RANGES = {
+    "byte": (-(2**7), 2**7 - 1),
+    "short": (-(2**15), 2**15 - 1),
+    "int": (-(2**31), 2**31 - 1),
+    "long": (-(2**63), 2**63 - 1),
+    "unsignedByte": (0, 2**8 - 1),
+    "unsignedShort": (0, 2**16 - 1),
+    "unsignedInt": (0, 2**32 - 1),
+    "unsignedLong": (0, 2**64 - 1),
+}
+_BUILTINS = {
+    "string": "string",
+    "ID": "string",
+    "anyURI": "uri",
+    "boolean": "bool",
+    "hexBinary": "hex",
+    "base64Binary": "base64",
+}
+
+
+def _tag(node) -> str:
+    return node.tag.removeprefix(f"{{{XS}}}") if isinstance(node.tag, str) else ""
+
+
+def _children(node):
+    return [c for c in node if _tag(c) not in ("annotation", "")]
+
+
+class SchemaSet:
+    """All schemas reachable from one main XSD: exactly what EXI builds grammars from."""
+
+    def __init__(self, main: Path, search: list[Path], opaque: set[QName]):
+        self.opaque = opaque  # global elements that keep their event code but have no content model
+        self.globals: set[QName] = set()
+        self.target_ns = ""
+        self._nodes: dict[tuple[str, QName], ET.Element] = {}
+        self._prefixes: dict[int, dict[str, str]] = {}
+        self._types: dict[QName, object] = {}
+        self._in_progress: set[QName] = set()
+        self._search = search
+        self._loaded: set[str] = set()
+        self.target_ns = self._load(main)
+        self._heads = {
+            self._qname(node, node.get("substitutionGroup"))
+            for (kind, _), node in self._nodes.items()
+            if kind == "element" and node.get("substitutionGroup")
+        }
+
+    # --- loading -----------------------------------------------------------
+
+    def _load(self, path: Path) -> str:
+        prefixes: dict[str, str] = {}
+        root = None
+        for event, item in ET.iterparse(path, events=("start-ns", "end")):
+            if event == "start-ns":
+                prefix, uri = item
+                if prefixes.setdefault(prefix, uri) != uri:
+                    raise SchemaError(f"{path}: prefix '{prefix}' is bound twice")
+            else:
+                root = item
+        ns = root.get("targetNamespace", "")
+        self._loaded.add(path.name)
+        for node in root.iter():
+            self._prefixes[id(node)] = prefixes
+        self._keep = getattr(self, "_keep", []) + [root]  # ids stay valid while roots live
+        for node in _children(root):
+            kind = _tag(node)
+            if kind == "import":
+                name = Path(node.get("schemaLocation")).name
+                if name not in self._loaded:
+                    self._load(self._find(name))
+            elif kind in ("element", "complexType", "simpleType"):
+                qname = (ns, node.get("name"))
+                self._nodes[("type" if kind != "element" else kind, qname)] = node
+                if kind == "element":
+                    self.globals.add(qname)
+            else:
+                raise SchemaError(f"{path}: unsupported top-level <{kind}>")
+        return ns
+
+    def _find(self, name: str) -> Path:
+        for directory in self._search:
+            if (directory / name).is_file():
+                return directory / name
+        raise SchemaError(f"cannot find imported schema {name}")
+
+    def _qname(self, node, text: str) -> QName:
+        prefix, _, local = text.rpartition(":")
+        prefixes = self._prefixes[id(node)]
+        if prefix not in prefixes:
+            if prefix:
+                raise SchemaError(f"unknown prefix in '{text}'")
+            return ("", local)
+        return (prefixes[prefix], local)
+
+    # --- resolving ---------------------------------------------------------
+
+    def element(self, qname: QName) -> Element:
+        return self._element(self._nodes[("element", qname)], qname[0])
+
+    def _element(self, node, ns: str) -> Element:
+        lo = int(node.get("minOccurs", 1))
+        hi = node.get("maxOccurs", "1")
+        hi = UNBOUNDED if hi == "unbounded" else int(hi)
+        if node.get("ref"):
+            qname = self._qname(node, node.get("ref"))
+            target = self._nodes[("element", qname)]
+        else:
+            qname, target = (ns, node.get("name")), node
+        if qname in self.opaque:
+            return Element(qname, None, lo, hi)
+        if target.get("abstract") == "true" or qname in self._heads:
+            raise SchemaError(f"{qname[1]}: substitution groups are not supported yet")
+        if target.get("nillable") or target.get("default") or target.get("fixed"):
+            raise SchemaError(f"{qname[1]}: nillable/default/fixed are not supported")
+        if target.get("type"):
+            return Element(qname, self.type(self._qname(target, target.get("type"))), lo, hi)
+        inline = [c for c in _children(target) if _tag(c) in ("complexType", "simpleType")]
+        if len(inline) != 1:
+            raise SchemaError(f"{qname[1]}: element without a type")
+        return Element(qname, self._define(inline[0], qname), lo, hi)
+
+    def type(self, qname: QName):
+        if qname[0] == XS:
+            local = qname[1]
+            if local in _INT_RANGES:
+                lo, hi = _INT_RANGES[local]
+                return Simple("int", lo=lo, hi=hi)
+            if local in _BUILTINS:
+                return Simple(_BUILTINS[local])
+            raise SchemaError(f"unsupported built-in type xs:{local}")
+        if qname not in self._types:
+            if qname in self._in_progress:
+                raise SchemaError(f"{qname[1]}: recursive types are not supported")
+            self._in_progress.add(qname)
+            self._types[qname] = self._define(self._nodes[("type", qname)], qname)
+            self._in_progress.discard(qname)
+        return self._types[qname]
+
+    def _define(self, node, qname: QName):
+        if _tag(node) == "simpleType":
+            return self._simple(node, qname)
+        return Complex(qname, self._complex_content(node, qname))
+
+    def _simple(self, node, qname: QName) -> Simple:
+        (restriction,) = _children(node)
+        if _tag(restriction) != "restriction":
+            raise SchemaError(f"{qname[1]}: unsupported <{_tag(restriction)}>")
+        base = self.type(self._qname(restriction, restriction.get("base")))
+        facts = dict(base.__dict__, name=qname)
+        values = []
+        for facet in _children(restriction):
+            kind, value = _tag(facet), facet.get("value")
+            if kind == "enumeration":
+                values.append(value)
+            elif kind == "minInclusive":
+                facts["lo"] = int(value)
+            elif kind == "maxInclusive":
+                facts["hi"] = int(value)
+            elif kind == "minLength":
+                facts["min_len"] = int(value)
+            elif kind == "maxLength":
+                facts["max_len"] = int(value)
+            elif kind == "length":
+                facts["min_len"] = facts["max_len"] = int(value)
+            else:
+                # e.g. xs:pattern would switch EXI to a restricted character set
+                raise SchemaError(f"{qname[1]}: unsupported facet {kind}")
+        if values:
+            if base.kind != "string":
+                raise SchemaError(f"{qname[1]}: only string enumerations are supported")
+            facts["values"] = tuple(values)
+        return Simple(**facts)
+
+    def _complex_content(self, node, qname: QName) -> Group:
+        name = qname[1]
+        if node.get("mixed") == "true":
+            raise SchemaError(f"{name}: mixed content is not supported")
+        out = Group("sequence")
+        for child in _children(node):
+            kind = _tag(child)
+            if kind in ("sequence", "choice"):
+                out.items.append(self._group(child, qname))
+            elif kind == "complexContent":
+                (ext,) = _children(child)
+                if _tag(ext) != "extension":
+                    raise SchemaError(f"{name}: unsupported <{_tag(ext)}>")
+                base = self.type(self._qname(ext, ext.get("base")))
+                out.items.append(base.content)
+                out.items.append(self._complex_content(ext, qname))
+            elif kind == "attribute":
+                raise SchemaError(f"{name}: attributes are not supported yet")
+            else:
+                raise SchemaError(f"{name}: unsupported <{kind}>")
+        return out
+
+    def _group(self, node, qname: QName) -> Group:
+        if node.get("maxOccurs", "1") != "1":
+            raise SchemaError(f"{qname[1]}: repeated groups are not supported")
+        out = Group(_tag(node), min=int(node.get("minOccurs", 1)))
+        for child in _children(node):
+            kind = _tag(child)
+            if kind == "element":
+                out.items.append(self._element(child, qname[0]))
+            elif kind in ("sequence", "choice"):
+                out.items.append(self._group(child, qname))
+            else:
+                raise SchemaError(f"{qname[1]}: unsupported <{kind}>")
+        return out

@@ -2,7 +2,7 @@
 
 // Loads XSD files into a small resolved model.
 //
-// Anything that is not understood throws schema_error, so that a schema never silently
+// Anything that is not understood throws unsupported_error, so that a schema never silently
 // produces wrong bytes.
 
 #include <compare>
@@ -12,17 +12,21 @@
 #include <memory>
 #include <optional>
 #include <set>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include <pugixml.hpp>
 
+#include "mexido/xml.hpp"
+
 namespace mexido::schema {
 
-struct schema_error : std::runtime_error {
-    using std::runtime_error::runtime_error;
+using mexido::schema_error;
+
+/// A valid schema, as far as we know, but not one that we understand.
+struct unsupported_error : schema_error {
+    using schema_error::schema_error;
 };
 
 /// Holds every xs:long and every xs:unsignedLong.
@@ -44,6 +48,9 @@ struct qname {
 };
 
 inline const qname wildcard{"", "*"};
+
+/// The namespace that a prefix stands for at this node, or null.
+std::optional<std::string_view> lookup(pugi::xml_node node, std::string_view prefix);
 
 enum class kind : std::uint8_t { string, uri, boolean, integer, big_integer, hex, base64 };
 
@@ -81,6 +88,7 @@ struct particle {
     type_ref type{};
     bool attribute = false;  // an attribute is a leaf before the content
     bool text = false;       // the character content of an element that also has attributes
+    std::string why{};       // without a type: the reason. Not part of comparisons
 
     // A group.
     std::vector<particle> items{};
@@ -104,9 +112,14 @@ class schema_set {
 public:
     /// Imports are looked for next to the importing file, then by file name in `search`.
     /// Elements in `opaque` keep their event code but have no content model.
-    schema_set(const std::filesystem::path& main, std::vector<std::filesystem::path> search, std::set<qname> opaque);
+    /// If `lenient`, so do elements whose declaration is not supported.
+    schema_set(const std::filesystem::path& main, std::vector<std::filesystem::path> search, std::set<qname> opaque,
+               bool lenient = false);
 
     const std::string& target_namespace() const { return target_namespace_; }
+
+    /// The root of the main schema.
+    pugi::xml_node main() const { return documents_.front()->document_element(); }
 
     /// Every global element, in the order of their event codes.
     const std::map<qname, pugi::xml_node>& globals() const { return elements_; }
@@ -126,6 +139,8 @@ private:
     pugi::xml_node global_element(const qname& name) const;
     particle reference(pugi::xml_node node, const std::string& ns);
     particle declaration(pugi::xml_node node, const std::string& ns);
+    type_ref declared_type(pugi::xml_node node, const qname& name, const std::string& ns);
+    qname declared_name(pugi::xml_node node, const std::string& ns) const;
     type_ref type(const qname& name);
     type_ref define(pugi::xml_node node, const qname& name);
     simple_type simple(pugi::xml_node node, const qname& name);
@@ -135,6 +150,7 @@ private:
     particle group(pugi::xml_node node, const qname& name);
 
     std::set<qname> opaque_;
+    bool lenient_;
     std::vector<std::filesystem::path> search_;
     std::string target_namespace_;
     std::vector<std::unique_ptr<pugi::xml_document>> documents_;  // the nodes below live in them
@@ -144,6 +160,7 @@ private:
     std::map<qname, std::vector<pugi::xml_node>> declared_;
     std::map<qname, std::vector<qname>> substitutes_;  // head -> direct members
     std::map<std::string, bool> qualified_attributes_;
+    std::map<std::string, bool> qualified_elements_;
     std::map<qname, type_ref> types_;
     std::set<qname> in_progress_;
 };

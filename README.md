@@ -2,18 +2,20 @@
 
 *Portuguese for "scrambled": XML goes in, tightly packed bits come out.*
 
-An [EXI](https://www.w3.org/TR/exi/) toolkit in C++23. `mexido generate` turns an XML schema into
-plain C++ structs and `constexpr` grammar tables; a small header-only engine encodes and decodes
-them. A device needs neither the schema nor any XML, and neither direction uses the heap,
-exceptions or RTTI.
+An [EXI](https://www.w3.org/TR/exi/) toolkit in C++23, for two situations:
 
-The goal is what [EXIficient](https://github.com/EXIficient/exificient) does, in C++, plus those
-classes for small devices. **Reading and writing XML text does not work yet.**
+- **On a computer**, it loads an XML schema at run time and turns XML into EXI and back, like
+  [EXIficient](https://github.com/EXIficient/exificient) does in Java.
+- **On a small device**, `mexido generate` turns the schema into plain C++ structs and `constexpr`
+  grammar tables beforehand; a header-only engine encodes and decodes them. The device needs neither
+  the schema nor any XML, and neither direction uses the heap, exceptions or RTTI.
+
+Both give the same bytes.
 
 | | |
 |---|---|
-| Message classes from an XSD | works, for the [XSD features below](#schemas) |
-| XML ⇄ EXI with an XSD loaded at run time | planned |
+| XML ⇄ EXI with an XSD loaded at run time | works, for the [XSD features below](#schemas) |
+| Message classes from an XSD | works, for the same features |
 | Other EXI options: strict, byte-aligned, string tables, schemaless, compression | planned |
 
 [examples/v2g](examples/v2g) has the ISO 15118-20 messages between electric cars and chargers, a
@@ -32,12 +34,40 @@ ctest --test-dir build -j8 --output-on-failure
 
 | Option | Effect |
 |---|---|
-| `MEXIDO_TOOL=OFF` | No command line tool, and no pugixml. For cross-compiling |
+| `MEXIDO_TOOL=OFF` | No command line tool, no XML library and no pugixml. For cross-compiling |
 | `MEXIDO_EXAMPLES=OFF` | No V2G example |
 | `MEXIDO_TESTS=OFF` | No tests |
 | `MEXIDO_SANITIZE=ON` | Address and undefined behaviour sanitizers |
+| `MEXIDO_FUZZ=ON` | The fuzzers, with the sanitizers (needs Clang) |
 
-## Use
+## XML to EXI and back
+
+```bash
+build/mexido encode tests/library/library.xsd tests/library/loan.xml --out loan.exi
+build/mexido decode tests/library/library.xsd loan.exi
+```
+
+`--pretty` makes `decode` indent its output. `--hex` reads and writes the EXI side as hexadecimal text, `-` is standard input, and `--fragment`
+handles one element on its own. In C++, link the CMake target `mexido_xml`:
+
+```cpp
+#include "mexido/xml.hpp"
+
+mexido::xml_codec codec("library.xsd");
+std::vector<std::uint8_t> exi = codec.encode(xml);
+std::string back = codec.decode(exi);  // layout::pretty indents
+```
+
+It throws `schema_error` or `document_error`, which say what is wrong and where:
+
+```text
+line 4, in Balance: '70000' is not between -32768 and 32767
+```
+
+As in EXIficient, comments, processing instructions, `xsi:schemaLocation` and white space between
+elements are dropped. Decoding writes values in their canonical form, so `+007` comes back as `7`.
+
+## Message classes
 
 Say what you want in a config file:
 
@@ -77,7 +107,8 @@ To encode at compile time, include `mexido/codec.hpp` and the matching `*_gramma
 
 ## Schemas
 
-The generator refuses what it does not understand, because a guess would produce wrong bytes.
+What mexido does not understand it refuses, because a guess would produce wrong bytes. The generator
+refuses the schema. `encode` and `decode` only refuse documents that use such an element.
 
 | Works | Refused so far |
 |---|---|
@@ -92,10 +123,11 @@ The generator refuses what it does not understand, because a guess would produce
 
 | Path | Contents |
 |---|---|
-| `include/mexido/codec.hpp` | The engine; every EXI rule about messages lives here |
+| `include/mexido/codec.hpp` | The engine for message classes, and how every kind of value is encoded |
 | `include/mexido/json.hpp`, `json_parse.hpp` | Messages to JSON and back, for logs and tests |
-| `tool/xsd.cpp` | XSD to resolved types |
-| `tool/grammar.cpp` | Types to EXI grammars |
+| `include/mexido/xml.hpp`, `src/xml.cpp` | XML to EXI and back |
+| `src/xsd.cpp` | XSD to resolved types |
+| `src/grammar.cpp` | Types to EXI grammars |
 | `tool/emit.cpp` | Grammars to C++ |
 | `tests/library` | A schema with every supported construct, and what EXIficient makes of its documents |
 | `examples/v2g` | ISO 15118-20 |

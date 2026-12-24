@@ -15,14 +15,9 @@ template <class... Args>
     throw schema_error(std::format(text, std::forward<Args>(args)...));
 }
 
-/// The namespace that a prefix stands for at this node, or null.
-std::optional<std::string_view> lookup(pugi::xml_node node, std::string_view prefix) {
-    if (prefix == "xml") return "http://www.w3.org/XML/1998/namespace";
-    const std::string name = prefix.empty() ? "xmlns" : std::format("xmlns:{}", prefix);
-    for (; node; node = node.parent()) {
-        if (const auto a = node.attribute(name.c_str())) return a.value();
-    }
-    return std::nullopt;
+template <class... Args>
+[[noreturn]] void refuse(std::format_string<Args...> text, Args&&... args) {
+    throw unsupported_error(std::format(text, std::forward<Args>(args)...));
 }
 
 qname resolve(pugi::xml_node node, std::string_view text) {
@@ -59,8 +54,24 @@ std::vector<pugi::xml_node> children(pugi::xml_node node) {
 pugi::xml_node only_child(pugi::xml_node node, std::string_view expected, const qname& name) {
     const auto all = children(node);
     if (all.size() != 1) fail("{}: <{}> needs one child", name.local, tag(node));
-    if (tag(all[0]) != expected) fail("{}: unsupported <{}>", name.local, tag(all[0]));
+    if (tag(all[0]) != expected) refuse("{}: unsupported <{}>", name.local, tag(all[0]));
     return all[0];
+}
+
+/// The target namespace of the schema that a node is in.
+std::string target_of(pugi::xml_node node) {
+    while (tag(node) != "schema") node = node.parent();
+    return node.attribute("targetNamespace").value();
+}
+
+bool is_opaque(const particle& p) {
+    return p.what == particle::form::element ? !p.type : std::ranges::all_of(p.items, is_opaque);
+}
+
+void make_opaque(particle& p, const std::string& why) {
+    for (auto& item : p.items) make_opaque(item, why);
+    if (p.type) p.why = why;
+    p.type = {};
 }
 
 bool is_true(pugi::xml_attribute a) {
@@ -120,6 +131,15 @@ std::optional<simple_type> built_in(std::string_view name) {
 
 }  // namespace
 
+std::optional<std::string_view> lookup(pugi::xml_node node, std::string_view prefix) {
+    if (prefix == "xml") return "http://www.w3.org/XML/1998/namespace";
+    const std::string name = prefix.empty() ? "xmlns" : std::format("xmlns:{}", prefix);
+    for (; node; node = node.parent()) {
+        if (const auto a = node.attribute(name.c_str())) return a.value();
+    }
+    return std::nullopt;
+}
+
 std::string to_string(wide value) {
     if (value == 0) return "0";
     const bool negative = value < 0;
@@ -153,8 +173,8 @@ bool operator==(const complex_type& a, const complex_type& b) {
 // --- loading -----------------------------------------------------------------
 
 schema_set::schema_set(const std::filesystem::path& main, std::vector<std::filesystem::path> search,
-                       std::set<qname> opaque)
-    : opaque_(std::move(opaque)), search_(std::move(search)) {
+                       std::set<qname> opaque, bool lenient)
+    : opaque_(std::move(opaque)), lenient_(lenient), search_(std::move(search)) {
     target_namespace_ = load(main);
     for (const auto& [name, node] : elements_) {
         if (node.attribute("substitutionGroup")) {
@@ -173,10 +193,11 @@ std::string schema_set::load(const std::filesystem::path& path) {
     if (tag(root) != "schema") fail("{}: not an XML schema", path.string());
     const std::string ns = root.attribute("targetNamespace").value();
     qualified_attributes_[ns] = std::string_view(root.attribute("attributeFormDefault").value()) == "qualified";
+    qualified_elements_[ns] = std::string_view(root.attribute("elementFormDefault").value()) == "qualified";
 
     const std::function<void(pugi::xml_node)> collect = [&](pugi::xml_node node) {
         if (tag(node) == "element" && node.attribute("name")) {
-            declared_[{ns, node.attribute("name").value()}].push_back(node);
+            declared_[declared_name(node, ns)].push_back(node);
         }
         for (const auto child : node.children()) collect(child);
     };
@@ -217,6 +238,13 @@ pugi::xml_node schema_set::global_element(const qname& name) const {
     return found->second;
 }
 
+/// Only global elements are always in the target namespace.
+qname schema_set::declared_name(pugi::xml_node node, const std::string& ns) const {
+    const std::string_view form = node.attribute("form").value();
+    const bool qualified = tag(node.parent()) == "schema" || (form.empty() ? qualified_elements_.at(ns) : form == "qualified");
+    return {qualified ? ns : "", node.attribute("name").value()};
+}
+
 particle schema_set::element(const qname& name) { return declaration(global_element(name), name.uri); }
 
 particle schema_set::fragment_element(const qname& name) {
@@ -228,9 +256,9 @@ particle schema_set::fragment_element(const qname& name) {
         return other == nodes[0] || (named && resolve_attribute(nodes[0], "type") == resolve_attribute(other, "type"));
     };
     if (!std::ranges::all_of(nodes, same_type)) {  // EXI 8.5.3 would need a relaxed grammar
-        fail("{}: declared with several types", name.local);
+        refuse("{}: declared with several types", name.local);
     }
-    auto out = declaration(nodes[0], name.uri);
+    auto out = declaration(nodes[0], target_of(nodes[0]));
     out.min = out.max = 1;
     return out;
 }
@@ -240,7 +268,7 @@ particle schema_set::reference(pugi::xml_node node, const std::string& ns) {
     if (!node.attribute("ref")) return declaration(node, ns);
     const auto head = resolve_attribute(node, "ref");
     if (!substitutes_.contains(head)) return declaration(node, ns);
-    if (max_occurs(node, head) != 1) fail("{}: repeated substitution groups are not supported", head.local);
+    if (max_occurs(node, head) != 1) refuse("{}: repeated substitution groups are not supported", head.local);
 
     std::set<qname> members;  // in the order of EXI 8.5.4.1.6
     const std::function<void(const qname&)> collect = [&](const qname& member) {
@@ -260,34 +288,42 @@ particle schema_set::reference(pugi::xml_node node, const std::string& ns) {
             abstract = t.complex && t.complex->abstract;
         }
         // An abstract member counts for the event codes, but no valid document contains it.
-        out.items.push_back(abstract ? particle{.name = member} : declaration(target, member.uri));
+        out.items.push_back(abstract ? particle{.name = member, .why = member.local + ": is abstract"}
+                                     : declaration(target, member.uri));
     }
     return out;
 }
 
 particle schema_set::declaration(pugi::xml_node node, const std::string& ns) {
     const bool by_reference = static_cast<bool>(node.attribute("ref"));
-    const auto name = by_reference ? resolve_attribute(node, "ref") : qname{ns, node.attribute("name").value()};
-    const auto target = by_reference ? global_element(name) : node;
+    const auto name = by_reference ? resolve_attribute(node, "ref") : declared_name(node, ns);
     particle out{.min = min_occurs(node, name), .max = max_occurs(node, name), .name = name};
     if (opaque_.contains(name)) return out;
-
-    if (is_true(target.attribute("abstract"))) fail("{}: abstract element without substitutes", name.local);
-    if (target.attribute("nillable") || target.attribute("default") || target.attribute("fixed")) {
-        fail("{}: nillable/default/fixed are not supported", name.local);
+    try {
+        out.type = declared_type(by_reference ? global_element(name) : node, name, by_reference ? name.uri : ns);
+    } catch (const unsupported_error& e) {
+        if (!lenient_) throw;
+        out.why = e.what();
     }
-    if (target.attribute("type")) {
-        out.type = type(resolve_attribute(target, "type"));
-        if (out.type.complex && out.type.complex->abstract) {
-            fail("{}: elements of an abstract type need xsi:type", name.local);
+    return out;
+}
+
+type_ref schema_set::declared_type(pugi::xml_node node, const qname& name, const std::string& ns) {
+    if (is_true(node.attribute("abstract"))) refuse("{}: abstract element without substitutes", name.local);
+    if (node.attribute("nillable") || node.attribute("default") || node.attribute("fixed")) {
+        refuse("{}: nillable/default/fixed are not supported", name.local);
+    }
+    if (node.attribute("type")) {
+        auto out = type(resolve_attribute(node, "type"));
+        if (out.complex && out.complex->abstract) {
+            refuse("{}: elements of an abstract type need xsi:type", name.local);
         }
         return out;
     }
-    auto inside = children(target);
+    auto inside = children(node);
     std::erase_if(inside, [](pugi::xml_node n) { return tag(n) != "complexType" && tag(n) != "simpleType"; });
-    if (inside.size() != 1) fail("{}: element without a type", name.local);
-    out.type = define(inside[0], name);
-    return out;
+    if (inside.size() != 1) refuse("{}: element without a type", name.local);
+    return define(inside[0], {ns, name.local});
 }
 
 // --- types -------------------------------------------------------------------
@@ -295,16 +331,22 @@ particle schema_set::declaration(pugi::xml_node node, const std::string& ns) {
 type_ref schema_set::type(const qname& name) {
     if (name.uri == xs) {
         const auto found = built_in(name.local);
-        if (!found) fail("unsupported built-in type xs:{}", name.local);
+        if (!found) refuse("unsupported built-in type xs:{}", name.local);
         return {.simple = std::make_shared<const simple_type>(*found)};
     }
     if (const auto known = types_.find(name); known != types_.end()) return known->second;
     const auto node = type_nodes_.find(name);
     if (node == type_nodes_.end()) fail("{}: no such type in '{}'", name.local, name.uri);
-    if (!in_progress_.insert(name).second) fail("{}: recursive types are not supported", name.local);
-    const auto out = define(node->second, name);
+    if (!in_progress_.insert(name).second) refuse("{}: recursive types are not supported", name.local);
+    type_ref out;
+    try {
+        out = define(node->second, name);
+    } catch (...) {
+        in_progress_.erase(name);
+        throw;
+    }
     in_progress_.erase(name);
-    return types_.emplace(name, out).first->second;
+    return types_.emplace(name, std::move(out)).first->second;
 }
 
 type_ref schema_set::define(pugi::xml_node node, const qname& name) {
@@ -328,7 +370,7 @@ simple_type schema_set::simple(pugi::xml_node node, const qname& name) {
     if (!restriction.attribute("base")) fail("{}: restriction without a base", name.local);
     const auto base = type(resolve_attribute(restriction, "base"));
     simple_type out = simple_base(base, name);
-    if (out.base == kind::big_integer) fail("{}: restrictions of xs:integer are not supported", name.local);
+    if (out.base == kind::big_integer) refuse("{}: restrictions of xs:integer are not supported", name.local);
     out.name = name;
     std::vector<std::string> values;
     for (const auto facet : children(restriction)) {
@@ -348,11 +390,11 @@ simple_type schema_set::simple(pugi::xml_node node, const qname& name) {
             out.min_length = out.max_length = count(value, name);
         } else {
             // e.g. xs:pattern would switch EXI to a restricted character set
-            fail("{}: unsupported facet {}", name.local, what);
+            refuse("{}: unsupported facet {}", name.local, what);
         }
     }
     if (!values.empty()) {
-        if (out.base != kind::string) fail("{}: only string enumerations are supported", name.local);
+        if (out.base != kind::string) refuse("{}: only string enumerations are supported", name.local);
         out.values = std::move(values);
     }
     if (out.lo > out.hi || out.min_length > out.max_length) fail("{}: allows no value at all", name.local);
@@ -370,7 +412,7 @@ particle schema_set::complex_content(pugi::xml_node node, const qname& name, std
             const auto base = type(resolve_attribute(extension, "base"));
             if (!base.complex) fail("{}: complexContent extends a simple type", name.local);
             if (base.complex->mixed || node.attribute("mixed") || child.attribute("mixed")) {
-                fail("{}: extended mixed content is not supported", name.local);
+                refuse("{}: extended mixed content is not supported", name.local);
             }
             out.items.push_back(base.complex->content);
             attributes.append_range(base.complex->attributes);
@@ -378,7 +420,7 @@ particle schema_set::complex_content(pugi::xml_node node, const qname& name, std
         } else if (what == "simpleContent") {
             const auto extension = only_child(child, "extension", name);
             const auto base = type(resolve_attribute(extension, "base"));
-            if (!base.simple) fail("{}: extends another simpleContent", name.local);
+            if (!base.simple) refuse("{}: extends another simpleContent", name.local);
             // Empty text would be written as a missing event, which the engine cannot express.
             auto text = *base.simple;
             text.min_length = std::max(text.min_length, 1u);
@@ -386,12 +428,12 @@ particle schema_set::complex_content(pugi::xml_node node, const qname& name, std
                                  .type = {.simple = std::make_shared<const simple_type>(std::move(text))},
                                  .text = true});
             if (!complex_content(extension, name, attributes).items.empty()) {
-                fail("{}: elements in simpleContent", name.local);
+                refuse("{}: elements in simpleContent", name.local);
             }
         } else if (what == "attribute") {
             attributes.push_back(attribute(child, name));
         } else {
-            fail("{}: unsupported <{}>", name.local, what);
+            refuse("{}: unsupported <{}>", name.local, what);
         }
     }
     return out;
@@ -401,12 +443,12 @@ particle schema_set::attribute(pugi::xml_node node, const qname& owner) {
     for (const auto a : node.attributes()) {
         const std::string_view key = a.name();
         if (key != "name" && key != "type" && key != "use") {
-            fail("{}: unsupported attribute declaration ({})", owner.local, key);
+            refuse("{}: unsupported attribute declaration ({})", owner.local, key);
         }
     }
     const std::string_view use = node.attribute("use").as_string("optional");
     if (!node.attribute("name") || !node.attribute("type") || (use != "optional" && use != "required")) {
-        fail("{}: unsupported attribute declaration", owner.local);
+        refuse("{}: unsupported attribute declaration", owner.local);
     }
     const std::string name = node.attribute("name").value();
     auto t = type(resolve_attribute(node, "type"));
@@ -428,17 +470,20 @@ particle schema_set::group(pugi::xml_node node, const qname& name) {
             out.items.push_back(group(child, name));
         } else if (what == "any") {
             const std::string_view ns = child.attribute("namespace").as_string("##any");
-            if (ns != "##any" && ns != "##other") fail("{}: unsupported wildcard", name.local);
-            out.items.push_back({.min = min_occurs(child, name), .max = max_occurs(child, name), .name = wildcard});
+            if (ns != "##any" && ns != "##other") refuse("{}: unsupported wildcard", name.local);
+            out.items.push_back({.min = min_occurs(child, name), .max = max_occurs(child, name), .name = wildcard,
+                                 .why = name.local + ": wildcards are not supported"});
         } else {
-            fail("{}: unsupported <{}>", name.local, what);
+            refuse("{}: unsupported <{}>", name.local, what);
         }
     }
     // Repeating changes the grammar only after the first item, which cannot be passed when
     // nothing in the group can be read or written.
-    const bool opaque = std::ranges::all_of(
-        out.items, [](const particle& i) { return i.what == particle::form::element && !i.type; });
-    if (max_occurs(node, name) != 1 && !opaque) fail("{}: repeated groups are not supported", name.local);
+    if (max_occurs(node, name) != 1 && !is_opaque(out)) {
+        const auto why = name.local + ": repeated groups are not supported";
+        if (!lenient_) throw unsupported_error(why);
+        make_opaque(out, why);
+    }
     return out;
 }
 

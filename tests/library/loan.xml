@@ -1,1 +1,12 @@
-<Loan xmlns="urn:example:library" xmlns:p="urn:example:people"><Reader><p:Name>Zoë 🚲</p:Name><p:Born>1987</p:Born></Reader><Serial>-1208925819614629174706176</Serial><Renewed>true</Renewed><Cover>AAH+/w==</Cover><Link>http://example.org/?a=1</Link><Count>18446744073709551615</Count><Balance>-300</Balance></Loan>
+<Loan xmlns="urn:example:library" xmlns:p="urn:example:people">
+    <Reader>
+        <p:Name>Zoë 🚲</p:Name>
+        <p:Born>1987</p:Born>
+    </Reader>
+    <Serial>-1208925819614629174706176</Serial>
+    <Renewed>true</Renewed>
+    <Cover>AAH+/w==</Cover>
+    <Link>http://example.org/?a=1</Link>
+    <Count>18446744073709551615</Count>
+    <Balance>-300</Balance>
+</Loan>

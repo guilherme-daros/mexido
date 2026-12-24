@@ -34,6 +34,10 @@ inline constexpr int text_symbol = -2;  // character data between elements
 /// Bits needed for an n-bit integer that can take `count` values.
 constexpr unsigned code_width(std::uint64_t count) { return static_cast<unsigned>(std::bit_width(count - 1)); }
 
+/// EXI 7.1.5: integers with at most 4096 values are an n-bit offset from the smallest one. Null for
+/// the others, which have a variable length.
+std::optional<unsigned> offset_bits(const simple_type& integer);
+
 /// Where to go after one more occurrence of an element.
 struct occurs {
     std::uint32_t min;

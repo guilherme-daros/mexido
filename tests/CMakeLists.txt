@@ -17,5 +17,16 @@ add_executable(library_test library_test.cpp)
 target_link_libraries(library_test PRIVATE library_messages)
 add_test(NAME library COMMAND library_test "${CMAKE_CURRENT_SOURCE_DIR}/library/exificient.tsv")
 
+# The same documents as XML, with the schema loaded at run time.
+add_executable(xml_test xml_test.cpp)
+target_link_libraries(xml_test PRIVATE mexido_xml)
+add_test(NAME xml COMMAND xml_test "${CMAKE_CURRENT_SOURCE_DIR}/library")
+add_test(NAME command_line COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/command_line.sh" $<TARGET_FILE:mexido_tool>)
+if(MEXIDO_FUZZ)
+  add_executable(xml_fuzz xml_fuzz.cpp)
+  target_link_libraries(xml_fuzz PRIVATE mexido_xml)
+  target_link_options(xml_fuzz PRIVATE -fsanitize=fuzzer)
+endif()
+
 # What the generator does not understand must be refused, never guessed.
 add_test(NAME refusals COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/refusals.sh" $<TARGET_FILE:mexido_tool>)

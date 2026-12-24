@@ -36,8 +36,7 @@ inline void json_text(std::string& out, std::string_view value) {
     out += '"';
 }
 
-inline void json_binary(std::string& out, bytes value, text form) {
-    out += '"';
+inline void append_binary(std::string& out, bytes value, text form) {
     if (form == text::hex) {
         for (const std::uint8_t b : value) {
             out += "0123456789ABCDEF"[b >> 4];
@@ -56,11 +55,10 @@ inline void json_binary(std::string& out, bytes value, text form) {
             out += have > 2 ? digits[group & 63] : '=';
         }
     }
-    out += '"';
 }
 
 /// Decimal digits by repeated division by ten.
-inline void json_big_integer(std::string& out, big_integer value) {
+inline void append_big_integer(std::string& out, big_integer value) {
     std::string rest(value.magnitude.begin(), value.magnitude.end()), digits;
     do {
         unsigned remainder = 0;
@@ -91,9 +89,11 @@ void json_value(std::string& out, const T& value, Codec) {
     } else if constexpr (std::is_same_v<T, std::string_view>) {
         json_text(out, value);
     } else if constexpr (std::is_same_v<T, big_integer>) {
-        json_big_integer(out, value);
+        append_big_integer(out, value);
     } else {
-        json_binary(out, value, Codec::form);
+        out += '"';
+        append_binary(out, value, Codec::form);
+        out += '"';
     }
 }
 

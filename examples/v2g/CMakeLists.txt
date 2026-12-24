@@ -31,6 +31,12 @@ if(MEXIDO_TESTS)
   add_test(NAME codec COMMAND codec_test "${VECTORS}/java.tsv" "${VECTORS}/cbexigen.tsv" "${VECTORS}/session.tsv")
   if(TARGET regenerate)
     add_test(NAME message_classes_up_to_date COMMAND ${GENERATE} --check)
+
+    add_executable(xml_messages tests/xml_messages.cpp)
+    target_link_libraries(xml_messages PRIVATE mexido_xml)
+    target_include_directories(xml_messages PRIVATE "${CHECKS}")
+    add_test(NAME xml_messages COMMAND xml_messages "${MEXIDO_XSD_DIR}"
+             "${VECTORS}/java.tsv" "${VECTORS}/cbexigen.tsv" "${VECTORS}/session.tsv")
   endif()
   foreach(seed RANGE 1 12)  # small parts, so that ctest -j can spread them
     add_test(NAME robustness_${seed} COMMAND robustness_test ${seed})

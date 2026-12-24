@@ -98,6 +98,7 @@ The XSDs belong to ISO and are not included. JosEV's
 | `tests/vectors/` | Messages on which this codec agrees with others; `session.tsv` is a real session |
 | `tests/fuzz.sh` | Runs the fuzzer (`MEXIDO_FUZZ=ON`, needs Clang) |
 | `oracle/compare.sh` | Compares fresh random messages with the Java codec (needs Docker) |
+| `oracle/compare_xml.sh` | Encodes random messages from XML, with mexido and with EXIficient (needs Docker) |
 | `oracle/compare_cbexigen.sh` | The same with [libcbv2g](https://github.com/EVerest/EVerest/tree/main/lib/everest/cbv2g), EVerest's C codec |
 
 ## Speed

@@ -201,11 +201,8 @@ emitter::value emitter::describe(const schema::type_ref& type, const std::string
     if (bits > 64) throw schema_error(t.name.local + ": does not fit into 64 bits");
     const auto cpp = std::format("std::{}int{}_t", is_signed ? "" : "u", bits);
 
-    // EXI 7.1.5: small ranges use an n-bit offset, others a variable-length integer.
-    const wide size = t.hi - t.lo + 1;
-    if (size <= 4096) {
-        return {cpp, std::format("mexido::ranged<{}, {}, {}>", schema::to_string(t.lo), schema::to_string(t.hi),
-                                 schema::code_width(static_cast<std::uint64_t>(size)))};
+    if (const auto width = schema::offset_bits(t)) {
+        return {cpp, std::format("mexido::ranged<{}, {}, {}>", schema::to_string(t.lo), schema::to_string(t.hi), *width)};
     }
     const auto limits = std::format("std::numeric_limits<{}>", cpp);
     const auto lo = is_signed && t.lo == lowest() ? limits + "::min()" : schema::to_string(t.lo);

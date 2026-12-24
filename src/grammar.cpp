@@ -85,6 +85,12 @@ roots numbered(auto names, std::size_t extra) {
 
 }  // namespace
 
+std::optional<unsigned> offset_bits(const simple_type& integer) {
+    const wide size = integer.hi - integer.lo + 1;
+    if (size > 4096) return std::nullopt;
+    return code_width(static_cast<std::uint64_t>(size));
+}
+
 grammar build(std::shared_ptr<const complex_type> type) {
     builder b;
     b.out.type = type;

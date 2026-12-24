@@ -304,7 +304,7 @@ void test_big_integers() {
         mexido::big_integer back;
         mexido::detail::decode_value(d, back, mexido::unbounded_integer{});
         std::string text;
-        mexido::detail::json_big_integer(text, back);
+        mexido::detail::append_big_integer(text, back);
         CHECK(d.ok() && text == std::to_string(v));
         CHECK(back.magnitude.empty() || back.magnitude.front() != 0);
     }

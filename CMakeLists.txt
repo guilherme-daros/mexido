@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-option(MEXIDO_TOOL "Build the command line tool, which generates message classes" ${PROJECT_IS_TOP_LEVEL})
+option(MEXIDO_TOOL "Build the command line tool and the XML library" ${PROJECT_IS_TOP_LEVEL})
 option(MEXIDO_EXAMPLES "Build the examples" ${PROJECT_IS_TOP_LEVEL})
 option(MEXIDO_TESTS "Build the tests" ${PROJECT_IS_TOP_LEVEL})
 option(MEXIDO_SANITIZE "Build with address and undefined behaviour sanitizers" OFF)
@@ -52,11 +52,15 @@ function(mexido_add_messages name)
   target_compile_options(${name} PRIVATE -fno-exceptions $<$<NOT:$<BOOL:${MEXIDO_SANITIZE}>>:-fno-rtti>)
 endfunction()
 
-# --- the tool, for the development machine ------------------------------------------------------
+# --- XML with a schema loaded at run time, and the tool: both for computers ---------------------
 if(MEXIDO_TOOL)
-  add_executable(mexido_tool tool/main.cpp tool/config.cpp tool/emit.cpp tool/grammar.cpp tool/xsd.cpp)
+  add_library(mexido_xml STATIC src/grammar.cpp src/xml.cpp src/xsd.cpp)
+  target_link_libraries(mexido_xml PUBLIC mexido PRIVATE pugixml::pugixml)
+
+  add_executable(mexido_tool tool/main.cpp tool/config.cpp tool/emit.cpp)
   set_target_properties(mexido_tool PROPERTIES OUTPUT_NAME mexido)
-  target_link_libraries(mexido_tool PRIVATE pugixml::pugixml)
+  target_include_directories(mexido_tool PRIVATE src)
+  target_link_libraries(mexido_tool PRIVATE mexido_xml pugixml::pugixml)
 endif()
 
 if(MEXIDO_TESTS AND MEXIDO_TOOL)

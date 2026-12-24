@@ -3,6 +3,7 @@
 # usage: refusals.sh <mexido binary>
 set -euo pipefail
 mexido=$(realpath "$1")
+library=$(cd "$(dirname "$0")" && pwd)/library
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
@@ -67,5 +68,10 @@ expect "cannot read" 1 generate missing.conf
 expect "usage:" 2
 expect "usage:" 2 generate
 expect "usage:" 2 generate t.conf --wat
+expect "usage:" 2 encode t.xsd
+expect "unexpected argument '--check'" 2 decode t.xsd - --check
+expect "cannot read missing.xml" 1 encode "$library/library.xsd" missing.xml --hex
+echo "80zz" >text.hex
+expect "not hexadecimal" 1 decode "$library/library.xsd" text.hex --hex
 expect "usage:" 0 --help
 [[ $failures == 0 ]]

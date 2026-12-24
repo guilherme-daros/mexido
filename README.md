@@ -3,7 +3,9 @@
 An EXI codec for ISO 15118-20 in C++23. A Python generator turns the XSDs into plain structs
 and `constexpr` grammar tables; a small hand-written engine interprets them.
 
-Status: milestone 1. `supportedAppProtocolReq/Res` and `SessionSetupReq/Res` work in both directions.
+Status: milestone 2. The handshake (`supportedAppProtocolReq/Res`) and all 26 messages of
+`V2G_CI_CommonMessages.xsd` work in both directions. The DC and AC messages, and signatures, are
+still to come.
 
 ## Build
 
@@ -13,24 +15,30 @@ The XSDs belong to ISO and are not included; pass the folder that holds them.
 ```bash
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DV2G_XSD_DIR=../iso15118/iso15118/shared/schemas
 cmake --build build
-ctest --test-dir build --output-on-failure
+ctest --test-dir build -j8 --output-on-failure
 ```
 
 Add `-DV2G_SANITIZE=ON` for the address and undefined behaviour sanitizers.
 
 ## Use
 
+Link the CMake target `v2g_exi`, or compile the generated sources yourself.
+
 ```cpp
+#include "v2g/iso20/common_messages.hpp"
 namespace common = v2g::iso20::common;
 
 std::array<std::uint8_t, 1024> out;
-auto size = v2g::exi::encode<common::schema>(
+auto size = encode(
     common::SessionSetupReq{.header = {.session_id = {}, .time_stamp = now}, .evccid = "ABC"}, out);
 
 std::array<std::byte, 4096> memory;
 v2g::exi::arena arena(memory);
-auto message = v2g::exi::decode<common::schema>(input, arena);  // expected<variant<...>, failure>
+auto message = common::decode(input, arena);  // expected<variant<...>, failure>
 ```
+
+The engine is compiled once, inside the library. To encode at compile time, include
+`v2g/exi/codec.hpp` and the matching `*_grammar.hpp`, and call `v2g::exi::encode<schema>`.
 
 Messages do not own memory. When encoding, strings and lists must outlive the call. When decoding,
 they point into the arena, so it must outlive the message.
@@ -52,6 +60,9 @@ they point into the arena, so it must outlive the message.
 - **Empty strings** are written without a character event, as Canonical EXI 4.3.1 requires. The
   decoder also accepts the other legal form.
 - **Schema limits are enforced both ways**: lengths, ranges and occurrence counts.
+- **`xs:integer`** (X.509 serial numbers) has no size limit, so it is a `big_integer`: big-endian
+  bytes and a sign.
+- **Attributes** such as `Id` are ordinary struct members, placed first.
 - **Signatures** keep their event code but are rejected with `opaque_content` until milestone 4.
 - **The Java codec's JSON layer** cannot express an absent `SchemaID` in `supportedAppProtocolRes`;
   it writes 0. EXIficient itself agrees with this codec.

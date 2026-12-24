@@ -16,9 +16,11 @@ SAP = Unit("urn:iso:15118:2:2010:AppProtocol", "v2g::sap", "v2g/sap.hpp")
 TYPES = Unit(V20 + "CommonTypes", "v2g::iso20::types", "v2g/iso20/common_types.hpp")
 COMMON = Unit(V20 + "CommonMessages", "v2g::iso20::common", "v2g/iso20/common_messages.hpp")
 
+XMLSIG = Unit(XMLDSIG, "v2g::xmldsig", "v2g/xmldsig.hpp")
+
 TARGETS = [
     (SAP, "V2G_CI_AppProtocol.xsd", ["supportedAppProtocolReq", "supportedAppProtocolRes"]),
-    (COMMON, "V2G_CI_CommonMessages.xsd", ["SessionSetupReq", "SessionSetupRes"]),
+    (COMMON, "V2G_CI_CommonMessages.xsd", None),
 ]
 
 # Milestone 4 replaces this: the signature is recognised on the wire but not decoded.
@@ -34,12 +36,16 @@ def main() -> int:
 
     search = [args.xsd_dir, args.xsd_dir / "iso15118_20"]
     try:
-        emitter = Emitter([SAP, TYPES, COMMON])
-        for unit, file, messages in TARGETS:
+        emitter = Emitter([SAP, XMLSIG, TYPES, COMMON])
+        for unit, file, messages in TARGETS:  # None: every request and response
             path = next((d / file for d in search if (d / file).is_file()), None)
             if path is None:
                 raise SchemaError(f"cannot find {file} in {args.xsd_dir}")
-            emitter.target(Target(unit, SchemaSet(path, search, OPAQUE), messages))
+            schemas = SchemaSet(path, search, OPAQUE)
+            if messages is None:
+                names = sorted(name for uri, name in schemas.globals if uri == unit.uri)
+                messages = [n for n in names if n.endswith(("Req", "Res"))]
+            emitter.target(Target(unit, schemas, messages))
         for name, text in emitter.files().items():
             path = args.out / name
             path.parent.mkdir(parents=True, exist_ok=True)

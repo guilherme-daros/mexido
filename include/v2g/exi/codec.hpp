@@ -3,6 +3,7 @@
 // The EXI engine: bit-packed, schema-informed, non-strict, no value string table.
 // These are the options ISO 15118 prescribes. Every EXI rule is implemented once, here.
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -108,6 +109,30 @@ constexpr void encode_value(bit_writer& w, T value, integer<Min, Max>) {
     w.uinteger(static_cast<std::uint64_t>(wide < 0 ? -(wide + 1) : wide));
 }
 
+constexpr void encode_value(bit_writer& w, big_integer value, unbounded_integer) {
+    bytes m = value.magnitude;
+    while (!m.empty() && m.front() == 0) m = m.subspan(1);
+    const bool negative = value.negative && !m.empty();
+    w.bits(negative, 1);
+    // Negative numbers store magnitude - 1: the borrow turns the zero bytes at the end into
+    // 0xff and stops at the last byte that is not zero.
+    std::size_t borrow_end = 0;
+    while (negative && m[m.size() - 1 - borrow_end] == 0) ++borrow_end;
+    const auto byte = [&](std::size_t i) -> std::uint32_t {  // i counts from the least significant
+        if (i >= m.size()) return 0;
+        const std::uint32_t b = m[m.size() - 1 - i];
+        return !negative || i > borrow_end ? b : i == borrow_end ? b - 1 : 0xff;
+    };
+    std::size_t bits = m.size() * 8;
+    while (bits > 0 && (byte((bits - 1) / 8) >> ((bits - 1) % 8) & 1) == 0) --bits;
+    for (std::size_t at = 0; w.ok(); at += 7) {
+        const std::uint32_t group = (byte(at / 8) | byte(at / 8 + 1) << 8) >> (at % 8) & 0x7f;
+        const bool last = at + 7 >= bits;
+        w.bits(last ? group : group | 0x80, 8);
+        if (last) return;
+    }
+}
+
 template <std::uint32_t Min, std::uint32_t Max>
 constexpr void encode_value(bit_writer& w, std::string_view value, string<Min, Max>) {
     std::uint32_t c = 0;
@@ -147,6 +172,11 @@ constexpr void encode_content(bit_writer& w, const T& value, Codec codec) {
         encode_value(w, value, codec);
         w.bits(0, 1);  // EE, likewise
     }
+}
+
+template <class T, class Codec>
+constexpr void encode_content(bit_writer& w, const T& value, attribute<Codec>) {
+    encode_value(w, value, Codec{});
 }
 
 template <class G>
@@ -246,6 +276,45 @@ void decode_value(decoder& d, T& out, integer<Min, Max>) {
     out = static_cast<T>(value);
 }
 
+inline void decode_value(decoder& d, big_integer& out, unbounded_integer) {
+    const bool negative = d.bits(1) != 0;
+    const std::span<std::byte> free = d.memory.tail();
+    std::size_t size = 0, used = 0;  // bytes written, and written up to the last nonzero one
+    const auto put = [&](std::uint32_t b) {  // least significant byte first
+        if (size == free.size()) return d.fail(errc::arena_full);
+        free[size++] = static_cast<std::byte>(b);
+        if (b != 0) used = size;
+    };
+    std::uint32_t pending = 0;
+    unsigned count = 0;
+    for (bool more = true; more && d.ok();) {
+        const std::uint32_t octet = d.bits(8);
+        more = (octet & 0x80) != 0;
+        pending |= (octet & 0x7f) << count;
+        count += 7;
+        if (count >= 8) {
+            put(pending & 0xff);
+            pending >>= 8;
+            count -= 8;
+        }
+    }
+    if (d.ok() && pending != 0) put(pending);
+    if (d.ok() && negative) {  // the stream holds magnitude - 1
+        std::size_t i = 0;
+        while (i < used && free[i] == std::byte{0xff}) free[i++] = std::byte{0};
+        if (i == used) {
+            size = used;
+            put(1);
+        } else {
+            free[i] = static_cast<std::byte>(std::to_integer<unsigned>(free[i]) + 1);
+        }
+    }
+    if (!d.ok()) return;
+    std::reverse(free.begin(), free.begin() + static_cast<std::ptrdiff_t>(used));
+    d.memory.commit(used);
+    out = {{reinterpret_cast<const std::uint8_t*>(free.data()), used}, negative};
+}
+
 template <std::uint32_t Min, std::uint32_t Max>
 void decode_value(decoder& d, std::string_view& out, string<Min, Max>) {
     const std::uint64_t prefix = d.uinteger();
@@ -307,6 +376,11 @@ void decode_content(decoder& d, T& out, Codec codec) {
         decode_value(d, out, codec);
         if (d.bits(1) != 0) d.fail(errc::undeclared_content);
     }
+}
+
+template <class T, class Codec>
+void decode_content(decoder& d, T& out, attribute<Codec>) {
+    decode_value(d, out, Codec{});
 }
 
 /// Reads an event code and returns the symbol it selects.

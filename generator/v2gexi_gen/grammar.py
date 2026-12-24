@@ -6,6 +6,9 @@ first-level code that introduces the "undeclared" second-level productions.
 
 Occurrence limits are kept as counters rather than expanded into one state per
 occurrence: EXI only distinguishes "below minOccurs", "may repeat" and "exhausted".
+
+Attributes are treated as elements that precede the content. That gives the event codes
+of EXI 8.5.4.1.3.2, which places the attribute uses before the content model.
 """
 
 from __future__ import annotations
@@ -74,10 +77,10 @@ def build(type_: Complex) -> Grammar:
                 nullable = nullable and n
         return nullable or node.min == 0, first, last
 
-    nullable, first, last = visit(type_.content)
+    nullable, first, last = visit(Group("sequence", [*type_.attributes, type_.content]))
 
     def state(symbols: list[int]) -> int:
-        names = [g.elements[s].name for s in symbols if s != END]
+        names = [(g.elements[s].name, g.elements[s].attribute) for s in symbols if s != END]
         if len(set(names)) != len(names):
             raise SchemaError(f"{type_.name[1]}: ambiguous content model")
         key = tuple(symbols)

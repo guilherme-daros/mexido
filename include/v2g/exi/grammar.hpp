@@ -1,6 +1,6 @@
 #pragma once
 
-// The vocabulary used by generated headers. Nothing here has behaviour: codec.hpp
+// The vocabulary used by generated grammar tables. Nothing here has behaviour: codec.hpp
 // interprets these descriptions.
 
 #include <array>
@@ -12,13 +12,11 @@
 #include <string_view>
 #include <tuple>
 #include <type_traits>
-#include <variant>
+#include <utility>
+
+#include "v2g/exi/types.hpp"
 
 namespace v2g::exi {
-
-inline constexpr std::uint32_t unbounded = 0xffffffff;
-
-using bytes = std::span<const std::uint8_t>;
 
 // --- how a value is encoded --------------------------------------------------
 
@@ -38,6 +36,9 @@ struct uinteger {};
 template <std::int64_t Min, std::int64_t Max>
 struct integer {};
 
+/// xs:integer, held in a big_integer.
+struct unbounded_integer {};
+
 /// Lengths count Unicode characters, not bytes.
 template <std::uint32_t MinLength, std::uint32_t MaxLength>
 struct string {};
@@ -47,6 +48,10 @@ enum class text : std::uint8_t { hex, base64 };
 
 template <text Text, std::uint32_t MinLength, std::uint32_t MaxLength>
 struct binary {};
+
+/// An attribute: the value follows the event code directly, without events of its own.
+template <class Codec>
+struct attribute {};
 
 // --- how often an element appears --------------------------------------------
 

@@ -59,6 +59,25 @@ inline void json_binary(std::string& out, bytes value, text form) {
     out += '"';
 }
 
+/// Decimal digits by repeated division by ten.
+inline void json_big_integer(std::string& out, big_integer value) {
+    std::string rest(value.magnitude.begin(), value.magnitude.end()), digits;
+    do {
+        unsigned remainder = 0;
+        bool zero = true;
+        for (char& c : rest) {
+            const unsigned part = remainder << 8 | static_cast<unsigned char>(c);
+            c = static_cast<char>(part / 10);
+            remainder = part % 10;
+            zero = zero && c == 0;
+        }
+        digits += static_cast<char>('0' + remainder);
+        if (zero) rest.clear();
+    } while (!rest.empty());
+    if (value.negative && digits != "0") out += '-';
+    out.append(digits.rbegin(), digits.rend());
+}
+
 template <class Codec>
 struct text_form {};
 template <text Text, std::uint32_t Min, std::uint32_t Max>
@@ -78,9 +97,16 @@ void json_value(std::string& out, const T& value, Codec) {
         out += std::to_string(value);
     } else if constexpr (std::is_same_v<T, std::string_view>) {
         json_text(out, value);
+    } else if constexpr (std::is_same_v<T, big_integer>) {
+        json_big_integer(out, value);
     } else {
         json_binary(out, value, text_form<Codec>::value);
     }
+}
+
+template <class T, class Codec>
+void json_value(std::string& out, const T& value, attribute<Codec>) {
+    json_value(out, value, Codec{});
 }
 
 template <std::size_t I, class T>

@@ -6,59 +6,58 @@
 
 #include "check.hpp"
 #include "random_message.hpp"
+#include "v2g/exi/codec.hpp"
 #include "v2g/exi/json.hpp"
-#include "v2g/iso20/common_messages.hpp"
-#include "v2g/sap.hpp"
 
 using namespace v2g;
 using exi::errc;
 
 namespace {
 
-std::array<std::byte, 1 << 16> storage;
-std::array<std::uint8_t, 1 << 14> buffer;
+std::array<std::byte, 1 << 20> storage;
+std::array<std::uint8_t, 1 << 18> buffer;
 
-template <class Schema, class M>
+template <class M>
 std::string encoded(const M& m) {
-    const auto size = exi::encode<Schema>(m, buffer);
+    const auto size = encode(m, buffer);
     return size ? to_hex(std::span(buffer).first(*size)) : std::string(to_string(size.error().code));
 }
 
 template <class Schema>
 errc decode_error(std::string_view hex, std::size_t memory = storage.size()) {
     exi::arena arena{std::span(storage).first(memory)};
-    const auto result = exi::decode<Schema>(from_hex(hex), arena);
+    const auto result = testing::decode<Schema>(from_hex(hex), arena);
     return result ? errc::none : result.error().code;
 }
 
 // Expected bytes in this function came from the Java codec.
 void test_known_messages() {
-    CHECK(encoded<sap::schema>(sap::SupportedAppProtocolRes{
+    CHECK(encoded(sap::SupportedAppProtocolRes{
               .response_code = sap::ResponseCode::OK_SuccessfulNegotiation, .schema_id = 1}) ==
           "80400040");
 
     const std::array protocols{sap::AppProtocol{"urn:x", 1, 0, 1, 1}, sap::AppProtocol{"urn:x", 1, 0, 2, 2}};
-    CHECK(encoded<sap::schema>(sap::SupportedAppProtocolReq{std::span(protocols).first(1)}) ==
+    CHECK(encoded(sap::SupportedAppProtocolReq{std::span(protocols).first(1)}) ==
           "80003bab9371d3c0010000040040");
     // The repeated string must be written out again, not as a string table hit.
-    CHECK(encoded<sap::schema>(sap::SupportedAppProtocolReq{protocols}) ==
+    CHECK(encoded(sap::SupportedAppProtocolReq{protocols}) ==
           "80003bab9371d3c0010000040000775726e3a780020000100880");
 
     // These two came from EXIficient itself, fed with XML: the JSON layer of the Java codec
     // cannot express an absent SchemaID.
-    CHECK(encoded<sap::schema>(sap::SupportedAppProtocolRes{
+    CHECK(encoded(sap::SupportedAppProtocolRes{
               .response_code = sap::ResponseCode::OK_SuccessfulNegotiation, .schema_id = {}}) == "804080");
     const sap::AppProtocol nameless{"", 1, 0, 1, 1};
-    CHECK(encoded<sap::schema>(sap::SupportedAppProtocolReq{std::span(&nameless, 1)}) == "8008004000010010");
+    CHECK(encoded(sap::SupportedAppProtocolReq{std::span(&nameless, 1)}) == "8008004000010010");
     // The same empty string as a character event of length 0: not canonical, but legal.
     CHECK(decode_error<iso20::common::schema>("808c04471c24da048008000bbd9b8b7d90620100") == errc::none);
 
     const iso20::common::SessionSetupReq req{
         .header = {.session_id = {}, .time_stamp = 1'700'000'000}, .evccid = "ABC"};
-    CHECK(encoded<iso20::common::schema>(req) == "808c040000000000000000080e2cfaa06202a0a12180");
+    CHECK(encoded(req) == "808c040000000000000000080e2cfaa06202a0a12180");
 
     exi::arena arena(storage);
-    const auto back = exi::decode<iso20::common::schema>(
+    const auto back = iso20::common::decode(
         from_hex("808c040000000000000000080e2cfaa06202a0a12180"), arena);
     CHECK(back.has_value());
     const auto* decoded = back ? std::get_if<iso20::common::SessionSetupReq>(&*back) : nullptr;
@@ -69,11 +68,11 @@ void test_known_messages() {
 template <class Schema>
 void check_vector(const std::string& json, const std::string& hex) {
     exi::arena arena(storage);
-    const auto message = exi::decode<Schema>(from_hex(hex), arena);
+    const auto message = testing::decode<Schema>(from_hex(hex), arena);
     CHECK(message.has_value());
     if (!message) return;
     CHECK(exi::to_json<Schema>(*message) == json);
-    const auto size = testing::encode_any<Schema>(*message, buffer);
+    const auto size = testing::encode_any(*message, buffer);
     CHECK(size && to_hex(std::span(buffer).first(*size)) == hex);
 }
 
@@ -98,12 +97,12 @@ void test_java_vectors(const char* path) {
 void test_encode_errors() {
     using sap::AppProtocol, sap::SupportedAppProtocolReq;
     const auto one = [](AppProtocol p) {
-        return encoded<sap::schema>(SupportedAppProtocolReq{std::span<const AppProtocol>(&p, 1)});
+        return encoded(SupportedAppProtocolReq{std::span<const AppProtocol>(&p, 1)});
     };
-    CHECK(encoded<sap::schema>(SupportedAppProtocolReq{}) == "invalid_content");
+    CHECK(encoded(SupportedAppProtocolReq{}) == "invalid_content");
     const std::vector<AppProtocol> many(21, AppProtocol{"u", 1, 0, 1, 1});
-    CHECK(encoded<sap::schema>(SupportedAppProtocolReq{std::span(many).first(20)}).starts_with("80"));
-    CHECK(encoded<sap::schema>(SupportedAppProtocolReq{many}) == "invalid_content");
+    CHECK(encoded(SupportedAppProtocolReq{std::span(many).first(20)}).starts_with("80"));
+    CHECK(encoded(SupportedAppProtocolReq{many}) == "invalid_content");
     CHECK(one({"u", 1, 0, 1, 0}) == "value_out_of_range");
     CHECK(one({"u", 1, 0, 1, 21}) == "value_out_of_range");
     const std::string text(101, 'x');
@@ -112,12 +111,12 @@ void test_encode_errors() {
     for (const char* bad : {"\x80", "\xc0\x80", "\xe2\x82", "\xed\xa0\x80", "\xf4\x90\x80\x80", "\xff"}) {
         CHECK(one({bad, 1, 0, 1, 1}) == "invalid_utf8");
     }
-    CHECK(encoded<sap::schema>(sap::SupportedAppProtocolRes{static_cast<sap::ResponseCode>(3), {}}) ==
+    CHECK(encoded(sap::SupportedAppProtocolRes{static_cast<sap::ResponseCode>(3), {}}) ==
           "value_out_of_range");
 
     const sap::SupportedAppProtocolRes res{sap::ResponseCode::OK_SuccessfulNegotiation, 1};
     for (std::size_t size = 0; size < 4; ++size) {
-        const auto result = exi::encode<sap::schema>(res, std::span(buffer).first(size));
+        const auto result = encode(res, std::span(buffer).first(size));
         CHECK(!result && result.error().code == errc::output_full);
     }
 }
@@ -170,6 +169,36 @@ void test_integers() {
     }
 }
 
+void test_big_integers() {
+    // Must agree with the 64-bit codec wherever both apply; borrows and carries are the risk.
+    using small = exi::integer<std::numeric_limits<std::int64_t>::min(), std::numeric_limits<std::int64_t>::max()>;
+    std::vector<std::int64_t> values{0, 1, -1, 127, 128, -127, -128, -129, 255, 256, -255, -256, -257, 65536, -65536,
+                                     -65537, std::numeric_limits<std::int64_t>::max(),
+                                     std::numeric_limits<std::int64_t>::min()};
+    for (int shift = 1; shift < 63; ++shift) {
+        for (const std::int64_t d : {-1, 0, 1}) values.insert(values.end(), {(1ll << shift) + d, -(1ll << shift) + d});
+    }
+    for (const std::int64_t v : values) {
+        const std::uint64_t magnitude = v < 0 ? 0 - static_cast<std::uint64_t>(v) : static_cast<std::uint64_t>(v);
+        std::array<std::uint8_t, 10> big{};  // two leading zero bytes, which must not matter
+        for (std::size_t i = 0; i < 8; ++i) big[9 - i] = static_cast<std::uint8_t>(magnitude >> (8 * i));
+        std::array<std::uint8_t, 16> expected{}, actual{};
+        exi::bit_writer w1(expected), w2(actual);
+        exi::detail::encode_value(w1, v, small{});
+        exi::detail::encode_value(w2, exi::big_integer{big, v < 0}, exi::unbounded_integer{});
+        CHECK(w1.ok() && w2.ok() && w1.bytes_written() == w2.bytes_written() && expected == actual);
+
+        exi::arena arena(storage);
+        exi::detail::decoder d{std::span(actual).first(w2.bytes_written()), arena};
+        exi::big_integer back;
+        exi::detail::decode_value(d, back, exi::unbounded_integer{});
+        std::string text;
+        exi::detail::json_big_integer(text, back);
+        CHECK(d.ok() && text == std::to_string(v));
+        CHECK(back.magnitude.empty() || back.magnitude.front() != 0);
+    }
+}
+
 // Encoding also works at compile time.
 constexpr auto constant = [] {
     std::array<std::uint8_t, 4> out{};
@@ -186,6 +215,7 @@ int main(int argc, char** argv) {
     test_encode_errors();
     test_decode_errors();
     test_integers();
+    test_big_integers();
     if (argc > 1) test_java_vectors(argv[1]);
     std::printf("%d failures\n", failures);
     return failures != 0;

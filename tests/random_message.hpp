@@ -3,15 +3,21 @@
 // Builds random valid messages by walking the generated grammar tables, so new messages
 // are covered as soon as they are generated.
 
+#include <algorithm>
+#include <cstdlib>
 #include <random>
 
-#include "v2g/exi/codec.hpp"
+#include "library.hpp"
+#include "v2g/exi/grammar.hpp"
+#include "v2g/iso20/common_messages_grammar.hpp"
+#include "v2g/sap_grammar.hpp"
 
 namespace v2g::testing {
 
 struct source {
     std::mt19937_64 engine;
     exi::arena& memory;
+    unsigned depth = 0;  // nesting of the struct being filled
 
     std::uint64_t below(std::uint64_t n) { return engine() % n; }
 };
@@ -53,6 +59,31 @@ inline std::size_t random_length(source& s, std::uint32_t min, std::uint32_t max
     return min + s.below(std::min<std::uint64_t>(top - min, 24) + 1);
 }
 
+template <class T>
+void push(exi::list_builder<T>& list, const T& item) {
+    if (!list.push(item)) {
+        std::fputs("random message does not fit the arena\n", stderr);
+        std::abort();
+    }
+}
+
+/// Deeply nested lists stay short, or a few messages would take all the time.
+inline std::size_t random_count(source& s, std::uint32_t max) {
+    if (s.depth <= 3) return random_length(s, 1, max);
+    return max <= 10 && s.below(10) == 0 ? max : 1 + s.below(std::min(max, 3u));
+}
+
+inline void random_value(source& s, exi::big_integer& out, exi::unbounded_integer) {
+    exi::list_builder<std::uint8_t> data(s.memory);
+    for (std::size_t n = s.below(24); n > 0; --n) {
+        // Zeros and ones make carries and borrows likely.
+        const std::uint64_t r = s.engine();
+        const auto b = static_cast<std::uint8_t>(r % 4 == 0 ? 0 : r % 4 == 1 ? 0xff : r >> 8);
+        push(data, data.size() == 0 && b == 0 ? std::uint8_t{1} : b);
+    }
+    out = {data.view(), data.size() != 0 && s.below(4) == 0};
+}
+
 template <std::uint32_t Min, std::uint32_t Max>
 void random_value(source& s, std::string_view& out, exi::string<Min, Max>) {
     // One to four UTF-8 bytes per character, and characters JSON must escape.
@@ -60,7 +91,7 @@ void random_value(source& s, std::string_view& out, exi::string<Min, Max>) {
                                              "\u00e9", "\u07ff", "\u20ac", "\uffe5", "\U0001f50c"};
     exi::list_builder<char> text(s.memory);
     for (std::size_t n = random_length(s, Min, Max); n > 0; --n) {
-        for (const char c : pool[s.below(std::size(pool))]) text.push(c);
+        for (const char c : pool[s.below(std::size(pool))]) push(text, c);
     }
     out = {text.view().data(), text.size()};
 }
@@ -70,7 +101,7 @@ void random_value(source& s, T& out, exi::binary<X, Min, Max>) {
     if constexpr (std::is_same_v<T, exi::bytes>) {
         exi::list_builder<std::uint8_t> data(s.memory);
         for (std::size_t n = random_length(s, Min, Max); n > 0; --n) {
-            data.push(static_cast<std::uint8_t>(s.engine()));
+            push(data, static_cast<std::uint8_t>(s.engine()));
         }
         out = data.view();
     } else {
@@ -78,9 +109,15 @@ void random_value(source& s, T& out, exi::binary<X, Min, Max>) {
     }
 }
 
+template <class T, class Codec>
+void random_value(source& s, T& out, exi::attribute<Codec>) {
+    random_value(s, out, Codec{});
+}
+
 template <class T>
 void random_struct(source& s, T& out) {
     using G = exi::grammar<T>;
+    ++s.depth;
     std::uint16_t current = 0;
     const auto choose = [&] {
         for (;;) {
@@ -97,11 +134,11 @@ void random_struct(source& s, T& out) {
             auto& member = out.*F::member;
             if constexpr (std::is_same_v<typename F::shape, exi::list>) {
                 exi::list_builder<value_type> items(s.memory);
-                const std::size_t wanted = random_length(s, 1, G::occurrences[I].max);
+                const std::size_t wanted = random_count(s, G::occurrences[I].max);
                 do {
                     value_type item{};
                     random_value(s, item, typename F::codec{});
-                    items.push(item);
+                    push(items, item);
                     current = G::occurrences[I].next(static_cast<std::uint32_t>(items.size()));
                     symbol = items.size() < wanted ? symbol : choose();
                 } while (symbol == static_cast<std::int16_t>(I) &&
@@ -118,6 +155,7 @@ void random_struct(source& s, T& out) {
             }
         });
     }
+    --s.depth;
 }
 
 template <class Schema>
@@ -128,11 +166,6 @@ typename Schema::message random_message(source& s) {
         (void)((index == I && (random_struct(s, out.template emplace<I>()), true)) || ...);
     }(std::make_index_sequence<std::variant_size_v<typename Schema::message>>{});
     return out;
-}
-
-template <class Schema>
-auto encode_any(const typename Schema::message& message, std::span<std::uint8_t> out) {
-    return std::visit([&](const auto& m) { return exi::encode<Schema>(m, out); }, message);
 }
 
 }  // namespace v2g::testing

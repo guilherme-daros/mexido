@@ -22,7 +22,7 @@ class SchemaError(Exception):
 
 @dataclass(frozen=True)
 class Simple:
-    kind: str  # string | uri | bool | int | hex | base64
+    kind: str  # string | uri | bool | int | big | hex | base64
     name: Optional[QName] = None
     lo: Optional[int] = None
     hi: Optional[int] = None
@@ -37,6 +37,7 @@ class Element:
     type: object  # Simple | Complex | None when opaque
     min: int = 1
     max: int = 1
+    attribute: bool = False  # an attribute is an optional or required leaf before the content
 
 
 @dataclass
@@ -50,6 +51,8 @@ class Group:
 class Complex:
     name: QName
     content: Group
+    attributes: list[Element] = field(default_factory=list)
+    abstract: bool = False
 
 
 _INT_RANGES = {
@@ -67,6 +70,7 @@ _BUILTINS = {
     "ID": "string",
     "anyURI": "uri",
     "boolean": "bool",
+    "integer": "big",
     "hexBinary": "hex",
     "base64Binary": "base64",
 }
@@ -92,6 +96,7 @@ class SchemaSet:
         self._types: dict[QName, object] = {}
         self._in_progress: set[QName] = set()
         self._search = search
+        self._qualified_attributes: dict[str, bool] = {}
         self._loaded: set[str] = set()
         self.target_ns = self._load(main)
         self._heads = {
@@ -114,6 +119,7 @@ class SchemaSet:
                 root = item
         ns = root.get("targetNamespace", "")
         self._loaded.add(path.name)
+        self._qualified_attributes[ns] = root.get("attributeFormDefault") == "qualified"
         for node in root.iter():
             self._prefixes[id(node)] = prefixes
         self._keep = getattr(self, "_keep", []) + [root]  # ids stay valid while roots live
@@ -168,7 +174,10 @@ class SchemaSet:
         if target.get("nillable") or target.get("default") or target.get("fixed"):
             raise SchemaError(f"{qname[1]}: nillable/default/fixed are not supported")
         if target.get("type"):
-            return Element(qname, self.type(self._qname(target, target.get("type"))), lo, hi)
+            type_ = self.type(self._qname(target, target.get("type")))
+            if isinstance(type_, Complex) and type_.abstract:
+                raise SchemaError(f"{qname[1]}: elements of an abstract type need xsi:type")
+            return Element(qname, type_, lo, hi)
         inline = [c for c in _children(target) if _tag(c) in ("complexType", "simpleType")]
         if len(inline) != 1:
             raise SchemaError(f"{qname[1]}: element without a type")
@@ -194,13 +203,18 @@ class SchemaSet:
     def _define(self, node, qname: QName):
         if _tag(node) == "simpleType":
             return self._simple(node, qname)
-        return Complex(qname, self._complex_content(node, qname))
+        attributes: list[Element] = []
+        content = self._complex_content(node, qname, attributes)
+        attributes.sort(key=lambda a: (a.name[1], a.name[0]))  # EXI 8.5.4.1.3.2
+        return Complex(qname, content, attributes, node.get("abstract") == "true")
 
     def _simple(self, node, qname: QName) -> Simple:
         (restriction,) = _children(node)
         if _tag(restriction) != "restriction":
             raise SchemaError(f"{qname[1]}: unsupported <{_tag(restriction)}>")
         base = self.type(self._qname(restriction, restriction.get("base")))
+        if base.kind == "big":
+            raise SchemaError(f"{qname[1]}: restrictions of xs:integer are not supported")
         facts = dict(base.__dict__, name=qname)
         values = []
         for facet in _children(restriction):
@@ -226,7 +240,7 @@ class SchemaSet:
             facts["values"] = tuple(values)
         return Simple(**facts)
 
-    def _complex_content(self, node, qname: QName) -> Group:
+    def _complex_content(self, node, qname: QName, attributes: list[Element]) -> Group:
         name = qname[1]
         if node.get("mixed") == "true":
             raise SchemaError(f"{name}: mixed content is not supported")
@@ -241,12 +255,24 @@ class SchemaSet:
                     raise SchemaError(f"{name}: unsupported <{_tag(ext)}>")
                 base = self.type(self._qname(ext, ext.get("base")))
                 out.items.append(base.content)
-                out.items.append(self._complex_content(ext, qname))
+                attributes += base.attributes
+                out.items.append(self._complex_content(ext, qname, attributes))
             elif kind == "attribute":
-                raise SchemaError(f"{name}: attributes are not supported yet")
+                attributes.append(self._attribute(child, qname))
             else:
                 raise SchemaError(f"{name}: unsupported <{kind}>")
         return out
+
+    def _attribute(self, node, owner: QName) -> Element:
+        name, use = node.get("name"), node.get("use", "optional")
+        plain = {"name", "type", "use"} >= set(node.keys()) and name and node.get("type")
+        if not plain or use not in ("optional", "required"):
+            raise SchemaError(f"{owner[1]}: unsupported attribute declaration")
+        type_ = self.type(self._qname(node, node.get("type")))
+        if not isinstance(type_, Simple):
+            raise SchemaError(f"{owner[1]}: attribute {name} needs a simple type")
+        ns = owner[0] if self._qualified_attributes[owner[0]] else ""
+        return Element((ns, name), type_, int(use == "required"), 1, attribute=True)
 
     def _group(self, node, qname: QName) -> Group:
         if node.get("maxOccurs", "1") != "1":

@@ -15,48 +15,51 @@ endif()
 
 find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
 
-# --- generated headers --------------------------------------------------------
+# --- generated code -----------------------------------------------------------
 set(GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
-file(GLOB GEN_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/generator/v2gexi_gen/*.py")
+file(GLOB GEN_SCRIPTS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/generator/v2gexi_gen/*.py")
 file(GLOB_RECURSE XSD_FILES CONFIGURE_DEPENDS "${V2G_XSD_DIR}/*.xsd")
-set(GEN_HEADERS
-  "${GEN_DIR}/v2g/sap.hpp"
-  "${GEN_DIR}/v2g/iso20/common_types.hpp"
-  "${GEN_DIR}/v2g/iso20/common_messages.hpp")
+set(GEN_HEADERS)
+foreach(name sap xmldsig iso20/common_types iso20/common_messages)
+  list(APPEND GEN_HEADERS "${GEN_DIR}/v2g/${name}.hpp" "${GEN_DIR}/v2g/${name}_grammar.hpp")
+endforeach()
+set(GEN_SOURCES)
+foreach(name sap iso20/common_messages)
+  list(APPEND GEN_SOURCES "${GEN_DIR}/v2g/${name}_encode.cpp" "${GEN_DIR}/v2g/${name}_decode.cpp")
+endforeach()
 add_custom_command(
-  OUTPUT ${GEN_HEADERS}
+  OUTPUT ${GEN_HEADERS} ${GEN_SOURCES}
   COMMAND ${CMAKE_COMMAND} -E env "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/generator" PYTHONDONTWRITEBYTECODE=1
           "${Python3_EXECUTABLE}" -m v2gexi_gen --xsd-dir "${V2G_XSD_DIR}" --out "${GEN_DIR}"
           --dump "${GEN_DIR}/grammars.txt"
-  DEPENDS ${GEN_SOURCES} ${XSD_FILES}
-  COMMENT "Generating EXI message headers"
+  DEPENDS ${GEN_SCRIPTS} ${XSD_FILES}
+  COMMENT "Generating EXI message code"
   VERBATIM)
-add_custom_target(v2g_exi_generate DEPENDS ${GEN_HEADERS})
 
-add_library(v2g_exi INTERFACE)
-add_dependencies(v2g_exi v2g_exi_generate)
-target_include_directories(v2g_exi INTERFACE include "${GEN_DIR}")
-target_compile_features(v2g_exi INTERFACE cxx_std_23)
-
-# --- tests --------------------------------------------------------------------
 if(PROJECT_IS_TOP_LEVEL)
-  enable_testing()
   add_compile_options(-Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
   if(V2G_SANITIZE)
     add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all)
     add_link_options(-fsanitize=address,undefined)
   endif()
+endif()
 
+add_library(v2g_exi STATIC ${GEN_SOURCES} ${GEN_HEADERS})
+target_include_directories(v2g_exi PUBLIC include "${GEN_DIR}")
+target_compile_features(v2g_exi PUBLIC cxx_std_23)
+# The codec needs neither, and building it this way keeps it so. UBSan's vptr check needs RTTI.
+target_compile_options(v2g_exi PRIVATE -fno-exceptions $<$<NOT:$<BOOL:${V2G_SANITIZE}>>:-fno-rtti>)
+
+# --- tests --------------------------------------------------------------------
+if(PROJECT_IS_TOP_LEVEL)
+  enable_testing()
   foreach(name codec_test robustness_test random_messages)
     add_executable(${name} tests/${name}.cpp)
     target_link_libraries(${name} PRIVATE v2g_exi)
   endforeach()
 
-  # Proves that the engine needs neither exceptions nor RTTI.
-  add_library(no_exceptions OBJECT tests/no_exceptions.cpp)
-  target_link_libraries(no_exceptions PRIVATE v2g_exi)
-  target_compile_options(no_exceptions PRIVATE -fno-exceptions -fno-rtti)
-
   add_test(NAME codec COMMAND codec_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/vectors/java.tsv")
-  add_test(NAME robustness COMMAND robustness_test)
+  foreach(seed RANGE 1 12)  # small parts, so that ctest -j can spread them
+    add_test(NAME robustness_${seed} COMMAND robustness_test ${seed})
+  endforeach()
 endif()

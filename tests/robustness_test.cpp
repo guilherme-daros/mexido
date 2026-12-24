@@ -7,66 +7,67 @@
 #include "check.hpp"
 #include "random_message.hpp"
 #include "v2g/exi/json.hpp"
-#include "v2g/iso20/common_messages.hpp"
-#include "v2g/sap.hpp"
 
 using namespace v2g;
 
 static long accepted = 0, rejected = 0;
 
 template <class Schema>
-static void feed(std::span<const std::uint8_t> bytes, std::size_t memory_size) {
+static void feed(std::span<const std::uint8_t> bytes, std::size_t arena_size) {
     // Exact-size heap copies let the address sanitizer see any overrun.
     const std::vector<std::uint8_t> input(bytes.begin(), bytes.end());
-    std::vector<std::byte> storage(memory_size);
+    std::vector<std::byte> storage(arena_size);
     exi::arena memory(storage);
-    const auto message = exi::decode<Schema>(input, memory);
+    const auto message = testing::decode<Schema>(input, memory);
     if (!message) {
         ++rejected;
         return;
     }
     ++accepted;
     std::vector<std::uint8_t> out(input.size() + 16);
-    const auto size = testing::encode_any<Schema>(*message, out);
+    const auto size = testing::encode_any(*message, out);
     CHECK(size.has_value());
     if (!size) return;
-    std::vector<std::byte> storage2(memory_size);
+    std::vector<std::byte> storage2(arena_size);
     exi::arena memory2(storage2);
-    const auto again = exi::decode<Schema>(std::span(out).first(*size), memory2);
+    const auto again = testing::decode<Schema>(std::span(out).first(*size), memory2);
     CHECK(again && exi::to_json<Schema>(*again) == exi::to_json<Schema>(*message));
 }
 
+constexpr std::size_t memory_size = 1 << 18;
+
 template <class Schema>
 static void run(std::uint64_t seed, int rounds) {
-    std::vector<std::byte> storage(1 << 18);
-    std::vector<std::uint8_t> out(1 << 16);
+    std::vector<std::byte> storage(1 << 24);
+    std::vector<std::uint8_t> out(1 << 20);
     exi::arena memory(storage);
     testing::source s{std::mt19937_64(seed), memory};
     for (int round = 0; round < rounds; ++round) {
         memory.reset();
-        const auto size = testing::encode_any<Schema>(testing::random_message<Schema>(s), out);
+        const auto size = testing::encode_any(testing::random_message<Schema>(s), out);
         CHECK(size.has_value());
         if (!size) return;
         std::vector<std::uint8_t> good(out.begin(), out.begin() + static_cast<std::ptrdiff_t>(*size));
-        feed<Schema>(good, 1 << 16);
+        feed<Schema>(good, memory_size);
         for (std::size_t n = 0; n < good.size(); n += 1 + good.size() / 64) {
-            feed<Schema>(std::span(good).first(n), 1 << 16);
+            feed<Schema>(std::span(good).first(n), memory_size);
         }
         for (std::size_t bit = 0; bit < std::min<std::size_t>(good.size() * 8, 400); ++bit) {
             auto bad = good;
             bad[bit / 8] ^= static_cast<std::uint8_t>(0x80 >> bit % 8);
-            feed<Schema>(bad, bit % 3 == 0 ? s.below(200) : 1 << 16);
+            feed<Schema>(bad, bit % 3 == 0 ? s.below(200) : memory_size);
         }
         std::vector<std::uint8_t> noise(s.below(64) + 1);
         for (auto& b : noise) b = static_cast<std::uint8_t>(s.engine());
         noise[0] = 0x80;
-        feed<Schema>(noise, 1 << 16);
+        feed<Schema>(noise, memory_size);
     }
 }
 
-int main() {
-    run<sap::schema>(1, 150);
-    run<iso20::common::schema>(2, 150);
+int main(int argc, char** argv) {
+    const std::uint64_t seed = argc > 1 ? std::strtoull(argv[1], nullptr, 10) : 1;
+    run<sap::schema>(seed, 14);
+    run<iso20::common::schema>(seed, 50);
     std::printf("%ld damaged or valid inputs accepted, %ld rejected, %d failures\n", accepted, rejected, failures);
     return failures != 0;
 }

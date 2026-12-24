@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Checks random messages against libcbv2g, the C codec that EVerest generates with cbexigen.
 # usage: compare_cbexigen.sh <random_messages binary> <libcbv2g checkout> [count] [seed]
+# The checkout is lib/everest/cbv2g in https://github.com/EVerest/EVerest.
 # See cbexigen.c for what it prints. Set VERBOSE=1 to list the messages that libcbv2g refuses.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)

@@ -127,7 +127,7 @@ car simulator of [JosEV](https://github.com/EcoG-io/iso15118), which uses the Ja
 | `tests/fuzz.cpp` | The fuzzer |
 | `bench/benchmark.cpp` | Time per message of a real session |
 | `tools/oracle/compare.sh` | Compares fresh random messages with the Java codec (needs Docker) |
-| `tools/oracle/compare_cbexigen.sh` | The same with [libcbv2g](https://github.com/EVerest/libcbv2g), EVerest's C codec |
+| `tools/oracle/compare_cbexigen.sh` | The same with [libcbv2g](https://github.com/EVerest/EVerest/tree/main/lib/everest/cbv2g), EVerest's C codec |
 
 ## Speed
 
@@ -158,9 +158,10 @@ a certificate chain and a signature.
   foreign elements and text between elements keep their event codes, but a message that contains one is
   rejected with `opaque_content`. So are the abstract control modes.
 - **Full lists.** After the last item that `maxOccurs` allows, the grammar has no event for another one.
-  libcbv2g (seen in `e837e14`) still reserves a bit for it in several lists, so EVerest and this codec can
-  misread each other when such a list is exactly full. The Java codec agrees with this one. libcbv2g
-  also refuses empty strings in their canonical form.
+  The Java codec agrees. libcbv2g as of EVerest `35361e0` refuses some messages with an exactly full
+  list, such as a certificate chain with three sub-certificates
+  ([cbexigen#143](https://github.com/EVerest/cbexigen/issues/143)). The archived standalone libcbv2g
+  also writes different bytes for some full lists. Both refuse empty strings in their canonical form.
 - **The Java codec's JSON layer** cannot express an absent `SchemaID` in `supportedAppProtocolRes`;
   it writes 0. EXIficient itself agrees with this codec.
 

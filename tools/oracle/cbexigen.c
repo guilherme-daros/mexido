@@ -4,9 +4,10 @@
 // error. Matching lines go to stdout; differences and a summary go to stderr.
 //
 // Known differences, all in libcbv2g:
-// - After the last item that maxOccurs allows, some lists still get an event code with room for
+// - After the last item that maxOccurs allows, some lists still expect an event code with room for
 //   another item. EXI 8.5.4 has no such event there, and the Java codec agrees with this one.
-//   The decoder then usually reads the same wrong grammar, so this shows up as DIFFERENT.
+//   Such messages are refused, mostly with -110 or -150 (EVerest/cbexigen#143). In the archived
+//   standalone libcbv2g the encoder has the bug too, which shows up as DIFFERENT.
 // - The canonical form of an empty string is refused with error -151.
 
 #include <stdio.h>

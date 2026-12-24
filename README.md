@@ -50,6 +50,11 @@ The engine is compiled once, inside the library. To encode at compile time, incl
 Messages do not own memory. When encoding, strings and lists must outlive the call. When decoding,
 they point into the arena, so it must outlive the message.
 
+## Example
+
+[examples/secc](examples/secc) is a simulated charger that completes charging sessions with the
+car simulator of [JosEV](https://github.com/EcoG-io/iso15118), which uses the Java codec.
+
 ## Layout
 
 | Path | Contents |

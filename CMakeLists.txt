@@ -63,3 +63,21 @@ if(PROJECT_IS_TOP_LEVEL)
     add_test(NAME robustness_${seed} COMMAND robustness_test ${seed})
   endforeach()
 endif()
+
+# --- example charger ----------------------------------------------------------
+if(PROJECT_IS_TOP_LEVEL AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  add_library(secc_session STATIC examples/secc/session.cpp)
+  target_include_directories(secc_session PUBLIC examples/secc)
+  target_link_libraries(secc_session PUBLIC v2g_exi)
+
+  add_executable(secc_test examples/secc/session_test.cpp)
+  target_include_directories(secc_test PRIVATE tests)
+  target_link_libraries(secc_test PRIVATE secc_session)
+  add_test(NAME secc COMMAND secc_test)
+
+  add_executable(secc examples/secc/main.cpp)
+  target_link_libraries(secc PRIVATE secc_session)
+  if(NOT V2G_SANITIZE)
+    target_link_options(secc PRIVATE -static)  # so that it also runs in JosEV's container
+  endif()
+endif()

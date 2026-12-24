@@ -5,12 +5,13 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-set(MEXIDO_XSD_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../iso15118/iso15118/shared/schemas"
-    CACHE PATH "Folder with V2G_CI_AppProtocol.xsd and the ISO 15118-20 schemas (not distributed here)")
+set(MEXIDO_XSD_DIR "" CACHE PATH
+    "Folder with V2G_CI_AppProtocol.xsd and the ISO 15118-20 schemas (not distributed here)")
 option(MEXIDO_SANITIZE "Build with address and undefined behaviour sanitizers" OFF)
 
-if(NOT EXISTS "${MEXIDO_XSD_DIR}")
-  message(FATAL_ERROR "MEXIDO_XSD_DIR does not exist: ${MEXIDO_XSD_DIR}")
+if(NOT EXISTS "${MEXIDO_XSD_DIR}/V2G_CI_AppProtocol.xsd")
+  message(FATAL_ERROR "Set MEXIDO_XSD_DIR to the folder that holds V2G_CI_AppProtocol.xsd, for example\n"
+                      "  -DMEXIDO_XSD_DIR=<iso15118 checkout>/iso15118/shared/schemas")
 endif()
 
 find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)

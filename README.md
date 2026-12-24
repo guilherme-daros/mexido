@@ -19,10 +19,11 @@ Each namespace has its own `decode`. The V2GTP payload type tells which one a me
 ## Build
 
 Needs CMake 3.25, Python 3.10 and a compiler with `std::expected` (tested: GCC 15, Clang 21).
-The XSDs belong to ISO and are not included; pass the folder that holds them.
+The XSDs belong to ISO and are not included; pass the folder that holds them. JosEV's
+[iso15118](https://github.com/EcoG-io/iso15118) has them in `iso15118/shared/schemas`.
 
 ```bash
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DMEXIDO_XSD_DIR=../iso15118/iso15118/shared/schemas
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DMEXIDO_XSD_DIR=<path to the schemas>
 cmake --build build
 ctest --test-dir build -j8 --output-on-failure
 ```

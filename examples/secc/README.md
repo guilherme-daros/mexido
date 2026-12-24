@@ -14,7 +14,7 @@ Needs Docker and a checkout of [iso15118](https://github.com/EcoG-io/iso15118), 
 From the root of this project:
 
 ```bash
-examples/secc/josev/run.sh build/secc ../iso15118 dc_bpt
+examples/secc/josev/run.sh build/secc <path to iso15118> dc_bpt
 ```
 
 The car is `dc`, `dc_bpt`, `ac` or `ac_bpt`. Charger options can follow.

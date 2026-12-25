@@ -28,7 +28,8 @@ struct unit {
 
 class emitter {
 public:
-    /// Of the options, message classes know strict, byte_aligned, representations and those about the header.
+    /// Of the options, message classes know strict, byte_aligned, compression, pre_compression,
+    /// representations and those about the header.
     emitter(std::vector<unit> units, exi_options options);
 
     /// Adds what is wanted from one schema set: complete documents, and elements that are encoded
@@ -80,10 +81,12 @@ private:
     std::vector<std::string> add_roots(const std::string& uri, std::string_view name, const schema::roots& roots,
                                        const std::vector<schema::particle>& elements);
     unsigned width(const schema::grammar::state& s) const;
+    bool is_grouped() const { return options_.compression || options_.pre_compression; }
+    std::size_t channel(const schema::qname& name);
 
-    static std::vector<function> encoders(const body& b);
+    std::vector<function> encoders(const body& b) const;
     static std::vector<function> decoders(const body& b);
-    static std::string declarations(const body& b);
+    std::string declarations(const body& b) const;
 
     std::vector<unit> units_;
     exi_options options_;
@@ -91,6 +94,7 @@ private:
     representations representations_{};          // of the types in them
     std::set<schema::qname> represented_;        // types of the options that a schema has
     std::map<schema::qname, bool> replaceable_;  // strict EXI: whether xsi:type could change the type
+    std::map<schema::qname, std::size_t> channels_;  // numbers for what has values, if they are grouped
     std::map<std::string, body> bodies_;  // by XML namespace
     std::map<schema::qname, schema::simple_type> enumerations_;
     std::map<schema::qname, const schema::complex_type*> structures_;

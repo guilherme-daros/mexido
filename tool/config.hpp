@@ -7,7 +7,7 @@
 //   schema <file>                         the next lines refer to its target namespace
 //   message <element>...                  complete documents; '*' matches any characters
 //   fragment <element>...                 elements encoded on their own, as signatures need
-//   options <option>...                   of EXI: strict, byte-aligned, header, schema-id=..., cookie,
+//   options <option>...                   of EXI: strict, byte-aligned, compress, pre-compress, header, schema-id=..., cookie,
 //                                         and represent=<type>=<representation>
 //
 // Everything after '#' at the start of a word is a comment.

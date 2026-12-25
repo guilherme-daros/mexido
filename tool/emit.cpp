@@ -405,6 +405,15 @@ std::string emitter::table(const schema::grammar& g, const std::vector<std::stri
         const auto& o = g.occurrences[static_cast<std::size_t>(element)];
         occurrences.push_back(std::format("{{{}, {}, {}, {}, {}}}", o.min, limit(o.max), o.again, o.more, o.done));
     }
+    std::string channels;
+    if (is_grouped()) {
+        std::vector<std::string> all;
+        for (const int element : numbers | std::views::keys) {
+            const auto& e = g.elements[static_cast<std::size_t>(element)];
+            all.push_back(e.text ? "mexido::own_channel" : std::to_string(channel(e.name)));
+        }
+        channels = std::format("    static constexpr std::array<std::uint16_t, {}> channels{{{{{}}}}};\n", all.size(), join(all, ", "));
+    }
     std::string first;
     if (options_.strict) {
         // The first state may need a code for xsi:type or xsi:nil. Others can be equal to it, and do not.
@@ -428,7 +437,13 @@ std::string emitter::table(const schema::grammar& g, const std::vector<std::stri
     out += array("mexido::occurs", "occurrences", occurrences);
     out += array("mexido::state", "states", states);
     out += array("std::int16_t", "symbols", symbols);
-    return out + first + "};";
+    return out + channels + first + "};";
+}
+
+std::size_t emitter::channel(const qname& name) {
+    const auto number = channels_.try_emplace(name, channels_.size()).first->second;
+    if (number >= 0xffff) throw schema_error("too many elements and attributes for compression");
+    return number;
 }
 
 void emitter::dump_grammar(const schema::grammar& g) {
@@ -510,6 +525,12 @@ std::vector<std::string> emitter::add_roots(const std::string& uri, std::string_
         text += std::format("    static constexpr std::array<std::uint8_t, {}> header{{{{{}}}}};\n", bytes.size(), join(bytes, ", "));
         text += std::format("    static constexpr std::size_t header_bits = {};\n", start.bits);
     }
+    if (is_grouped()) {
+        std::vector<std::string> channels;
+        for (const auto& e : elements) channels.push_back(std::to_string(channel(e.name)));
+        text += std::format("    static constexpr std::array<std::uint16_t, {}> root_channels{{{{{}}}}};\n", channels.size(), join(channels, ", "));
+        text += std::format("    static constexpr bool is_compressed = {};\n", options_.compression);
+    }
     if (options_.byte_aligned) text += "    static constexpr bool byte_aligned = true;\n";
     bodies_.at(uri).types.push_back(text + "};");
 
@@ -526,13 +547,13 @@ std::vector<std::string> emitter::add_roots(const std::string& uri, std::string_
 
 // --- files -------------------------------------------------------------------
 
-std::vector<emitter::function> emitter::encoders(const body& b) {
+std::vector<emitter::function> emitter::encoders(const body& b) const {
     std::vector<function> out;
     const auto add = [&](const std::vector<std::string>& types, std::string_view suffix, std::string_view schema) {
         for (const auto& t : types) {
             out.push_back({std::format("std::expected<std::size_t, mexido::failure> encode{}(const {}& message, "
-                                       "std::span<std::uint8_t> out)",
-                                       suffix, t),
+                                       "std::span<std::uint8_t> out{})",
+                                       suffix, t, is_grouped() ? ", mexido::arena& work" : ""),
                            std::string(schema)});
         }
     };
@@ -555,8 +576,9 @@ std::vector<emitter::function> emitter::decoders(const body& b) {
     return out;
 }
 
-std::string emitter::declarations(const body& b) {
+std::string emitter::declarations(const body& b) const {
     std::string out = "/// Writes a message to `out` and returns the number of bytes used. Allocates nothing.\n";
+    if (is_grouped()) out += "/// `work` is only used meanwhile. See mexido/engine/compressed.hpp for how much that takes.\n";
     if (!b.fragments.empty()) out += "/// A fragment is the form in which an element is hashed for a signature.\n";
     for (const auto& f : encoders(b)) out += f.signature + ";\n";
     out += "\n/// Strings, binary values and lists in the result point into `memory`.";
@@ -601,14 +623,14 @@ std::map<std::string, std::string> emitter::files() const {
         if (!roots) continue;
         const auto source = [&](std::string_view verb, const std::vector<function>& functions, std::string_view args) {
             auto& text = out[std::format("src/{}_{}.cpp", stem, verb)];
-            text = banner + include("mexido/engine/codec.hpp") + include(grammar_header);
+            text = banner + include(is_grouped() ? "mexido/engine/compressed.hpp" : "mexido/engine/codec.hpp") + include(grammar_header);
             text += std::format("\nnamespace {} {{\n", u.cpp_namespace);
             for (const auto& f : functions) {
                 text += std::format("\n{} {{\n    return mexido::{}<{}>({});\n}}\n", f.signature, verb, f.schema, args);
             }
             text += std::format("\n}}  // namespace {}\n", u.cpp_namespace);
         };
-        source("encode", encoders(b), "message, out");
+        source("encode", encoders(b), is_grouped() ? "message, out, work" : "message, out");
         source("decode", decoders(b), "in, memory");
     }
     return out;

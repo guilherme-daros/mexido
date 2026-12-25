@@ -7,135 +7,32 @@
 #include <queue>
 #include <utility>
 
+#include "mexido/engine/deflate.hpp"
+
 namespace mexido {
 namespace {
 
-constexpr unsigned max_code = 15;  // bits of a code
-constexpr std::size_t end_of_block = 256;
-constexpr std::size_t min_match = 3, max_match = 258, window = 32768;
-
-/// What a symbol for a length or distance stands for: the base, plus a number with some extra bits.
-struct range {
-    std::uint16_t base;
-    std::uint8_t extra;
-};
-constexpr std::array<range, 29> lengths{{{3, 0},  {4, 0},  {5, 0},  {6, 0},  {7, 0},  {8, 0},  {9, 0},   {10, 0},
-                                         {11, 1}, {13, 1}, {15, 1}, {17, 1}, {19, 2}, {23, 2}, {27, 2},  {31, 2},
-                                         {35, 3}, {43, 3}, {51, 3}, {59, 3}, {67, 4}, {83, 4}, {99, 4},  {115, 4},
-                                         {131, 5}, {163, 5}, {195, 5}, {227, 5}, {258, 0}}};
-constexpr std::array<range, 30> distances{{{1, 0},     {2, 0},     {3, 0},      {4, 0},      {5, 1},     {7, 1},
-                                           {9, 2},     {13, 2},    {17, 3},     {25, 3},     {33, 4},    {49, 4},
-                                           {65, 5},    {97, 5},    {129, 6},    {193, 6},    {257, 7},   {385, 7},
-                                           {513, 8},   {769, 8},   {1025, 9},   {1537, 9},   {2049, 10}, {3073, 10},
-                                           {4097, 11}, {6145, 11}, {8193, 12},  {12289, 12}, {16385, 13}, {24577, 13}}};
-/// The order in which the lengths of the codes for code lengths are stored.
-constexpr std::array<std::uint8_t, 19> length_order{16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15};
+using detail::code_length_order;
+using detail::end_of_block;
+using detail::match_distances;
+using detail::match_lengths;
+using detail::max_match;
+using detail::min_match;
+using detail::symbol_of;
+constexpr unsigned max_code = detail::max_code_bits;
+constexpr std::size_t window = detail::max_distance;
 
 /// The bits of each code, for the codes that need no description in the stream.
 constexpr auto fixed_literals = [] {
     std::array<std::uint8_t, 288> out{};
-    for (std::size_t i = 0; i < out.size(); ++i) out[i] = i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8;
+    for (std::size_t i = 0; i < out.size(); ++i) out[i] = detail::fixed_literal_bits(i);
     return out;
 }();
 constexpr auto fixed_distances = [] {
     std::array<std::uint8_t, 30> out{};
-    out.fill(5);
+    out.fill(detail::fixed_distance_bits);
     return out;
 }();
-
-// --- reading -----------------------------------------------------------------
-
-class input {
-public:
-    explicit input(std::span<const std::uint8_t> in) : in_(in) {}
-
-    bool ok() const { return ok_; }
-    void fail() { ok_ = false; }
-    std::size_t bytes() const { return (position_ + 7) / 8; }
-    void align() { position_ = (position_ + 7) / 8 * 8; }
-
-    /// The lowest bit comes first. Returns 0 behind the end.
-    std::uint32_t bits(unsigned count) {
-        if (count > in_.size() * 8 - position_) ok_ = false;
-        if (!ok_) return 0;
-        std::uint32_t out = 0;
-        for (unsigned i = 0; i < count; ++i, ++position_) {
-            out |= static_cast<std::uint32_t>(in_[position_ / 8] >> position_ % 8 & 1) << i;
-        }
-        return out;
-    }
-
-private:
-    std::span<const std::uint8_t> in_;
-    std::size_t position_ = 0;  // never behind the end
-    bool ok_ = true;
-};
-
-/// Codes of the same length are consecutive numbers, in the order of their symbols.
-class decoding_table {
-public:
-    explicit decoding_table(std::span<const std::uint8_t> bits) {
-        for (const auto n : bits) ++counts_[n];
-        counts_[0] = 0;
-        std::array<std::uint16_t, max_code + 2> first{};
-        for (unsigned n = 1; n <= max_code; ++n) {
-            unused_ = unused_ * 2 - counts_[n];
-            first[n + 1] = static_cast<std::uint16_t>(first[n] + counts_[n]);
-        }
-        symbols_.resize(first[max_code + 1]);
-        for (std::size_t i = 0; i < bits.size(); ++i) {
-            if (bits[i] != 0) symbols_[first[bits[i]]++] = static_cast<std::uint16_t>(i);
-        }
-    }
-
-    /// Whether every sequence of bits is a code. A single code of one bit is fine too.
-    bool is_valid() const { return unused_ == 0 || (symbols_.size() == 1 && counts_[1] == 1); }
-    bool is_empty() const { return symbols_.empty(); }
-
-    std::size_t read(input& in) const {
-        std::int32_t code = 0, first = 0, index = 0;
-        for (unsigned n = 1; n <= max_code && in.ok(); ++n) {
-            code |= static_cast<std::int32_t>(in.bits(1));
-            const std::int32_t count = counts_[n];
-            if (code - first < count) return in.ok() ? symbols_[static_cast<std::size_t>(index + code - first)] : 0;
-            index += count;
-            first = (first + count) * 2;
-            code *= 2;
-        }
-        in.fail();
-        return 0;
-    }
-
-private:
-    std::array<std::uint16_t, max_code + 1> counts_{};
-    std::vector<std::uint16_t> symbols_{};
-    std::int32_t unused_ = 1;  // codes of the maximum length. Negative: too many
-};
-
-/// Reads the two tables that a block starts with.
-std::optional<std::pair<decoding_table, decoding_table>> read_tables(input& in) {
-    const std::size_t literal_count = in.bits(5) + 257, distance_count = in.bits(5) + 1, length_count = in.bits(4) + 4;
-    std::array<std::uint8_t, 19> code_bits{};
-    for (std::size_t i = 0; i < length_count; ++i) code_bits[length_order[i]] = static_cast<std::uint8_t>(in.bits(3));
-    const decoding_table codes(code_bits);
-    if (!in.ok() || !codes.is_valid() || literal_count > 286 || distance_count > 30) return std::nullopt;
-    std::vector<std::uint8_t> bits;
-    while (in.ok() && bits.size() < literal_count + distance_count) {
-        const auto symbol = codes.read(in);
-        if (symbol < 16) {
-            bits.push_back(static_cast<std::uint8_t>(symbol));
-            continue;
-        }
-        if (symbol == 16 && bits.empty()) return std::nullopt;
-        const auto repeated = symbol == 16 ? bits.back() : std::uint8_t{0};
-        bits.insert(bits.end(), symbol == 16 ? 3 + in.bits(2) : symbol == 17 ? 3 + in.bits(3) : 11 + in.bits(7), repeated);
-    }
-    if (!in.ok() || bits.size() != literal_count + distance_count || bits[end_of_block] == 0) return std::nullopt;
-    const std::span all(bits);
-    std::pair out{decoding_table(all.first(literal_count)), decoding_table(all.subspan(literal_count))};
-    if (!out.first.is_valid() || !(out.second.is_valid() || out.second.is_empty())) return std::nullopt;
-    return out;
-}
 
 // --- writing -----------------------------------------------------------------
 
@@ -210,10 +107,6 @@ struct token {
     std::uint16_t distance;
 };
 
-std::size_t symbol_of(std::span<const range> ranges, std::size_t value) {
-    return static_cast<std::size_t>(std::ranges::upper_bound(ranges, value, {}, &range::base) - ranges.begin()) - 1;
-}
-
 /// How the code lengths themselves are written: symbols, and the extra bits of 16, 17 and 18.
 struct run {
     std::uint8_t symbol;
@@ -257,10 +150,10 @@ void write_block(output& out, std::span<const token> tokens, std::span<const std
             ++literal_counts[t.length];
             continue;
         }
-        const auto length = symbol_of(lengths, t.length), distance = symbol_of(distances, t.distance);
+        const auto length = symbol_of(match_lengths, t.length), distance = symbol_of(match_distances, t.distance);
         ++literal_counts[257 + length];
         ++distance_counts[distance];
-        extra += lengths[length].extra + distances[distance].extra;
+        extra += match_lengths[length].extra + match_distances[distance].extra;
     }
     const auto size = [&](const auto& literal_bits, const auto& distance_bits) {
         auto sum = extra;
@@ -282,8 +175,8 @@ void write_block(output& out, std::span<const token> tokens, std::span<const std
     std::vector<std::uint32_t> run_counts(19);
     for (const auto& r : runs) ++run_counts[r.symbol];
     const encoding_table run_table(code_lengths(run_counts, 7));
-    std::size_t length_count = length_order.size();
-    while (length_count > 4 && run_table.bits[length_order[length_count - 1]] == 0) --length_count;
+    std::size_t length_count = code_length_order.size();
+    while (length_count > 4 && run_table.bits[code_length_order[length_count - 1]] == 0) --length_count;
 
     auto dynamic_size = 14 + 3 * length_count + size(literal_bits, distance_bits);
     for (const auto& r : runs) dynamic_size += run_table.bits[r.symbol] + std::size_t{r.extra_bits};
@@ -312,7 +205,7 @@ void write_block(output& out, std::span<const token> tokens, std::span<const std
         out.bits(static_cast<std::uint32_t>(literal_count - 257), 5);
         out.bits(static_cast<std::uint32_t>(distance_count - 1), 5);
         out.bits(static_cast<std::uint32_t>(length_count - 4), 4);
-        for (std::size_t i = 0; i < length_count; ++i) out.bits(run_table.bits[length_order[i]], 3);
+        for (std::size_t i = 0; i < length_count; ++i) out.bits(run_table.bits[code_length_order[i]], 3);
         for (const auto& r : runs) {
             run_table.write(out, r.symbol);
             out.bits(r.extra, r.extra_bits);
@@ -324,11 +217,11 @@ void write_block(output& out, std::span<const token> tokens, std::span<const std
             literal_table.write(out, t.length);
             continue;
         }
-        const auto length = symbol_of(lengths, t.length), distance = symbol_of(distances, t.distance);
+        const auto length = symbol_of(match_lengths, t.length), distance = symbol_of(match_distances, t.distance);
         literal_table.write(out, 257 + length);
-        out.bits(static_cast<std::uint32_t>(t.length - lengths[length].base), lengths[length].extra);
+        out.bits(static_cast<std::uint32_t>(t.length - match_lengths[length].base), match_lengths[length].extra);
         distance_table.write(out, distance);
-        out.bits(static_cast<std::uint32_t>(t.distance - distances[distance].base), distances[distance].extra);
+        out.bits(static_cast<std::uint32_t>(t.distance - match_distances[distance].base), match_distances[distance].extra);
     }
     literal_table.write(out, end_of_block);
 }
@@ -411,48 +304,22 @@ void deflate(std::span<const std::uint8_t> in, std::vector<std::uint8_t>& out) {
 }
 
 std::optional<std::size_t> inflate(std::span<const std::uint8_t> in, std::vector<std::uint8_t>& out, std::size_t limit) {
-    input bits(in);
-    const auto start = out.size();
-    for (bool is_last = false; !is_last;) {
-        is_last = bits.bits(1) != 0;
-        const auto kind = bits.bits(2);
-        if (!bits.ok() || kind == 3) return std::nullopt;
-        if (kind == 0) {
-            bits.align();
-            const auto size = bits.bits(16);
-            if ((bits.bits(16) ^ 0xffff) != size || !bits.ok() || limit - (out.size() - start) < size) return std::nullopt;
-            for (std::uint32_t i = 0; i < size && bits.ok(); ++i) out.push_back(static_cast<std::uint8_t>(bits.bits(8)));
-            continue;
+    struct {
+        std::vector<std::uint8_t>& bytes;
+        std::size_t start, end;
+
+        bool push(std::uint8_t byte) {
+            if (bytes.size() == end) return false;
+            bytes.push_back(byte);
+            return true;
         }
-        static const std::pair fixed{decoding_table(fixed_literals), [] {
-                                         std::array<std::uint8_t, 32> all{};  // the last two are never used
-                                         all.fill(5);
-                                         return decoding_table(all);
-                                     }()};
-        const auto described = kind == 2 ? read_tables(bits) : std::nullopt;
-        if (kind == 2 && !described) return std::nullopt;
-        const auto& [literals, offsets] = kind == 2 ? *described : fixed;
-        for (;;) {
-            const auto symbol = literals.read(bits);
-            if (!bits.ok()) return std::nullopt;
-            if (symbol == end_of_block) break;
-            const auto room = limit - (out.size() - start);
-            if (symbol < end_of_block) {
-                if (room == 0) return std::nullopt;
-                out.push_back(static_cast<std::uint8_t>(symbol));
-                continue;
-            }
-            if (symbol - 257 >= lengths.size()) return std::nullopt;
-            const std::size_t length = lengths[symbol - 257].base + bits.bits(lengths[symbol - 257].extra);
-            const auto which = offsets.read(bits);
-            if (!bits.ok() || which >= distances.size()) return std::nullopt;
-            const std::size_t distance = distances[which].base + bits.bits(distances[which].extra);
-            if (!bits.ok() || distance > out.size() - start || length > room) return std::nullopt;
-            for (std::size_t i = 0; i < length; ++i) out.push_back(out[out.size() - distance]);
+        bool repeat(std::size_t distance, std::size_t length) {
+            if (distance > bytes.size() - start || length > end - bytes.size()) return false;
+            for (std::size_t i = 0; i < length; ++i) bytes.push_back(bytes[bytes.size() - distance]);
+            return true;
         }
-    }
-    if (!bits.ok()) return std::nullopt;
-    return bits.bytes();
+    } to{out, out.size(), out.size() + std::min(limit, out.max_size() - out.size())};
+    return detail::inflate_into(in, to);
 }
 
 }  // namespace mexido

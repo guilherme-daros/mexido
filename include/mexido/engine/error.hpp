@@ -27,6 +27,9 @@ enum class errc : std::uint8_t {
     // both
     value_out_of_range,    // a number or enumeration outside its schema type
     length_out_of_range,   // a string or binary value of a length the schema forbids
+    // with compression only
+    damaged_compression,   // the compressed data is not valid
+    too_many_values,       // more than one block of them, which message classes do not support
 };
 
 constexpr std::string_view to_string(errc e) {
@@ -48,6 +51,8 @@ constexpr std::string_view to_string(errc e) {
         case errc::too_deep: return "too_deep";
         case errc::value_out_of_range: return "value_out_of_range";
         case errc::length_out_of_range: return "length_out_of_range";
+        case errc::damaged_compression: return "damaged_compression";
+        case errc::too_many_values: return "too_many_values";
     }
     return "?";
 }

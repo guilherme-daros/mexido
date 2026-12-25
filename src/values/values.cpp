@@ -818,7 +818,7 @@ std::string read(bit_reader& r, const simple_type& type, strings& table, const r
         return r.ok() ? type.values[index] : "";
     }
     if (other && !same_values(type, *other)) {
-        if (other->base == kind::string) return text_as_is(table.read(r));
+        if (other->base == kind::string) return std::string(trimmed(text_as_is(table.read(r))));  // like the writer
         const auto text = read_plain(r, *other, table, {});
         if (!r.ok()) return "";
         auto value = from_other(type, *other, checked(*other, text));

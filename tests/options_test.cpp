@@ -318,6 +318,14 @@ void check_representations(mexido::xml_codec& maps, mexido::xml_codec& none) {
         CHECK(std::string(e.what()).contains("5000 digits"));
     }
 
+    // Space around a number means nothing, also if another encoder kept it.
+    maps.set_options(options_of("bytes represent=xs:decimal=string"));
+    auto spaced = maps.encode(all("<decimal>1.50</decimal>"));
+    const auto first_digit = std::ranges::find(spaced, std::uint8_t{'1'});
+    CHECK(first_digit != spaced.end());
+    if (first_digit != spaced.end()) *first_digit = ' ';
+    CHECK(maps.decode(spaced) == all("<decimal>.50</decimal>"));
+
     // Only what can be written is read: the bytes 00 are the number 0, which has too few digits to be
     // written as bytes.
     maps.set_options(options_of("bytes represent=xs:integer=hexBinary"));

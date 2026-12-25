@@ -1,0 +1,92 @@
+// Message classes with other EXI options: the same bytes as the XML codec, which options_test
+// compares with EXIficient. Built once for each of library/options_*.conf.
+// usage: classes_test <folder tests/library> <1 | 2 | 3>
+
+#include <array>
+#include <cstddef>
+#include <fstream>
+#include <iterator>
+#include <print>
+#include <string>
+#include <variant>
+#include <vector>
+
+#include "check.hpp"
+#include "mexido/json.hpp"
+#include "mexido/xml.hpp"
+#include "strict.hpp"
+#include "strict_grammar.hpp"
+#include "types.hpp"
+#include "types_grammar.hpp"
+
+namespace {
+
+std::array<std::byte, 1 << 14> storage;
+
+void check(mexido::xml_codec& codec, const std::string& xml, auto decode, auto encode, auto to_json) {
+    const auto exi = codec.encode(xml);
+    mexido::arena arena(storage);
+    const auto message = decode(exi, arena);
+    if (!message) {
+        ++failures;
+        std::println("{}\n  {}\n  {} at bit {}", xml, to_hex(exi), to_string(message.error().code), message.error().bit);
+        return;
+    }
+    CHECK(!to_json(*message).empty());
+    std::array<std::uint8_t, 1024> buffer;
+    const auto size = std::visit([&](const auto& m) { return encode(m, buffer); }, *message);
+    const auto got = size ? to_hex(std::span(buffer).first(*size)) : std::string(to_string(size.error().code));
+    if (got != to_hex(exi)) {
+        ++failures;
+        std::println("{}\n  expected {}\n  got      {}", xml, to_hex(exi), got);
+    }
+    // Every message that ends early must be refused, and nothing may be read behind the end.
+    for (std::size_t n = 0; n < exi.size(); ++n) {
+        const std::vector<std::uint8_t> part(exi.begin(), exi.begin() + static_cast<std::ptrdiff_t>(n));
+        mexido::arena again(storage);
+        CHECK(!decode(part, again));
+    }
+    // Damage: whatever is accepted can be written.
+    for (std::size_t bit = 0; bit < exi.size() * 8; ++bit) {
+        auto damaged = exi;
+        damaged[bit / 8] = static_cast<std::uint8_t>(damaged[bit / 8] ^ 0x80u >> bit % 8);
+        mexido::arena again(storage);
+        const auto other = decode(damaged, again);
+        if (!other) continue;
+        CHECK(std::visit([&](const auto& m) { return encode(m, buffer); }, *other).has_value());
+    }
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    if (argc != 3) return 2;
+    const std::string folder = argv[1], variant = argv[2];
+    mexido::exi_options options;
+    options.strict = variant != "2";
+    options.byte_aligned = variant != "1";
+    if (variant == "3") {
+        options.in_header = options.cookie = true;
+        options.schema_id = "library";
+    }
+    mexido::xml_codec types_codec(folder + "/types.xsd", {}, options), strict_codec(folder + "/strict.xsd", {}, options);
+    for (const auto* const name : {"values", "values_short", "folder", "settings", "settings_full"}) {
+        std::ifstream in(folder + "/" + name + ".xml");
+        check(types_codec, {std::istreambuf_iterator(in), {}}, [](auto exi, auto& arena) { return types::decode(exi, arena); },
+              [](const auto& m, auto& out) { return types::encode(m, out); },
+              [](const auto& m) { return mexido::to_json<types::schema>(m); });
+    }
+    std::ifstream in(folder + "/strict.txt");
+    int count = 0;
+    for (std::string xml; std::getline(in, xml); ++count) {
+        check(strict_codec, xml, [](auto exi, auto& arena) { return strict::decode(exi, arena); },
+              [](const auto& m, auto& out) { return strict::encode(m, out); },
+              [](const auto& m) { return mexido::to_json<strict::schema>(m); });
+    }
+    CHECK(count == 4);
+    // Another header means other options.
+    mexido::arena arena(storage);
+    const auto plain = strict::decode(from_hex("8000"), arena);
+    if (variant == "3") CHECK(!plain && plain.error().code == mexido::errc::bad_header);
+    return failures != 0;
+}

@@ -89,11 +89,14 @@ struct simple_type {
     std::uint32_t max_length = unbounded;
     std::vector<std::string> values{};  // of an enumeration
     bool has_pattern = false;
+    bool qualified = false;  // xs:QName or xs:NOTATION: a string that means nothing without the prefixes
     std::vector<std::uint32_t> characters{};                      // EXI 7.1.10.1; empty: any
     std::vector<std::shared_ptr<const simple_type>> members{};  // of a union, or the item of a list
 
-    /// EXI ignores the enumeration values of lists and unions.
-    bool is_enumeration() const { return !values.empty() && base != kind::list && base != kind::any_of; }
+    /// EXI ignores the enumeration values of lists, unions and qualified names (7.2).
+    bool is_enumeration() const {
+        return !values.empty() && base != kind::list && base != kind::any_of && !qualified;
+    }
 };
 bool operator==(const simple_type& a, const simple_type& b);
 
@@ -167,6 +170,11 @@ public:
     schema_set(const std::filesystem::path& main, std::vector<std::filesystem::path> search, std::set<qname> opaque,
                bool lenient = false);
 
+    /// Only the types of XML Schema.
+    schema_set();
+    /// The text of a schema, for one that is part of this library.
+    explicit schema_set(std::string_view text);
+
     const std::string& target_namespace() const { return target_namespace_; }
 
     /// The root of the main schema.
@@ -191,8 +199,13 @@ public:
     type_ref find_type(const qname& name);
     std::optional<particle> find_attribute(const qname& name);
 
+    /// Whether a type with a name of its own is derived directly from this one.
+    bool has_named_subtypes(const type_ref& type);
+
 private:
     std::string load(const std::filesystem::path& path, const std::string* including);
+    std::string load(std::unique_ptr<pugi::xml_document> document, const std::filesystem::path& path,
+                     const std::string* including);
     std::filesystem::path find(const std::filesystem::path& importer, const std::string& location) const;
     void collect_names(pugi::xml_node node, const std::string& ns);
 
@@ -242,6 +255,7 @@ private:
     std::set<const complex_type*> done_;
     std::set<pugi::xml_node> in_progress_;
     std::unique_ptr<complex_type> any_type_;
+    std::optional<std::set<qname>> with_subtypes_{};
 };
 
 /// The characters that a string with these patterns may contain (EXI appendix E). Empty when EXI

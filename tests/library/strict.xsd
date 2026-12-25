@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What changes the grammars of strict EXI: types that others are derived from, unions and xsi:nil. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:example:strict"
+           targetNamespace="urn:example:strict" elementFormDefault="qualified">
+  <xs:simpleType name="Level"><xs:restriction base="xs:int"><xs:maxInclusive value="1000"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="LowLevel"><xs:restriction base="Level"><xs:maxInclusive value="9"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="Either"><xs:union memberTypes="xs:int xs:boolean"/></xs:simpleType>
+  <xs:simpleType name="Mode"><xs:restriction base="xs:string"><xs:enumeration value="on"/><xs:enumeration value="off"/></xs:restriction></xs:simpleType>
+
+  <!-- After an item it is in the same state as at first, but without the code for xsi:type. -->
+  <xs:complexType name="Row"><xs:sequence>
+    <xs:element name="cell" type="xs:unsignedByte" minOccurs="0" maxOccurs="unbounded"/>
+  </xs:sequence></xs:complexType>
+  <xs:complexType name="LongRow"><xs:complexContent><xs:extension base="Row"><xs:sequence>
+    <xs:element name="more" type="xs:string"/>
+  </xs:sequence></xs:extension></xs:complexContent></xs:complexType>
+  <xs:complexType name="Pair"><xs:sequence>
+    <xs:element name="a" type="Mode"/><xs:element name="b" type="Mode"/>
+  </xs:sequence></xs:complexType>
+  <xs:complexType name="Tagged"><xs:choice minOccurs="0" maxOccurs="1">
+    <xs:element name="x" type="xs:string"/><xs:element name="y" type="xs:string"/>
+  </xs:choice><xs:attribute name="id" type="xs:int"/><xs:attribute name="name" type="xs:string"/></xs:complexType>
+  <xs:complexType name="Label"><xs:simpleContent><xs:extension base="xs:string">
+    <xs:attribute name="lang" type="xs:string"/>
+  </xs:extension></xs:simpleContent></xs:complexType>
+
+  <xs:element name="Sheet"><xs:complexType><xs:sequence>
+    <xs:element name="level" type="Level"/>
+    <xs:element name="low" type="LowLevel" minOccurs="0"/>
+    <xs:element name="either" type="Either"/>
+    <xs:element name="mode" type="Mode"/>
+    <xs:element name="empty" type="xs:string" minOccurs="0"/>
+    <xs:element name="row" type="Row" minOccurs="0" maxOccurs="unbounded"/>
+    <xs:element name="nilRow" type="Row" nillable="true"/>
+    <xs:element name="pair" type="Pair" minOccurs="0" maxOccurs="2"/>
+    <xs:element name="nilPair" type="Pair" nillable="true" minOccurs="0"/>
+    <xs:element name="nilTagged" type="Tagged" nillable="true"/>
+    <xs:element name="nilLevel" type="Level" nillable="true"/>
+    <xs:element name="nilMode" type="Mode" nillable="true"/>
+    <xs:element name="label" type="Label" minOccurs="0"/>
+  </xs:sequence></xs:complexType></xs:element>
+</xs:schema>

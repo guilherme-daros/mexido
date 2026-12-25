@@ -35,12 +35,12 @@ add_test(NAME types COMMAND types_test "${CMAKE_CURRENT_SOURCE_DIR}/library/type
 
 # The same documents as XML, with the schema loaded at run time.
 add_executable(xml_test xml_test.cpp)
-target_link_libraries(xml_test PRIVATE mexido_xml)
+target_link_libraries(xml_test PRIVATE mexido_xml pugixml::pugixml)
 add_test(NAME xml COMMAND xml_test "${CMAKE_CURRENT_SOURCE_DIR}/library")
 add_test(NAME command_line COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/command_line.sh" $<TARGET_FILE:mexido_tool>)
 if(MEXIDO_FUZZ)
   add_executable(xml_fuzz xml_fuzz.cpp)
-  target_link_libraries(xml_fuzz PRIVATE mexido_xml)
+  target_link_libraries(xml_fuzz PRIVATE mexido_xml pugixml::pugixml)
   target_link_options(xml_fuzz PRIVATE -fsanitize=fuzzer)
   add_executable(types_fuzz types_fuzz.cpp)
   target_link_libraries(types_fuzz PRIVATE types_messages)
@@ -49,8 +49,38 @@ endif()
 
 # Every other schema construct.
 add_executable(general_test general_test.cpp)
-target_link_libraries(general_test PRIVATE mexido_xml)
+target_link_libraries(general_test PRIVATE mexido_xml pugixml::pugixml)
 add_test(NAME general COMMAND general_test "${CMAKE_CURRENT_SOURCE_DIR}/general")
+
+# The options of EXI.
+add_executable(options_test options_test.cpp)
+target_link_libraries(options_test PRIVATE mexido_xml pugixml::pugixml)
+add_test(NAME options COMMAND options_test "${CMAKE_CURRENT_SOURCE_DIR}")
+
+# Message classes with other options than those of ISO 15118.
+foreach(variant 1 2 3)
+  set(OUT "${CMAKE_CURRENT_BINARY_DIR}/options_${variant}")
+  set(HEADERS "${OUT}/include/types.hpp" "${OUT}/include/types_grammar.hpp"
+              "${OUT}/include/strict.hpp" "${OUT}/include/strict_grammar.hpp")
+  set(SOURCES "${OUT}/src/types_encode.cpp" "${OUT}/src/types_decode.cpp"
+              "${OUT}/src/strict_encode.cpp" "${OUT}/src/strict_decode.cpp")
+  add_custom_command(
+    OUTPUT ${HEADERS} ${SOURCES}
+    COMMAND mexido_tool generate "${CMAKE_CURRENT_SOURCE_DIR}/library/options_${variant}.conf" --out "${OUT}"
+    COMMAND ${CMAKE_COMMAND} -E touch ${HEADERS} ${SOURCES}
+    DEPENDS mexido_tool library/options_${variant}.conf library/types.xsd library/types_common.xsd library/strict.xsd
+    VERBATIM)
+  mexido_add_messages(options_${variant}_messages ${HEADERS} ${SOURCES})
+  target_include_directories(options_${variant}_messages PUBLIC "${OUT}/include")
+  add_executable(classes_${variant}_test classes_test.cpp)
+  target_link_libraries(classes_${variant}_test PRIVATE options_${variant}_messages mexido_xml)
+  add_test(NAME classes_${variant} COMMAND classes_${variant}_test "${CMAKE_CURRENT_SOURCE_DIR}/library" ${variant})
+  if(MEXIDO_FUZZ)
+    add_executable(types_${variant}_fuzz types_fuzz.cpp)
+    target_link_libraries(types_${variant}_fuzz PRIVATE options_${variant}_messages)
+    target_link_options(types_${variant}_fuzz PRIVATE -fsanitize=fuzzer)
+  endif()
+endforeach()
 
 # What the generator does not understand must be refused, never guessed.
 add_test(NAME refusals COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/refusals.sh" $<TARGET_FILE:mexido_tool>)

@@ -509,6 +509,16 @@ std::string checked(const simple_type& type, std::string_view text) {
     };
     switch (type.base) {
         case kind::string:
+            if (type.qualified) {
+                const auto colon = word.find(':');
+                const bool has_prefix = colon != word.npos;
+                if ((has_prefix && !is_xml_name(word.substr(0, colon))) ||
+                    !is_xml_name(has_prefix ? word.substr(colon + 1) : word)) {
+                    refuse("'{}' is not a name", shortened(text));
+                }
+                return std::string(word);
+            }
+            [[fallthrough]];
         case kind::uri: check_length(character_count(text)); return std::string(text);
         case kind::boolean: {
             const auto at = std::ranges::find(booleans, word) - booleans.begin();
@@ -576,45 +586,33 @@ std::size_t value_index(const simple_type& type, std::string_view text) {
     refuse("'{}' is not one of the enumeration values", shortened(text));
 }
 
-void write_restricted(bit_writer& w, const std::vector<std::uint32_t>& characters, std::string_view text) {
-    const auto width = schema::code_width(characters.size() + 1);
-    w.uinteger(character_count(text) + 2);
-    std::uint32_t c = 0;
-    while (!text.empty() && detail::next_character(text, c)) {
-        const auto at = std::ranges::lower_bound(characters, c) - characters.begin();
-        const auto known = static_cast<std::size_t>(at) < characters.size() && characters[static_cast<std::size_t>(at)] == c;
-        w.bits(known ? static_cast<std::uint32_t>(at) : static_cast<std::uint32_t>(characters.size()), width);
-        if (!known) w.uinteger(c);
+/// EXI table 7-2: the characters of values that are written as they were.
+std::vector<std::uint32_t> expected_characters(const simple_type& type) {
+    std::string_view all;
+    switch (type.base) {
+        case kind::string:
+        case kind::uri:
+        case kind::any_of: return {};
+        case kind::list: return expected_characters(*type.members[0]);
+        case kind::boolean: all = "01aeflrstu"; break;
+        case kind::integer: all = "+-0123456789"; break;
+        case kind::decimal: all = "+-.0123456789"; break;
+        case kind::floating: all = "+-.0123456789EFINae"; break;
+        case kind::date_time: all = "+-.0123456789:TZ"; break;
+        case kind::hex: all = "0123456789ABCDEFabcdef"; break;
+        case kind::base64: all = "+/0123456789=ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"; break;
     }
-}
-
-std::string read_restricted(bit_reader& r, const std::vector<std::uint32_t>& characters) {
-    const auto width = schema::code_width(characters.size() + 1);
-    const auto prefix = r.uinteger();
-    if (r.ok() && prefix < 2) r.fail(errc::string_table_hit);
-    if (r.ok() && prefix - 2 > r.remaining()) r.fail(errc::truncated);  // a character takes at least one bit
-    std::string out;
-    for (std::uint64_t i = 2; r.ok() && i < prefix; ++i) {
-        const auto at = r.bits(width);
-        if (at > characters.size()) r.fail(errc::invalid_character);
-        if (!r.ok()) break;
-        if (at < characters.size()) {
-            append_utf8(out, characters[at]);
-        } else {
-            out += read_characters(r, 1);
-        }
-    }
+    std::vector<std::uint32_t> out{'\t', '\n', '\r', ' '};
+    for (const char c : all) out.push_back(static_cast<std::uint32_t>(c));
     return out;
 }
 
 /// Reads anything but an enumeration, without checking the facets.
-std::string read_plain(bit_reader& r, const simple_type& type) {
+std::string read_plain(bit_reader& r, const simple_type& type, strings& table) {
     switch (type.base) {
         case kind::string:
-            if (!type.characters.empty()) return read_restricted(r, type.characters);
-            [[fallthrough]];
         case kind::uri:
-        case kind::any_of: return read_string(r);
+        case kind::any_of: return table.read(r, type.characters);
         case kind::boolean: return std::string(type.has_pattern ? booleans[r.bits(2)] : r.bits(1) != 0 ? "true" : "false");
         case kind::integer: {
             if (const auto width = schema::offset_bits(type)) return schema::to_string(type.lo + r.bits(*width));
@@ -652,8 +650,10 @@ std::string read_plain(bit_reader& r, const simple_type& type) {
             // The only value of an enumeration takes no bits, so this is just a sane limit.
             if (count > r.remaining() + 0x10000) r.fail(errc::truncated);
             for (std::uint64_t i = 0; r.ok() && i < count; ++i) {
-                const auto item = read(r, *type.members[0]);
-                if (r.ok() && (item.empty() || item.find_first_of(" \t\r\n") != item.npos)) refuse("a list item is empty or has white space in it");
+                const auto item = read(r, *type.members[0], table);
+                if (r.ok() && (item.empty() || item.find_first_of(white_space) != item.npos)) {
+                    refuse("a list item is empty or has white space in it");
+                }
                 if (i > 0) out += ' ';
                 out += item;
             }
@@ -665,18 +665,12 @@ std::string read_plain(bit_reader& r, const simple_type& type) {
 
 }  // namespace
 
-void write_string(bit_writer& w, std::string_view text) {
-    detail::encode_value(w, text, string<0, unbounded>{});
-}
-
-std::string read_string(bit_reader& r) {
-    const auto prefix = r.uinteger();
-    if (r.ok() && prefix < 2) r.fail(errc::string_table_hit);
-    return r.ok() ? read_characters(r, prefix - 2) : "";
+bool needs_prefixes(const simple_type& type) {
+    return type.qualified || std::ranges::any_of(type.members, [](const auto& m) { return needs_prefixes(*m); });
 }
 
 std::optional<std::string> normalized(const simple_type& type, std::string_view text) try {
-    if (type.values.empty()) return checked(type, text);
+    if (type.values.empty() || type.qualified) return checked(type, text);
     if (type.is_enumeration()) return type.values[value_index(type, text)];
     const auto value = checked(type, text);  // a list or union
     for (const auto& allowed : type.values) {
@@ -687,21 +681,22 @@ std::optional<std::string> normalized(const simple_type& type, std::string_view 
     return std::nullopt;
 }
 
-void write(bit_writer& w, const simple_type& type, std::string_view text) {
+void write(bit_writer& w, const simple_type& type, std::string_view text, strings& table) {
     if (type.is_enumeration()) {
-        return w.bits(static_cast<std::uint32_t>(value_index(type, text)), schema::code_width(type.values.size()));
+        const auto index = value_index(type, text);
+        if (table.lexical()) return table.write(w, text, expected_characters(type));
+        return w.bits(static_cast<std::uint32_t>(index), schema::code_width(type.values.size()));
     }
     checked(type, text);
     if (!type.values.empty() && !normalized(type, text)) {
         refuse("'{}' is not one of the enumeration values", shortened(text));
     }
+    if (table.lexical()) return table.write(w, text, expected_characters(type));
     const auto word = trimmed(text);
     switch (type.base) {
         case kind::string:
-            if (!type.characters.empty()) return write_restricted(w, type.characters, text);
-            [[fallthrough]];
         case kind::uri:
-        case kind::any_of: return write_string(w, text);
+        case kind::any_of: return table.write(w, type.qualified ? word : text, type.characters);
         case kind::boolean: {
             const auto at = static_cast<std::uint32_t>(std::ranges::find(booleans, word) - booleans.begin());
             return type.has_pattern ? w.bits(at, 2) : w.bits(at / 2, 1);
@@ -738,20 +733,32 @@ void write(bit_writer& w, const simple_type& type, std::string_view text) {
             while (w.ok()) {
                 const auto item = next_word(text);
                 if (item.empty()) return;
-                write(w, *type.members[0], item);
+                write(w, *type.members[0], item, table);
             }
             return;
         }
     }
 }
 
-std::string read(bit_reader& r, const simple_type& type) {
+std::string read(bit_reader& r, const simple_type& type, strings& table) {
+    if (table.lexical()) {
+        auto text = table.read(r, expected_characters(type));
+        if (!r.ok()) return "";
+        if (!is_xml_text(text)) refuse("a string contains a character that XML does not allow");
+        if (type.is_enumeration()) {
+            value_index(type, text);
+        } else {
+            checked(type, text);
+            if (!type.values.empty() && !normalized(type, text)) refuse("not one of the enumeration values");
+        }
+        return text;
+    }
     if (type.is_enumeration()) {
         const auto index = r.bits(schema::code_width(type.values.size()));
         if (index >= type.values.size()) r.fail(errc::value_out_of_range);
         return r.ok() ? type.values[index] : "";
     }
-    const auto text = read_plain(r, type);
+    const auto text = read_plain(r, type, table);
     if (!r.ok()) return "";
     if (!is_xml_text(text)) refuse("a string contains a character that XML does not allow");
     auto value = checked(type, text);

@@ -7,6 +7,7 @@
 //   schema <file>                         the next lines refer to its target namespace
 //   message <element>...                  complete documents; '*' matches any characters
 //   fragment <element>...                 elements encoded on their own, as signatures need
+//   options <option>...                   of EXI: strict, byte-aligned, header, schema-id=..., cookie
 //
 // Everything after '#' at the start of a word is a comment.
 
@@ -30,6 +31,7 @@ struct config {
     std::vector<unit> units{};
     std::set<schema::qname> opaque{};
     std::vector<target> targets{};
+    exi_options options{};
 };
 
 config read_config(const std::filesystem::path& file);

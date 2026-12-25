@@ -48,6 +48,15 @@ config read_config(const std::filesystem::path& file) {
             if (words.empty()) fail("expected at least one element");
             auto& list = directive == "message" ? out.targets.back().messages : out.targets.back().fragments;
             list.insert(list.end(), words.begin(), words.end());
+        } else if (directive == "options") {
+            for (const std::string_view word : words) {
+                if (word == "strict") out.options.strict = true;
+                else if (word == "byte-aligned") out.options.byte_aligned = true;
+                else if (word == "header") out.options.in_header = true;
+                else if (word == "cookie") out.options.cookie = true;
+                else if (word.starts_with("schema-id=")) out.options.schema_id = word.substr(10);
+                else fail(std::format("message classes do not have the option '{}'", word));
+            }
         } else {
             fail(std::format("unknown directive '{}'", directive));
         }

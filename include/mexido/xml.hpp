@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -34,21 +35,61 @@ enum class layout : std::uint8_t {
     pretty,  // one element per line, indented; encodes to the same bytes
 };
 
-/// Bit-packed, non-strict, without value string table: the options of ISO 15118.
+/// How to write EXI, which both sides must agree on (EXI 5.4). The defaults are those of EXI, except
+/// that repeated strings are not numbered: that is what ISO 15118 uses.
+struct exi_options {
+    static constexpr std::uint32_t unlimited = 0xffffffff;
+
+    bool strict = false;        // smaller, but only for what the schema declares
+    bool byte_aligned = false;  // every number takes whole bytes
+
+    // What else to keep of a document. Strict EXI cannot, except for lexical_values.
+    bool comments = false;
+    bool processing_instructions = false;
+    bool dtd = false;             // the document type declaration, and references to its entities
+    bool prefixes = false;        // and namespace declarations; xs:QName needs them
+    bool lexical_values = false;  // values exactly as they were, such as "+01"
+
+    // Strings that repeat are replaced by a number. The latest strings, as many as the capacity, have one.
+    std::uint32_t value_max_length = unlimited;  // of a string that gets a number, in characters
+    std::uint32_t value_partition_capacity = 0;
+
+    // Only for encoding; a decoder understands them anyway.
+    bool in_header = false;                  // tell the other side about all of the above
+    std::optional<std::string> schema_id{};  // and, with in_header, which schema it needs
+    bool cookie = false;                     // start with "$EXI"
+
+    friend bool operator==(const exi_options&, const exi_options&) = default;
+};
+
+/// What a codec knows without a schema.
+enum class without_schema : std::uint8_t {
+    nothing,    // every value is a string
+    xsd_types,  // the types of XML Schema, which documents refer to with xsi:type
+};
+
 /// Not safe to use from several threads at once.
 class xml_codec {
 public:
     /// Imported schemas are looked for next to the importing one, then by file name in `search`.
-    explicit xml_codec(const std::filesystem::path& schema, std::vector<std::filesystem::path> search = {});
+    /// Throws a schema_error, also for options that exclude each other.
+    explicit xml_codec(const std::filesystem::path& schema, std::vector<std::filesystem::path> search = {},
+                       exi_options options = {});
+    explicit xml_codec(without_schema known, exi_options options = {});
     ~xml_codec();
     xml_codec(xml_codec&&) noexcept;
     xml_codec& operator=(xml_codec&&) noexcept;
 
-    /// Comments, processing instructions and xsi:schemaLocation are dropped, as is white space
-    /// between elements. Schema limits are enforced.
+    const exi_options& options() const;
+    void set_options(exi_options options);
+
+    /// Drops xsi:schemaLocation, white space between elements, and what the options do not keep.
+    /// Schema limits are enforced.
     std::vector<std::uint8_t> encode(std::string_view xml, content what = content::document);
 
-    /// Values come out in their canonical form; prefixes are those of the schema.
+    /// Values come out in their canonical form and prefixes are those of the schema, unless the
+    /// options keep them. Options in the header, if there are any, replace those of the codec and
+    /// `what`.
     std::string decode(std::span<const std::uint8_t> exi, content what = content::document,
                        layout form = layout::compact);
 

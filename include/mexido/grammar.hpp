@@ -82,14 +82,22 @@ struct binary {
     static constexpr text form = Text;
 };
 
-/// An attribute, or the text of an element that has attributes: the value follows the event
-/// code directly, without events of its own.
+/// An attribute, the text of an element that has attributes, or in strict EXI any simple content:
+/// the value follows the event code directly, without events of its own.
 template <class Codec>
 struct direct {};
+
+/// Strict EXI, simple content whose type xsi:type could replace: one bit says that it does not.
+template <class Codec>
+struct replaceable {};
 
 /// An element that may be nillable. `Attributes` is how many its type has.
 template <class Codec, std::uint32_t Attributes>
 struct or_nil {};
+
+/// The same in strict EXI. `Replaceable`: xsi:type could be there too.
+template <class Codec, std::uint32_t Attributes, bool Replaceable>
+struct strict_or_nil {};
 
 // --- how often an element appears --------------------------------------------
 
@@ -138,7 +146,8 @@ struct state {
 inline constexpr std::int16_t end_element = -1;
 inline constexpr std::int16_t opaque_element = -2;
 
-/// Specialised by the generated headers for every struct.
+/// Specialised by the generated headers for every struct. In strict EXI, `first` is the state to
+/// start with, and `first_if_nillable` the one for elements that may have xsi:nil.
 template <class T>
 struct grammar;
 

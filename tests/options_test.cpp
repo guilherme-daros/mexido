@@ -1,0 +1,260 @@
+// EXI options. The expected bytes come from EXIficient; see exificient/Options.java.
+// usage: options_test <folder tests>
+
+#include <cstddef>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <memory>
+#include <print>
+#include <sstream>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "check.hpp"
+#include "xml_promises.hpp"
+
+using mexido::content;
+using mexido::exi_options;
+using mexido::without_schema;
+
+namespace {
+
+std::vector<std::string> lines_of(const std::string& file) {
+    std::ifstream in(file);
+    std::vector<std::string> out;
+    for (std::string line; std::getline(in, line);) out.push_back(line);
+    return out;
+}
+
+/// The same words as in Options.java.
+exi_options options_of(const std::string& words) {
+    exi_options out;
+    std::istringstream in(words);
+    for (std::string word; in >> word;) {
+        const auto name = word.substr(0, word.find('='));
+        const auto value = word == name ? "" : word.substr(name.size() + 1);
+        if (name == "strict") out.strict = true;
+        else if (name == "bytes") out.byte_aligned = true;
+        else if (name == "strings") out.value_partition_capacity = exi_options::unlimited;
+        else if (name == "capacity") out.value_partition_capacity = static_cast<std::uint32_t>(std::stoul(value));
+        else if (name == "length") out.value_max_length = static_cast<std::uint32_t>(std::stoul(value));
+        else if (name == "comments") out.comments = true;
+        else if (name == "pis") out.processing_instructions = true;
+        else if (name == "dtd") out.dtd = true;
+        else if (name == "prefixes") out.prefixes = true;
+        else if (name == "lexical") out.lexical_values = true;
+        else if (name == "header") out.in_header = true;
+        else if (name == "schemaId") out.schema_id = value;
+        else if (name == "cookie") out.cookie = true;
+        else CHECK(name == "default");
+    }
+    return out;
+}
+
+constexpr const char* xs_xsi =
+    " xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xmlns:xs='http://www.w3.org/2001/XMLSchema'";
+
+/// What comes out after encoding and decoding.
+void check_back(mexido::xml_codec& codec, const std::string& options, const std::string& xml, const std::string& expected) {
+    codec.set_options(options_of(options));
+    std::string got;
+    try {
+        got = codec.decode(codec.encode(xml));
+    } catch (const std::exception& e) {
+        got = std::string("error: ") + e.what();
+    }
+    if (got == expected) return;
+    ++failures;
+    std::println("{} | {}\n  expected {}\n  got      {}", options, xml, expected, got);
+}
+void check_same(mexido::xml_codec& codec, const std::string& options, const std::string& xml) {
+    check_back(codec, options, xml, xml);
+}
+
+void check_refused(mexido::xml_codec& codec, const std::string& options, const std::string& xml,
+                   const std::string& expected) {
+    codec.set_options(options_of(options));
+    std::string got = "accepted";
+    try {
+        codec.encode(xml);
+    } catch (const mexido::document_error& e) {
+        got = e.what();
+    }
+    if (got.contains(expected)) return;
+    ++failures;
+    std::println("{} | {}\n  expected {}\n  got      {}", options, xml, expected, got);
+}
+
+/// What EXIficient cannot tell.
+void check_details(mexido::xml_codec& none, mexido::xml_codec& types, mexido::xml_codec& names) {
+    const std::string x = xs_xsi;
+    // --- the DTD, which EXIficient resolves instead of keeping it
+    check_same(none, "dtd", "<!DOCTYPE a [<!ENTITY e \"x]>\"><!ELEMENT a ANY>]><a>1&e;2<b/>&e; &e;<b/></a>");
+    check_same(none, "dtd prefixes strings", "<!DOCTYPE p:a PUBLIC \"-//A//B\" \"it's.dtd\" [<!-- ] -->]><p:a xmlns:p=\"urn:p\">&e;</p:a>");
+    check_same(names, "dtd comments", "<!DOCTYPE mix SYSTEM \"a\"><mix xmlns=\"urn:t\">1&e;2<i>&lt;</i>&e;<!--x--></mix>");
+    check_refused(none, "dtd", "<a>&e;</a>", "unknown entity");
+    check_refused(none, "dtd", "<!DOCTYPE a><a b='&e;'/>", "unknown entity");
+    check_refused(none, "default", "<!DOCTYPE a [<!ENTITY e 'x'>]><a/>", "internal DTD");
+    check_refused(names, "dtd", "<!DOCTYPE doc><doc xmlns='urn:t'><a>1&e;</a></doc>", "entity");
+    check_refused(names, "dtd", "<!DOCTYPE doc><doc xmlns='urn:t'>&e;</doc>", "entity");
+    check_refused(none, "dtd", "<!DOCTYPE a b><a/>", "malformed DTD");
+    check_refused(none, "dtd", "<a/><!DOCTYPE a>", "must come first");
+
+    // --- comments and processing instructions
+    check_same(names, "comments", "<doc xmlns=\"urn:t\"><!--1--><a>5<!--2--></a><!----><s> <!--3--></s></doc>");
+    check_back(names, "comments", "<doc xmlns=\"urn:t\"><a> 5 <!--a\r\nb--> </a></doc>",
+               "<doc xmlns=\"urn:t\"><a>5<!--a\nb--></a></doc>");
+    check_refused(names, "comments", "<doc xmlns='urn:t'><a>5<!--2-->6</a></doc>", "splits the value");
+    check_same(names, "default", "<doc xmlns=\"urn:t\"><a>56</a></doc>");
+    check_refused(names, "comments", "<must xmlns='urn:t'><!--1--><a>1</a><b>2</b></must>", "expected attribute r");
+    check_refused(none, "comments", "<a><!--1--2--></a>", "malformed comment");
+    check_refused(none, "pis", "<a><?p:q x?></a>", "malformed processing instruction");
+    names.set_options(options_of("comments"));
+    CHECK(names.decode(names.encode("<!--0--><doc xmlns='urn:t'><!--1--><a>1</a></doc><!--2-->"), content::document,
+                       mexido::layout::pretty) ==
+          "<!--0-->\n<doc xmlns=\"urn:t\">\n  <!--1-->\n  <a>1</a>\n</doc>\n<!--2-->");
+
+    // --- prefixes
+    check_same(none, "prefixes", "<a xmlns=\"urn:a\"><b xmlns=\"\"><c xmlns=\"urn:a\" xmlns:d=\"urn:a\" d:k=\"\"/></b></a>");
+    check_same(none, "prefixes", "<p:a xmlns:p=\"urn:1\"><p:a xmlns:p=\"urn:2\" p:k=\"1\"/><p:a p:k=\"1\"/></p:a>");
+    check_same(names, "prefixes", "<t:q xmlns:t=\"urn:t\">t:q</t:q>");
+    check_refused(names, "prefixes", "<q xmlns='urn:t'>x:y</q>", "the prefix 'x' is not declared");
+    check_refused(names, "prefixes", "<q xmlns='urn:t'>x y</q>", "is not a name");
+    check_refused(names, "prefixes strings", "<list xmlns='urn:t'>q x:y</list>", "the prefix 'x' is not declared");
+    check_refused(names, "default", "<q xmlns='urn:t'>y</q>", "need the prefixes");
+    check_refused(none, "prefixes", "<a xmlns:p=''/>", "cannot stand for");
+    check_refused(none, "prefixes", "<a xmlns:xml='urn:x'/>", "cannot stand for");
+    names.set_options(options_of("prefixes"));
+    const auto notation = names.encode("<doc xmlns='urn:t' format='gif'/>");
+    CHECK(names.decode(notation) == "<doc xmlns=\"urn:t\" format=\"gif\"/>");
+
+    // --- strict
+    check_refused(names, "strict", "<doc xmlns='urn:t'" + x + " xsi:type='t'/>", "unknown type");
+    check_refused(names, "strict", "<must xmlns='urn:t' r='1'><a>1</a></must>", "expected b");
+    check_back(none, "strict", "<a><!--1--><b c='d'/></a>", "<a><b c=\"d\"/></a>");
+    for (const auto* const wrong : {"strict comments", "strict pis", "strict dtd", "strict prefixes"}) {
+        try {
+            none.set_options(options_of(wrong));
+            ++failures;
+            std::println("{}: should be refused", wrong);
+        } catch (const mexido::schema_error&) {
+        }
+    }
+
+    // --- values as they were
+    check_same(names, "lexical", "<doc xmlns=\"urn:t\" need=\"+01\"><a> 007\n</a></doc>");
+    check_refused(names, "lexical", "<doc xmlns='urn:t'><a>x</a></doc>", "not a whole number");
+    check_same(none, "lexical", "<a> <b/>\n<b> </b></a>");
+    check_refused(types, "lexical", "<a" + x + " xsi:type='xs:int'>1</a>", "must keep the prefixes");
+
+    // --- a header tells a decoder which schema, or that there is none
+    const auto told = [](mexido::xml_codec& from, const std::string& options, const std::string& xml, mexido::xml_codec& to) {
+        from.set_options(options_of(options));
+        return to.decode(from.encode(xml));
+    };
+    const std::string typed = "<a xmlns:ns1=\"http://www.w3.org/2001/XMLSchema\" "
+                              "xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:type=\"ns1:int\">1</a>";
+    names.set_options({});
+    CHECK(told(none, "header schemaId", "<a>1</a>", names) == "<a>1</a>");
+    CHECK(told(none, "header schemaId strings bytes", "<a>1</a>", types) == "<a>1</a>");
+    CHECK(told(types, "header schemaId", typed, names) == typed);
+    CHECK(told(types, "header schemaId", typed, none) == typed);
+    const std::string doc = "<doc xmlns=\"urn:t\"/>";
+    CHECK(told(names, "header schemaId=a&b strict", doc, names) == doc);
+    const auto named = names.encode(doc);
+    const auto refuses = [&](mexido::xml_codec& codec, const std::vector<std::uint8_t>& exi, const std::string& expected) {
+        std::string got = "accepted";
+        try {
+            codec.decode(exi);
+        } catch (const mexido::document_error& e) {
+            got = e.what();
+        }
+        if (got.contains(expected)) return;
+        ++failures;
+        std::println("{}\n  expected {}\n  got      {}", to_hex(exi), expected, got);
+    };
+    refuses(none, named, "needs the schema 'a&b'");
+    names.set_options(options_of("schemaId=other"));
+    refuses(names, named, "needs the schema 'a&b'");
+    refuses(none, from_hex("90"), "bad_header");       // a preview version
+    refuses(none, from_hex("81"), "bad_header");       // version 2
+    refuses(none, from_hex("24455849"), "truncated");  // only a cookie
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    if (argc != 2) return 2;
+    const std::string folder = argv[1];
+    std::map<std::string, std::unique_ptr<mexido::xml_codec>> codecs;
+    const auto codec_for = [&](const std::string& name) -> mexido::xml_codec& {
+        auto& codec = codecs[name];
+        if (codec) return *codec;
+        if (name == "-" || name == "+") {
+            codec = std::make_unique<mexido::xml_codec>(name == "-" ? without_schema::nothing : without_schema::xsd_types);
+        } else {
+            auto file = folder + "/general/" + name + ".xsd";
+            if (!std::filesystem::exists(file)) file = folder + "/options/" + name + ".xsd";
+            if (!std::filesystem::exists(file)) file = folder + "/library/" + name + ".xsd";
+            codec = std::make_unique<mexido::xml_codec>(file);
+        }
+        return *codec;
+    };
+    std::map<std::string, std::vector<std::string>> documents;
+    const auto cases = lines_of(folder + "/options/cases.txt");
+    const auto sets = lines_of(folder + "/options/sets.txt");
+    std::size_t total = 0;
+    for (const auto& line : lines_of(folder + "/options/exificient.tsv")) {
+        std::istringstream in(line);
+        std::string words, name, number, expected;
+        std::getline(in, words, '\t');
+        std::getline(in, name, '\t');
+        std::getline(in, number, '\t');
+        std::getline(in, expected);
+        const auto index = std::stoul(number) - 1;
+        std::string xml;
+        if (total < sets.size() * 241) {
+            auto& all = documents[name];
+            if (all.empty()) all = lines_of(folder + "/general/" + name + ".txt");
+            xml = all.at(index);
+        } else {
+            xml = cases.at(index);
+            xml.erase(0, xml.find(" | ") + 3);
+            xml.erase(0, xml.find(" | ") + 3);
+        }
+        ++total;
+        if (expected.starts_with("error:")) continue;
+        // It writes the names of types without telling their namespace, and "" as a whole number.
+        if (words.contains("lexical") && !words.contains("prefixes") && xml.contains("xsi:type=")) continue;
+        if (words.starts_with("strict") && name == "attributes" && index == 19) continue;
+        auto& codec = codec_for(name);
+        const auto options = options_of(words);
+        codec.set_options(options);
+        const bool fragment = xml.starts_with("fragment:");
+        if (fragment) xml.erase(0, 9);
+        const auto what = fragment ? content::fragment : content::document;
+        std::string got, back;
+        try {
+            const auto exi = codec.encode(xml, what);
+            got = to_hex(exi);
+            back = codec.decode(exi, what);
+            if (codec.encode(back, what) != exi) got = "after decoding: " + to_hex(codec.encode(back, what));
+            if (!check_promises(codec, exi, false, what)) got = "broken promise";
+            if (options.in_header) {  // a decoder that knows nothing about the options
+                codec.set_options({});
+                if (codec.decode(exi, content::document) != back) got = "the header is not enough";
+            }
+        } catch (const std::exception& e) {
+            got += std::string(" error: ") + e.what();
+        }
+        if (got == expected) continue;
+        ++failures;
+        std::println("{} | {} {}: {}\n  expected {}\n  got      {}\n  decoded  {}", words, name, number, xml, expected, got, back);
+    }
+    CHECK(total > 1300);
+    check_details(codec_for("-"), codec_for("+"), codec_for("names"));
+    std::println("{} documents, {} failures", total, failures);
+    return failures != 0;
+}

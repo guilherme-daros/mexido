@@ -18,8 +18,6 @@ constexpr std::size_t max_states = 1'000'000;
 
 }  // namespace
 
-unsigned automaton::state::width() const { return code_width(productions.size() + 1); }
-
 const production* automaton::state::find(production::event what) const {
     const auto found = std::ranges::find(productions, what, &production::what);
     return found == productions.end() ? nullptr : &*found;
@@ -198,6 +196,7 @@ std::size_t automaton::state_of(places where) {
         }
         if (type_.mixed && !nodes_.empty()) all.push_back({event::text});
     }
+    out->in_content = in_content;
     out->next.assign(all.size(), unknown);
     where_.push_back(&here);
     states_.push_back(std::move(out));

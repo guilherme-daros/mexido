@@ -20,7 +20,7 @@ enum class errc : std::uint8_t {
     invalid_event_code,    // an event code that the grammar does not define
     undeclared_content,    // legal EXI, but content the schema does not declare
     opaque_content,        // a known element that is not supported: rare signature parts, abstract types
-    string_table_hit,      // the value string table is not supported
+    string_table_hit,      // a string by its number in the string table, which it is not in
     invalid_character,     // a string contains something that is not a Unicode character
     arena_full,            // the caller's arena is too small
     too_deep,              // an element that contains itself does so more than max_nesting times

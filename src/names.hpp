@@ -1,15 +1,18 @@
 #pragma once
 
 // Names that no schema position implies: values of xsi:type, and what wildcards let through. EXI
-// numbers the namespaces and the local names of each (EXI 7.3), and both sides add new ones.
+// numbers the namespaces, and the local names and prefixes of each (EXI 7.3), and both sides add new
+// ones.
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "grammar.hpp"
@@ -21,6 +24,9 @@ namespace mexido {
 
 class name_table {
 public:
+    /// Without schema: only the names that EXI itself starts with.
+    name_table() : uris_{"", xml, xsi}, locals_{{}, {"base", "id", "lang", "space"}, {"nil", "type"}} {}
+
     explicit name_table(const std::map<std::string, std::set<std::string>>& declared) {
         constexpr std::string_view xsi_names[]{"nil", "type"}, xml_names[]{"base", "id", "lang", "space"};
         constexpr std::string_view xs_names[]{
@@ -56,14 +62,30 @@ public:
     explicit names(const name_table& start) : start_(start) {}
 
     void write(bit_writer& w, const schema::qname& name) {
-        auto found = find(start_.uris_, new_uris_, name.uri);
-        const auto count = start_.uris_.size() + new_uris_.size();
-        w.bits(static_cast<std::uint32_t>(found == count ? 0 : found + 1), schema::code_width(count + 1));
-        if (found == count) {
-            literal(w, name.uri, 0);
-            new_uris_.push_back(name.uri);
-        }
+        write_uri(w, name.uri);
         write_local(w, name);
+    }
+
+    /// EXI 7.1.7: which of the prefixes of this namespace. Returns whether it is one of them; if
+    /// not, a declaration that follows must tell.
+    bool write_prefix(bit_writer& w, const std::string& uri, std::string_view prefix) {
+        const auto& known = prefixes_[uri];
+        const auto at = std::ranges::find(known, prefix);
+        const auto index = at == known.end() ? 0 : at - known.begin();
+        w.bits(static_cast<std::uint32_t>(index), schema::code_width(std::max<std::size_t>(known.size(), 1)));
+        return at != known.end();
+    }
+
+    /// The content of an NS event.
+    void write_declaration(bit_writer& w, const std::string& uri, const std::string& prefix) {
+        write_uri(w, uri);
+        auto& known = prefixes_[uri];
+        const auto at = std::ranges::find(known, prefix) - known.begin();
+        const bool is_new = at == std::ssize(known);
+        w.bits(is_new ? 0 : static_cast<std::uint32_t>(at + 1), schema::code_width(known.size() + 1));
+        if (!is_new) return;
+        literal(w, prefix, 0);
+        known.push_back(prefix);
     }
 
     /// When the namespace is known from the grammar.
@@ -85,22 +107,32 @@ public:
     }
 
     schema::qname read(bit_reader& r) {
-        const auto count = start_.uris_.size() + new_uris_.size();
-        const std::size_t index = r.bits(schema::code_width(count + 1));
+        const auto uri = read_uri(r);
+        return r.ok() ? read_local(r, uri) : schema::qname{};
+    }
+
+    /// Null if the namespace does not have a prefix yet.
+    std::optional<std::string> read_prefix(bit_reader& r, const std::string& uri) {
+        const auto& known = prefixes_[uri];
+        if (known.empty()) return std::nullopt;
+        const auto index = r.bits(schema::code_width(known.size()));
+        if (index >= known.size()) r.fail(errc::value_out_of_range);
+        return r.ok() ? known[index] : "";
+    }
+
+    /// The content of an NS event: namespace and prefix.
+    std::pair<std::string, std::string> read_declaration(bit_reader& r) {
+        auto uri = read_uri(r);
         if (!r.ok()) return {};
-        std::string uri;
-        if (index == 0) {
-            const auto length = r.uinteger();
-            uri = read_characters(r, length);
-            if (r.ok() && find(start_.uris_, new_uris_, uri) != count) r.fail(errc::invalid_content);
-            new_uris_.push_back(uri);
-        } else if (index <= count) {
-            uri = index <= start_.uris_.size() ? start_.uris_[index - 1] : new_uris_[index - 1 - start_.uris_.size()];
-        } else {
-            r.fail(errc::value_out_of_range);
-        }
+        auto& known = prefixes_[uri];
+        const auto index = r.bits(schema::code_width(known.size() + 1));
+        if (index > known.size()) r.fail(errc::value_out_of_range);
         if (!r.ok()) return {};
-        return read_local(r, uri);
+        if (index > 0) return {std::move(uri), known[index - 1]};
+        auto prefix = read_literal(r);
+        if (r.ok() && std::ranges::contains(known, prefix)) r.fail(errc::invalid_content);
+        known.push_back(prefix);
+        return {std::move(uri), std::move(prefix)};
     }
 
     schema::qname read_local(bit_reader& r, const std::string& uri) {
@@ -125,7 +157,45 @@ public:
         return {uri, std::move(local)};
     }
 
+    static void literal(bit_writer& w, std::string_view text, std::uint64_t extra) {
+        std::uint32_t c = 0;
+        std::uint64_t length = 0;
+        for (auto rest = text; !rest.empty(); ++length) {
+            if (!detail::next_character(rest, c)) return w.fail(errc::invalid_utf8);
+        }
+        w.uinteger(length + extra);
+        while (!text.empty() && detail::next_character(text, c)) w.uinteger(c);
+    }
+
+    static std::string read_literal(bit_reader& r) {
+        const auto length = r.uinteger();
+        return read_characters(r, length);
+    }
+
 private:
+    void write_uri(bit_writer& w, const std::string& uri) {
+        const auto found = find(start_.uris_, new_uris_, uri);
+        const auto count = start_.uris_.size() + new_uris_.size();
+        w.bits(static_cast<std::uint32_t>(found == count ? 0 : found + 1), schema::code_width(count + 1));
+        if (found != count) return;
+        literal(w, uri, 0);
+        new_uris_.push_back(uri);
+    }
+
+    std::string read_uri(bit_reader& r) {
+        const auto count = start_.uris_.size() + new_uris_.size();
+        const std::size_t index = r.bits(schema::code_width(count + 1));
+        if (index > count) r.fail(errc::value_out_of_range);
+        if (!r.ok()) return "";
+        if (index > 0) {
+            return index <= start_.uris_.size() ? start_.uris_[index - 1] : new_uris_[index - 1 - start_.uris_.size()];
+        }
+        auto uri = read_literal(r);
+        if (r.ok() && find(start_.uris_, new_uris_, uri) != count) r.fail(errc::invalid_content);
+        new_uris_.push_back(uri);
+        return uri;
+    }
+
     static std::size_t find(const std::vector<std::string>& start, const std::vector<std::string>& added,
                             const std::string& text) {
         const auto at = std::ranges::find(start, text);
@@ -138,19 +208,11 @@ private:
         return uri < start_.locals_.size() ? start_.locals_[uri] : empty;
     }
 
-    static void literal(bit_writer& w, std::string_view text, std::uint64_t extra) {
-        std::uint32_t c = 0;
-        std::uint64_t length = 0;
-        for (auto rest = text; !rest.empty(); ++length) {
-            if (!detail::next_character(rest, c)) return w.fail(errc::invalid_utf8);
-        }
-        w.uinteger(length + extra);
-        while (!text.empty() && detail::next_character(text, c)) w.uinteger(c);
-    }
-
     const name_table& start_;
     std::vector<std::string> new_uris_;
     std::map<std::size_t, std::vector<std::string>> new_locals_;  // by the number of the namespace
+    std::map<std::string, std::vector<std::string>> prefixes_{    // by namespace (EXI D.2)
+        {"", {""}}, {name_table::xml, {"xml"}}, {name_table::xsi, {"xsi"}}};
 };
 
 }  // namespace mexido

@@ -45,9 +45,9 @@ public:
         /// In the order of the event codes. One more code starts the undeclared productions.
         std::vector<production> productions{};
         std::vector<std::size_t> next{};
+        bool in_content = true;  // no required attribute is missing
 
-        unsigned width() const;
-        const production* find(production::event what) const;
+                const production* find(production::event what) const;
     };
 
     /// With `empty`, the grammar of an element with xsi:nil="true": only the attributes.
@@ -57,6 +57,10 @@ public:
     const state& at(std::size_t index) const { return *states_[index]; }
     /// The state after production number `code`.
     std::size_t follow(std::size_t index, std::size_t code);
+    /// The state when there are no more attributes. The same as the first if the type has none.
+    std::size_t content_start() { return state_of(content_start_); }
+    /// Whether the content is a single value.
+    bool has_value() const { return nodes_.size() == 2 && nodes_[1].of->text; }
 
     /// The items of an xs:all, which EXI does not count: the leaves of each.
     struct counted {

@@ -1,0 +1,1336 @@
+strict	attributes	1	803b0040
+strict	attributes	2	803203801004
+strict	attributes	3	805205e00804
+strict	attributes	4	8057802010
+strict	attributes	5	808217006080
+strict	attributes	6	80b01ab00414
+strict	attributes	7	80c01b881ab00414
+strict	attributes	8	80900206f0
+strict	attributes	9	809408
+strict	attributes	10	80ac
+strict	attributes	11	8060
+strict	attributes	12	800c
+strict	attributes	13	8000029037a7a03328
+strict	attributes	14	800881b0b08198801481b5b582b732bb8021037a7a033380
+strict	attributes	15	800881b0b08198c4118585840cce206c4c406658
+strict	attributes	16	800b00440900575726e3a6f02780331a009e40ccb0
+strict	attributes	17	80280575726e3a6f0261033100c8037a7a03324010
+strict	attributes	18	80280575726e3a6f0261033100e0
+strict	attributes	19	8016011028019026b033100cd8dec6c2d806e2c09c00cca0
+strict	attributes	20	error: org.xml.sax.SAXException: endElement=defaulted com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@c5dc4a2, [Schema-Informed=/tests/general/attributes.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
+strict	attributes	21	80700c
+strict	groups	1	80800300
+strict	groups	2	80800280400c011016
+strict	groups	3	80180200a0
+strict	groups	4	801803006008048120060120
+strict	groups	5	8026
+strict	groups	6	802200800c00c01401800e
+strict	groups	7	8030018050
+strict	groups	8	8030010048068080
+strict	groups	9	80580200401c
+strict	groups	10	80580300401401004004010040
+strict	groups	11	807c
+strict	groups	12	807800a00a01001c
+strict	groups	13	800000a01401e0
+strict	groups	14	8004008016
+strict	groups	15	800c
+strict	groups	16	800a00800c
+strict	groups	17	806802
+strict	groups	18	802802
+strict	groups	19	804802008010018040
+strict	groups	20	805200800c
+strict	groups	21	807003
+strict	groups	22	8060020372406e70060374406ebc
+strict	groups	23	8089a0
+strict	groups	24	80450280400780
+strict	groups	25	80680de360
+strict	groups	26	80c00bb0
+strict	lists	1	805030080806
+strict	lists	2	80501020
+strict	lists	3	8050282018
+strict	lists	4	8040200808
+strict	lists	5	801028
+strict	lists	6	801014
+strict	lists	7	80003a
+strict	lists	8	8060200808
+strict	lists	9	80601018
+strict	lists	10	802019a8
+strict	lists	11	80202b932b20
+strict	lists	12	80302b932b20
+strict	lists	13	807020335057265640
+strict	lists	14	808008020202b932b200
+strict	lists	15	805000
+strict	nil	1	802028
+strict	nil	2	803c
+strict	nil	3	803c
+strict	nil	4	802028
+strict	nil	5	801602
+strict	nil	6	8014010100
+strict	nil	7	8000040400c0
+strict	nil	8	8008080170
+strict	nil	9	800808010080
+strict	nil	10	805300
+strict	nil	11	80528040
+strict	nil	12	804804
+strict	nil	13	8072204e206630
+strict	numbers	1	80200000
+strict	numbers	2	8020020a
+strict	numbers	3	8022020a
+strict	numbers	4	80200000
+strict	numbers	5	80200e8c
+strict	numbers	6	8020000a
+strict	numbers	7	80200000
+strict	numbers	8	8021a52bf9e3c93bf17387db7f91dc630101010155f30b73dbb97de16250
+strict	numbers	9	80100000
+strict	numbers	10	80100200
+strict	numbers	11	80100200
+strict	numbers	12	80101f00
+strict	numbers	13	80121d00
+strict	numbers	14	80100302
+strict	numbers	15	80100202
+strict	numbers	16	80101e02
+strict	numbers	17	80101e02
+strict	numbers	18	80100306
+strict	numbers	19	8012f808
+strict	numbers	20	801003ff7f
+strict	numbers	21	801201ff7f
+strict	numbers	22	801001ff7f
+strict	numbers	23	80100000
+strict	numbers	24	8011fffffffffffffffefe00
+strict	numbers	25	80100300
+strict	numbers	26	80100300
+strict	numbers	27	80119d85e20b04
+strict	numbers	28	80383e00
+strict	numbers	29	803807fefe
+strict	numbers	30	803b2fd670403e
+strict	numbers	31	804000
+strict	numbers	32	804200
+strict	numbers	33	8041a52bf9e3c93bf17387db7f91dc62
+strict	numbers	34	8043a32bf9e3c93bf17387db7f91dc62
+strict	numbers	35	80400a
+strict	numbers	36	806000
+strict	numbers	37	8062b008
+strict	numbers	38	8063fffffecebea7e38e0b6950
+strict	numbers	39	807808
+strict	numbers	40	807d6010
+strict	numbers	41	805c00
+strict	numbers	42	805eac08
+strict	numbers	43	806800
+strict	numbers	44	806b5604
+strict	numbers	45	808000
+strict	numbers	46	808480
+strict	numbers	47	80880000
+strict	numbers	48	808fff80
+strict	numbers	49	809000
+strict	numbers	50	80940100
+strict	numbers	51	800000
+strict	numbers	52	8007a018
+strict	numbers	53	8070
+strict	numbers	54	803030
+strict	numbers	55	8037981c
+strict	numbers	56	8048
+strict	numbers	57	804a
+strict	numbers	58	804c
+strict	numbers	59	8028
+strict	numbers	60	802a
+strict	numbers	61	802c
+strict	numbers	62	8018
+strict	numbers	63	801a
+strict	numbers	64	801c
+strict	numbers	65	800c
+strict	numbers	66	8008
+strict	numbers	67	800a
+strict	numbers	68	800e
+strict	numbers	69	805030ac
+strict	parts	1	804c80
+strict	parts	2	80600804
+strict	parts	3	80004140
+strict	parts	4	8038c0
+strict	plain	1	80001006
+strict	plain	2	80200802bab9371d31013100
+strict	plain	3	80440040180575726e3a6202620020
+strict	plain	4	80000c
+strict	strings	1	808020818480818880
+strict	strings	2	80b815848188
+strict	strings	3	80683b83a16a1290
+strict	strings	4	80381584e988
+strict	strings	5	8020118588
+strict	strings	6	8028216b08
+strict	strings	7	80081b48
+strict	strings	8	80101b48
+strict	strings	9	80001b28
+strict	strings	10	8030181b081b101b18
+strict	strings	11	8030082b7b7328
+strict	strings	12	8018101b081b10
+strict	strings	13	804815e080c4
+strict	strings	14	80a0181080
+strict	strings	15	80401a
+strict	strings	16	80c0294c
+strict	strings	17	80c02c14
+strict	strings	18	80c823474808
+strict	strings	19	80a8290650
+strict	strings	20	8088231318
+strict	strings	21	80602b0ac310
+strict	strings	22	80b02ca740
+strict	strings	23	8078422b3918
+strict	strings	24	805821a190
+strict	strings	25	80503091a0
+strict	strings	26	80902080
+strict	strings	27	809a
+strict	strings	28	80703c60a0
+strict	times	1	8020c176fdf400
+strict	times	2	8028067c0000b800
+strict	times	3	8020008580013400
+strict	times	4	802fd879bd800164cde0
+strict	times	5	8020c379400105b620
+strict	times	6	8020c3794000b800
+strict	times	7	800060ba
+strict	times	8	800060bb7000
+strict	times	9	800479e98000
+strict	times	10	800060bb5440
+strict	times	11	80900000
+strict	times	12	809bf7df9c1ee000
+strict	times	13	80963c78
+strict	times	14	8090841a6000
+strict	times	15	8070c0
+strict	times	16	807805c000
+strict	times	17	807e8078
+strict	times	18	8080c100
+strict	times	19	808806029000
+strict	times	20	805200
+strict	times	21	805c05c000
+strict	times	22	8062e8
+strict	times	23	806cfde000
+strict	times	24	804008
+strict	times	25	8040fdc000
+strict	times	26	80312503159324d3344543448354d362e37530
+strict	times	27	8014
+strict	times	28	8018
+strict	wildcards	1	8010
+strict	wildcards	2	800c00c02c
+strict	wildcards	3	800c00c02b023732bb8c00c034
+strict	wildcards	4	80000aeae4dc74ea04eb81ba1000037440
+strict	wildcards	5	80000aeae4dc74ea04ea881308198d102620332b0374a009d8a06eef0331201993300300ed00080cc50333c4002500152e
+strict	wildcards	6	800204eb100a10
+strict	wildcards	7	800204ea9026103318200a066324098c0cc910040331440160
+strict	wildcards	8	800204eab00033a393ab2c100a0ce8e4eaca40
+strict	wildcards	9	800204eab00c00740a201400740c201e06f480
+strict	wildcards	10	800c04f183b432b63637a0
+strict	wildcards	11	80c0080575726e3a71027144000cc781990030
+strict	wildcards	12	804001404f0002781813c0
+strict	wildcards	13	8048018018
+strict	wildcards	14	8070
+strict	wildcards	15	80783b432b63637a
+strict	wildcards	16	8060060361006c501b18036440
+strict	wildcards	17	8078290309000362006c702903d102
+strict	wildcards	18	80781902
+strict	wildcards	19	80680d89
+strict	wildcards	20	80a0181b0806c5036300
+strict	wildcards	21	809036100d8a06c600606c80
+strict	wildcards	22	8078430b11e319f322
+strict	xsitype	1	807a000008040a
+strict	xsitype	2	803a00402002011a000008040a80300400
+strict	xsitype	3	error: org.xml.sax.SAXException: startElement: plain com.siemens.ct.exi.core.exceptions.EXIException: TypeCast Circle not encodable!
+strict	xsitype	4	809800e814
+strict	xsitype	5	80980090604200005c00
+strict	xsitype	6	80803350
+strict	xsitype	7	8058015028
+strict	xsitype	8	80128014010080
+strict	xsitype	9	8008
+strict	xsitype	10	800c19d195e1d1
+strict	xsitype	11	8000813881989a00c028040ac2dcc81066f746865728813c2409840cc64401a0664280
+bytes	attributes	1	80030201010000010000
+bytes	attributes	2	800300010000070000000001000000010000
+bytes	attributes	3	800501000501010100000100000000020000
+bytes	attributes	4	800503010100000100000000020000
+bytes	attributes	5	800800000085010100000001000000820000
+bytes	attributes	6	800b0003560000010500
+bytes	attributes	7	800c0003710003560000010500
+bytes	attributes	8	800900000100037800
+bytes	attributes	9	80090200
+bytes	attributes	10	800a010100
+bytes	attributes	11	800600
+bytes	attributes	12	800003
+bytes	attributes	13	80000000010101037a7a033202
+bytes	attributes	14	8000020103616103310000010101036b6b056e65770000020001037a7a033301
+bytes	attributes	15	80000201036161033102010461616103330201036262033203
+bytes	attributes	16	800002060011000402000575726e3a6f0278033102080279033203
+bytes	attributes	17	800201000575726e3a6f026103310000030008037a7a0332010000010000
+bytes	attributes	18	800201000575726e3a6f0261033100000302
+bytes	attributes	19	8001030011000500000301026b033100066c6f63616c0371030270033204
+bytes	attributes	20	80040100
+bytes	attributes	21	800700000300
+bytes	groups	1	8010000000010002
+bytes	groups	2	80100000000100010000020000000003000000000400010000050001
+bytes	groups	3	80030000000100000000020002
+bytes	groups	4	8003000000010001000001000100000100000000020001000009000000000300000000040001
+bytes	groups	5	800403
+bytes	groups	6	800401000001000000000100020000010002000002000200000300000000010003
+bytes	groups	7	80060000000100010000020002
+bytes	groups	8	8006000000010000000002000100000300010000040000
+bytes	groups	9	800b00000001000000000100000000010003
+bytes	groups	10	800b0000000100010000010000000001000100000100000000010000000001000000000100000000020000
+bytes	groups	11	800f02
+bytes	groups	12	800f000000010001000001000100000200000000030001
+bytes	groups	13	800000000001000100000200020000030003
+bytes	groups	14	80000200000100000000020003
+bytes	groups	15	800102
+bytes	groups	16	80010100000100000000010002
+bytes	groups	17	800d000000010000
+bytes	groups	18	8005000000010000
+bytes	groups	19	80090000000100000000010000000002000000000300000000040000
+bytes	groups	20	800a0100000100000000010002
+bytes	groups	21	800e000000010001
+bytes	groups	22	800c000001000003720000010003730001000000030000037400000100037500010101
+bytes	groups	23	801100000101000100
+bytes	groups	24	8008020081000100000200000000030003
+bytes	groups	25	800d000378001b
+bytes	groups	26	8018000005001b
+bytes	lists	1	8005000300010002000300
+bytes	lists	2	80050001000400
+bytes	lists	3	800500020104000600
+bytes	lists	4	800400020001000200
+bytes	lists	5	80010002020000
+bytes	lists	6	800100010100
+bytes	lists	7	8000000301000100
+bytes	lists	8	800600020001000200
+bytes	lists	9	80060001000300
+bytes	lists	10	800200033500
+bytes	lists	11	8002000572656400
+bytes	lists	12	8003000572656400
+bytes	lists	13	8007000203350572656400
+bytes	lists	14	8008000200010002000572656400
+bytes	lists	15	80050100
+bytes	nil	1	800100000500
+bytes	nil	2	800101020100
+bytes	nil	3	800101020100
+bytes	nil	4	800100000500
+bytes	nil	5	800002020101000200
+bytes	nil	6	800002020100000100000200
+bytes	nil	7	8000000001000002000000010001
+bytes	nil	8	80000100020000000100000102010000
+bytes	nil	9	8000010002000000010000010000
+bytes	nil	10	800204010102
+bytes	nil	11	800204010101000100
+bytes	nil	12	8002020000040000
+bytes	nil	13	800304010100010271033101
+bytes	numbers	1	80040000000000
+bytes	numbers	2	80040000010500
+bytes	numbers	3	80040001010500
+bytes	numbers	4	80040000000000
+bytes	numbers	5	80040000074600
+bytes	numbers	6	80040000000500
+bytes	numbers	7	80040000000000
+bytes	numbers	8	80040000d295fcf1e49df8b9c3edbfc8ee3180808080aaf985b9eddcbef0b12800
+bytes	numbers	9	8002000000000000
+bytes	numbers	10	8002000001000000
+bytes	numbers	11	8002000001000000
+bytes	numbers	12	800200000f010000
+bytes	numbers	13	800200010e010000
+bytes	numbers	14	8002000001010200
+bytes	numbers	15	8002000001000200
+bytes	numbers	16	800200000f000200
+bytes	numbers	17	800200000f000200
+bytes	numbers	18	8002000001010600
+bytes	numbers	19	800200017c000800
+bytes	numbers	20	800200000101ff7f00
+bytes	numbers	21	800200010001ff7f00
+bytes	numbers	22	800200000001ff7f00
+bytes	numbers	23	8002000000000000
+bytes	numbers	24	80020000ffffffffffffffff7f000000
+bytes	numbers	25	8002000001010000
+bytes	numbers	26	8002000001010000
+bytes	numbers	27	80020000cec2f105010400
+bytes	numbers	28	800700000f010000
+bytes	numbers	29	800700000101ff7f00
+bytes	numbers	30	80070000cbf59c10001f00
+bytes	numbers	31	800800000000
+bytes	numbers	32	800800010000
+bytes	numbers	33	80080000d295fcf1e49df8b9c3edbfc8ee3100
+bytes	numbers	34	80080001d195fcf1e49df8b9c3edbfc8ee3100
+bytes	numbers	35	800800000500
+bytes	numbers	36	800c000000
+bytes	numbers	37	800c00ac0200
+bytes	numbers	38	800c00ffffffb3afa9f8e382da5400
+bytes	numbers	39	800f000100
+bytes	numbers	40	800f00ac0200
+bytes	numbers	41	800b00010000
+bytes	numbers	42	800b0001ab0200
+bytes	numbers	43	800d00000000
+bytes	numbers	44	800d0001ab0200
+bytes	numbers	45	8010000000
+bytes	numbers	46	8010000900
+bytes	numbers	47	801100000000
+bytes	numbers	48	801100ff0f00
+bytes	numbers	49	8012000000
+bytes	numbers	50	801200802000
+bytes	numbers	51	8000000000
+bytes	numbers	52	800000f40300
+bytes	numbers	53	800e0000
+bytes	numbers	54	800600000c00
+bytes	numbers	55	80060001e60700
+bytes	numbers	56	8009000000
+bytes	numbers	57	8009000100
+bytes	numbers	58	8009000200
+bytes	numbers	59	8005000000
+bytes	numbers	60	8005000100
+bytes	numbers	61	8005000200
+bytes	numbers	62	8003000000
+bytes	numbers	63	8003000100
+bytes	numbers	64	8003000200
+bytes	numbers	65	8001000200
+bytes	numbers	66	8001000000
+bytes	numbers	67	8001000100
+bytes	numbers	68	8001000300
+bytes	numbers	69	800a00000c2b00
+bytes	parts	1	80020000320000
+bytes	parts	2	80030000000100000000020000
+bytes	parts	3	8000000000010000000000000200000100
+bytes	parts	4	80010000630000
+bytes	plain	1	8000000001000000010001
+bytes	plain	2	8000010000010000000575726e3a6202620000
+bytes	plain	3	80000201010000010000010001000575726e3a62026200000000020000
+bytes	plain	4	80000000010004
+bytes	strings	1	8010000820612020622000
+bytes	strings	2	8017000561206200
+bytes	strings	3	800d000770742d425200
+bytes	strings	4	80070005613a6200
+bytes	strings	5	80040004616200
+bytes	strings	6	800500042d6100
+bytes	strings	7	800100036900
+bytes	strings	8	800200036900
+bytes	strings	9	800000036500
+bytes	strings	10	8006000303610362036300
+bytes	strings	11	80060001056f6e6500
+bytes	strings	12	800300020361036200
+bytes	strings	13	8009000578203100
+bytes	strings	14	801400060004020000
+bytes	strings	15	800800030100
+bytes	strings	16	8018000501020300
+bytes	strings	17	8018000504000500
+bytes	strings	18	8019000468e90100
+bytes	strings	19	8015000504030500
+bytes	strings	20	80110004626300
+bytes	strings	21	800c000561586200
+bytes	strings	22	8016000512131400
+bytes	strings	23	800f000804050607020300
+bytes	strings	24	800b0004343200
+bytes	strings	25	800a00060102030400
+bytes	strings	26	80120004000100
+bytes	strings	27	8013000100
+bytes	strings	28	800e0007040300010200
+bytes	times	1	80020000185d00fa7e01000000
+bytes	times	2	80020001009f010000000001800300
+bytes	times	3	8002000000210000c00001340000
+bytes	times	4	80020001fb0f6f0000c000016401de0400
+bytes	times	5	8002000018de0000a000010501620300
+bytes	times	6	8002000018de0000a0000001800300
+bytes	times	7	80000000185d000000
+bytes	times	8	80000000185d0001800300
+bytes	times	9	800000011ef40001000400
+bytes	times	10	80000000185d0001a20200
+bytes	times	11	800900000000000000
+bytes	times	12	800900fb7e0101e70701800300
+bytes	times	13	8009008fc700000000
+bytes	times	14	8009008310000001800100
+bytes	times	15	80070000180000
+bytes	times	16	800700010001800300
+bytes	times	17	80070001d00f0000
+bytes	times	18	800800001840000000
+bytes	times	19	8008000100800101400200
+bytes	times	20	80050040000000
+bytes	times	21	800500800101800300
+bytes	times	22	8006005d000000
+bytes	times	23	8006009f0101c00300
+bytes	times	24	80040001000000
+bytes	times	25	8004001f0001800300
+bytes	times	26	80030012503159324d3344543448354d362e375300
+bytes	times	27	8001000100
+bytes	times	28	8001000200
+bytes	wildcards	1	800001
+bytes	wildcards	2	8000000600060000050001
+bytes	wildcards	3	800000060006000005000006046e657700000600060000060001
+bytes	wildcards	4	800000000575726e3a750275030374000008000003740001
+bytes	wildcards	5	800000000575726e3a7502750101026103310101010262033202030374010008027600020103770101030331000100033200030006000600000700030008000002033101033303000008000004020800010102010301
+bytes	wildcards	6	80000001027502010001000100000001
+bytes	wildcards	7	80000001027501010261033101000001000101033102010102630332010001000100033101000100010101
+bytes	wildcards	8	8000000102750103000006747275650100000100010106747275650001
+bytes	wildcards	9	8000000102750103000104001d00000500000100010004001d00000600000100010103037a0001
+bytes	wildcards	10	800000060278030768656c6c6f0001
+bytes	wildcards	11	8006000000010000000575726e3a71027101010003310103033200000000030000
+bytes	wildcards	12	8002000000010002027800000278000302780000
+bytes	wildcards	13	80020200060000010004
+bytes	wildcards	14	800302
+bytes	wildcards	15	8003030768656c6c6f01
+bytes	wildcards	16	80030000010203610000036200020363000003640001
+bytes	wildcards	17	80030305206120000003620000000363000205207a2001
+bytes	wildcards	18	800303032001
+bytes	wildcards	19	8003010003620001
+bytes	wildcards	20	8005000001010361000003620001036300
+bytes	wildcards	21	80040103610000036200010363000000010001036400
+bytes	wildcards	22	8003030861623c633e6401
+bytes	xsitype	1	80030101050000000000010000000002050000
+bytes	xsitype	2	800100010105000200000400000001000000000200000001010500000000000100000000020500000100000003000000000100000000
+bytes	xsitype	3	800100010105000201000001000000000200000101010500000102010000
+bytes	xsitype	4	8004010104001d00000500
+bytes	xsitype	5	8004010104001200001821000000000001800300
+bytes	xsitype	6	800400033500
+bytes	xsitype	7	8002010104002a000500
+bytes	xsitype	8	800004000500020100000100000000020000
+bytes	xsitype	9	800002
+bytes	xsitype	10	800003067465787401
+bytes	xsitype	11	80000001027103310105000600000500000205616e640001066f746865720201027801010261033101000100010003010332000101
+strings	attributes	1	803a8020
+strings	attributes	2	803201c0020040
+strings	attributes	3	80520568020040
+strings	attributes	4	805740100200
+strings	attributes	5	80808560044100
+strings	attributes	6	80b01ab0020a
+strings	attributes	7	80c00dc406ac008280
+strings	attributes	8	809002037800
+strings	attributes	9	809800
+strings	attributes	10	80a6
+strings	attributes	11	8060
+strings	attributes	12	8006
+strings	attributes	13	800001481bd3d01994
+strings	attributes	14	800440d85840cc4005206d6d60adccaee008206f4f406668
+strings	attributes	15	800440d85840cc51046161610333440d89880cc980
+strings	attributes	16	80058022044015d5c9b8e9bc09e00cc54013c81993
+strings	attributes	17	802402bab9371d3781308198803200de9e80cc9004
+strings	attributes	18	802402bab9371d37813081988038
+strings	attributes	19	8016011028019026b033100cd8dec6c2d806e2c09c00cca0
+strings	attributes	20	8048
+strings	attributes	21	80700c
+strings	groups	1	80800140
+strings	groups	2	808001201000c0084052
+strings	groups	3	8018010012
+strings	groups	4	80180120090040088120030021
+strings	groups	5	8023
+strings	groups	6	80210040012004802200c00130
+strings	groups	7	803000900900
+strings	groups	8	803000800880640400
+strings	groups	9	80580100080098
+strings	groups	10	805801200800880200200080080080
+strings	groups	11	807c
+strings	groups	12	807800900480400320
+strings	groups	13	8000004402200cc0
+strings	groups	14	800200400230
+strings	groups	15	800c
+strings	groups	16	800a00800500
+strings	groups	17	80680100
+strings	groups	18	80280100
+strings	groups	19	80480100100080060040
+strings	groups	20	805200800500
+strings	groups	21	80700120
+strings	groups	22	80600100dc820373200300dd0203752a
+strings	groups	23	80882880
+strings	groups	24	8042408804001980
+strings	groups	25	80680de1b0
+strings	groups	26	80c00ad8
+strings	lists	1	80501804040300
+strings	lists	2	80500810
+strings	lists	3	805014100c
+strings	lists	4	8040100404
+strings	lists	5	80101400
+strings	lists	6	80100a
+strings	lists	7	80001d00
+strings	lists	8	8060100404
+strings	lists	9	8060080c
+strings	lists	10	802019a8
+strings	lists	11	80202b932b20
+strings	lists	12	80302b932b20
+strings	lists	13	80701019a82b932b20
+strings	lists	14	8080080202015c995900
+strings	lists	15	8058
+strings	nil	1	802028
+strings	nil	2	803500
+strings	nil	3	803500
+strings	nil	4	802028
+strings	nil	5	8012a020
+strings	nil	6	8012801008
+strings	nil	7	800004020024
+strings	nil	8	800808008a80
+strings	nil	9	800808008800
+strings	nil	10	8050e0
+strings	nil	11	8050d008
+strings	nil	12	80480400
+strings	nil	13	8070c204e2066280
+strings	numbers	1	80200000
+strings	numbers	2	8020020a
+strings	numbers	3	8022020a
+strings	numbers	4	80200000
+strings	numbers	5	80200e8c
+strings	numbers	6	8020000a
+strings	numbers	7	80200000
+strings	numbers	8	8021a52bf9e3c93bf17387db7f91dc630101010155f30b73dbb97de16250
+strings	numbers	9	8010000000
+strings	numbers	10	8010020000
+strings	numbers	11	8010020000
+strings	numbers	12	80101f0000
+strings	numbers	13	80121d0000
+strings	numbers	14	8010030200
+strings	numbers	15	8010020200
+strings	numbers	16	80101e0200
+strings	numbers	17	80101e0200
+strings	numbers	18	8010030600
+strings	numbers	19	8012f80800
+strings	numbers	20	801003ff7f00
+strings	numbers	21	801201ff7f00
+strings	numbers	22	801001ff7f00
+strings	numbers	23	8010000000
+strings	numbers	24	8011fffffffffffffffefe0000
+strings	numbers	25	8010030000
+strings	numbers	26	8010030000
+strings	numbers	27	80119d85e20b0400
+strings	numbers	28	80381f0000
+strings	numbers	29	803803ff7f00
+strings	numbers	30	803997eb38201f00
+strings	numbers	31	804000
+strings	numbers	32	804200
+strings	numbers	33	8041a52bf9e3c93bf17387db7f91dc62
+strings	numbers	34	8043a32bf9e3c93bf17387db7f91dc62
+strings	numbers	35	80400a
+strings	numbers	36	806000
+strings	numbers	37	8062b008
+strings	numbers	38	8063fffffecebea7e38e0b6950
+strings	numbers	39	807804
+strings	numbers	40	807ab008
+strings	numbers	41	805a00
+strings	numbers	42	805b5604
+strings	numbers	43	806800
+strings	numbers	44	806b5604
+strings	numbers	45	808000
+strings	numbers	46	808240
+strings	numbers	47	80880000
+strings	numbers	48	808bffc0
+strings	numbers	49	809000
+strings	numbers	50	80920080
+strings	numbers	51	800000
+strings	numbers	52	8003d00c
+strings	numbers	53	8070
+strings	numbers	54	803018
+strings	numbers	55	8033cc0e
+strings	numbers	56	804800
+strings	numbers	57	804900
+strings	numbers	58	804a00
+strings	numbers	59	802800
+strings	numbers	60	802900
+strings	numbers	61	802a00
+strings	numbers	62	801800
+strings	numbers	63	801900
+strings	numbers	64	801a00
+strings	numbers	65	800a00
+strings	numbers	66	800800
+strings	numbers	67	800900
+strings	numbers	68	800b00
+strings	numbers	69	80501856
+strings	parts	1	804320
+strings	parts	2	8060040080
+strings	parts	3	8000080084
+strings	parts	4	802630
+strings	plain	1	8000100240
+strings	plain	2	80200800aeae4dc74c404c40
+strings	plain	3	80448004012015d5c9b8e98809880040
+strings	plain	4	80000a00
+strings	strings	1	808020818480818880
+strings	strings	2	80b815848188
+strings	strings	3	80681dc1d0b50948
+strings	strings	4	80381584e988
+strings	strings	5	8020118588
+strings	strings	6	802810b584
+strings	strings	7	80080da4
+strings	strings	8	80100da4
+strings	strings	9	80000d94
+strings	strings	10	80300c0d840d880d8c
+strings	strings	11	80300415bdb994
+strings	strings	12	8018080d840d88
+strings	strings	13	804815e080c4
+strings	strings	14	80a0181080
+strings	strings	15	80400d00
+strings	strings	16	80c014a6
+strings	strings	17	80c0160a
+strings	strings	18	80c811a3a404
+strings	strings	19	80a8148328
+strings	strings	20	808811898c
+strings	strings	21	806015856188
+strings	strings	22	80b01653a0
+strings	strings	23	807821159c8c
+strings	strings	24	805810d0c8
+strings	strings	25	80501848d0
+strings	strings	26	80901040
+strings	strings	27	809900
+strings	strings	28	80701e3050
+strings	times	1	802060bb7efa00
+strings	times	2	8024033e00005c00
+strings	times	3	80200042c0009a00
+strings	times	4	8027ec3cdec000b266f0
+strings	times	5	802061bca00082db10
+strings	times	6	802061bca0005c00
+strings	times	7	800060ba00
+strings	times	8	800060bb7000
+strings	times	9	800479e98000
+strings	times	10	800060bb5440
+strings	times	11	8090000000
+strings	times	12	8095fbefce0f7000
+strings	times	13	80931e3c00
+strings	times	14	8090420d3000
+strings	times	15	807060
+strings	times	16	807402e000
+strings	times	17	8077403c
+strings	times	18	8080608000
+strings	times	19	808403014800
+strings	times	20	805100
+strings	times	21	805602e000
+strings	times	22	806174
+strings	times	23	80667ef000
+strings	times	24	804004
+strings	times	25	80407ee000
+strings	times	26	803092818ac992699a22a1a241aa69b171ba98
+strings	times	27	8012
+strings	times	28	8014
+strings	wildcards	1	8008
+strings	wildcards	2	800600601480
+strings	wildcards	3	80060060146046e65770c00c0310
+strings	wildcards	4	80000575726e3a750275c0dd04000008
+strings	wildcards	5	80000575726e3a7502754409840cc6881310199581ba5004ec5037778084015980180732001002066784002500152d
+strings	wildcards	6	80010275880504
+strings	wildcards	7	80010275481308198c080280490263033242008024200a80
+strings	wildcards	8	80010275580019d1c9d59604028008
+strings	wildcards	9	800102755806003a02820140074060403c0de880
+strings	wildcards	10	80060278c1da195b1b1bc8
+strings	wildcards	11	80c00400aeae4dc74e204e28800198f033200300
+strings	wildcards	12	804001202780013c0c09e000
+strings	wildcards	13	8048018014
+strings	wildcards	14	8068
+strings	wildcards	15	806c1da195b1b1bd
+strings	wildcards	16	80600301b080362406c600d908
+strings	wildcards	17	806c1481848001b1001b1a05207a2040
+strings	wildcards	18	806c0c81
+strings	wildcards	19	806406c440
+strings	wildcards	20	80a00a06c200d8881b18
+strings	wildcards	21	80881b080362206c600240d900
+strings	wildcards	22	806c218588f18cf991
+strings	xsitype	1	8073400000801028
+strings	xsitype	2	8029a0040100080104d0000020040a200c004000
+strings	xsitype	3	8029a004802004334002a0
+strings	xsitype	4	8093001d0140
+strings	xsitype	5	809300120604200005c000
+strings	xsitype	6	80803350
+strings	xsitype	7	8053002a0280
+strings	xsitype	8	8010500240100200
+strings	xsitype	9	8008
+strings	xsitype	10	800c19d195e1d1
+strings	xsitype	11	8000813881989a00c0280205616e6408337ba3432b94409e1204c2029100681990a0
+strict bytes strings lexical header	attributes	1	a00041540302060c0a0d0701000307
+strict bytes strings lexical header	attributes	2	a00041540300037600030d0304000307000103
+strict bytes strings lexical header	attributes	3	a00041540501030b01030501000101000308
+strict bytes strings lexical header	attributes	4	a000415405030305010001000308
+strict bytes strings lexical header	attributes	5	a000415408000375030b0103050001020308
+strict bytes strings lexical header	attributes	6	a00041540b0003560508060c
+strict bytes strings lexical header	attributes	7	a00041540c00037103560508060c
+strict bytes strings lexical header	attributes	8	a0004154090003070378
+strict bytes strings lexical header	attributes	9	a0004154090102
+strict bytes strings lexical header	attributes	10	a00041540a01036c
+strict bytes strings lexical header	attributes	11	a000415406
+strict bytes strings lexical header	attributes	12	a00041540003
+strict bytes strings lexical header	attributes	13	a0004154000003070101037a7a033202
+strict bytes strings lexical header	attributes	14	a0004154000201036161033100010101036b6b056e65770003080001037a7a033301
+strict bytes strings lexical header	attributes	15	a0004154000201036161033102010461616103330201036262033203
+strict bytes strings lexical header	attributes	16	a00041540002060011030a02000575726e3a6f0278033102080279033203
+strict bytes strings lexical header	attributes	17	a00041540201000575726e3a6f026103310003090008037a7a033201000100
+strict bytes strings lexical header	attributes	18	a00041540201000575726e3a6f0261033100030902
+strict bytes strings lexical header	attributes	19	a000415401030011030b00030901026b033100066c6f63616c0371030270033204
+strict bytes strings lexical header	attributes	20	a0004154040002
+strict bytes strings lexical header	attributes	21	a000415407000309
+strict bytes strings lexical header	groups	1	a00041541000030702
+strict bytes strings lexical header	groups	2	a00041541000030701000308000003090000030a0100030b01
+strict bytes strings lexical header	groups	3	a0004154030003070000030802
+strict bytes strings lexical header	groups	4	a0004154030003070100010100010003080100030f000003090000030a01
+strict bytes strings lexical header	groups	5	a00041540403
+strict bytes strings lexical header	groups	6	a0004154040100030700000102000102000308020003090000010003
+strict bytes strings lexical header	groups	7	a000415406000003070100030802
+strict bytes strings lexical header	groups	8	a0004154060000030700000308010003090100030a
+strict bytes strings lexical header	groups	9	a00041540b000307000001000103
+strict bytes strings lexical header	groups	10	a00041540b00030701000100010100010001000001000100000308
+strict bytes strings lexical header	groups	11	a00041540f02
+strict bytes strings lexical header	groups	12	a00041540f00000307010001010003080000030901
+strict bytes strings lexical header	groups	13	a00041540000000307010003080200030903
+strict bytes strings lexical header	groups	14	a000415400020003070000030803
+strict bytes strings lexical header	groups	15	a00041540102
+strict bytes strings lexical header	groups	16	a0004154010100030700000102
+strict bytes strings lexical header	groups	17	a00041540d000307
+strict bytes strings lexical header	groups	18	a000415405000307
+strict bytes strings lexical header	groups	19	a000415409000307000100000308000003090000030a
+strict bytes strings lexical header	groups	20	a00041540a0100030700000102
+strict bytes strings lexical header	groups	21	a00041540e00030701
+strict bytes strings lexical header	groups	22	a00041540c000307000372000100037301000003090003740001000375010101
+strict bytes strings lexical header	groups	23	a000415411000001010001
+strict bytes strings lexical header	groups	24	a000415408020307010003080000030903
+strict bytes strings lexical header	groups	25	a0004151800d0003781b
+strict bytes strings lexical header	groups	26	a0004151801800030b1b
+strict bytes strings lexical header	lists	1	a000415405070703080309
+strict bytes strings lexical header	lists	2	a00041540505030a03
+strict bytes strings lexical header	lists	3	a00041540506050b000c
+strict bytes strings lexical header	lists	4	a00041540405070308
+strict bytes strings lexical header	lists	5	a0004154010a626c756520726564
+strict bytes strings lexical header	lists	6	a00041540107677265656e
+strict bytes strings lexical header	lists	7	a0004154000a0c0a0d0703040305
+strict bytes strings lexical header	lists	8	a00041540605070308
+strict bytes strings lexical header	lists	9	a0004154060309
+strict bytes strings lexical header	lists	10	a000415402000335
+strict bytes strings lexical header	lists	11	a0004154020005726564
+strict bytes strings lexical header	lists	12	a0004154030005726564
+strict bytes strings lexical header	lists	13	a000415407073520726564
+strict bytes strings lexical header	lists	14	a00041540800050703080005726564
+strict bytes strings lexical header	lists	15	a00041540502
+strict bytes strings lexical header	nil	1	a00041540100030b
+strict bytes strings lexical header	nil	2	a0004154010101060c0a0d07
+strict bytes strings lexical header	nil	3	a00041540101010305
+strict bytes strings lexical header	nil	4	a0004154010101070806090b0700030b
+strict bytes strings lexical header	nil	5	a00041540002060c0a0d07010308
+strict bytes strings lexical header	nil	6	a00041540002060c0a0d070003070308
+strict bytes strings lexical header	nil	7	a00041540002070806090b07000307030800010101
+strict bytes strings lexical header	nil	8	a000415400010308000307000101060c0a0d07
+strict bytes strings lexical header	nil	9	a000415400010308000307000002
+strict bytes strings lexical header	nil	10	a00041540204060c0a0d0702
+strict bytes strings lexical header	nil	11	a00041540204060c0a0d07010307
+strict bytes strings lexical header	nil	12	a0004154020403040200030a
+strict bytes strings lexical header	nil	13	a00041540304060c0a0d0700010271033101
+strict bytes strings lexical header	numbers	1	a000415404000307
+strict bytes strings lexical header	numbers	2	a000415404000508060c
+strict bytes strings lexical header	numbers	3	a00041540400060508060c
+strict bytes strings lexical header	numbers	4	a000415404000605070607
+strict bytes strings lexical header	numbers	5	a000415404000a07070e06070e0707
+strict bytes strings lexical header	numbers	6	a0004154040004060c
+strict bytes strings lexical header	numbers	7	a00041540400040507
+strict bytes strings lexical header	numbers	8	a000415404003f08090a0b0c0d0e0f100708090a0b0c0d0e0f100708090a0b0c0d0e0f100706070707070707070707070707070707070707070707070707070707070708
+strict bytes strings lexical header	numbers	9	a000415402000307
+strict bytes strings lexical header	numbers	10	a000415402000308
+strict bytes strings lexical header	numbers	11	a0004154020005080607
+strict bytes strings lexical header	numbers	12	a000415402000608060c07
+strict bytes strings lexical header	numbers	13	a00041540200060508060c
+strict bytes strings lexical header	numbers	14	a00041540200070706070708
+strict bytes strings lexical header	numbers	15	a0004154020005080707
+strict bytes strings lexical header	numbers	16	a0004154020006080c0707
+strict bytes strings lexical header	numbers	17	a000415402000708060c110a
+strict bytes strings lexical header	numbers	18	a00041540200060811050e
+strict bytes strings lexical header	numbers	19	a000415402000b050806090c16040807
+strict bytes strings lexical header	numbers	20	a0004154020005131412
+strict bytes strings lexical header	numbers	21	a000415402000605131412
+strict bytes strings lexical header	numbers	22	a0004154020005141514
+strict bytes strings lexical header	numbers	23	a00041540200040507
+strict bytes strings lexical header	numbers	24	a00041540200151009090a0a0e09070a0d0f0c0b0e0e0c0f070e
+strict bytes strings lexical header	numbers	25	a0004154020005070608
+strict bytes strings lexical header	numbers	26	a00041540200070707060807
+strict bytes strings lexical header	numbers	27	a000415402000e08090a0b0c060d0e0f110509
+strict bytes strings lexical header	numbers	28	a0004154070508060c
+strict bytes strings lexical header	numbers	29	a00041540705131412
+strict bytes strings lexical header	numbers	30	a0004154070e0a060b07090f090a0c110a0f
+strict bytes strings lexical header	numbers	31	a000415408000306
+strict bytes strings lexical header	numbers	32	a00041540800040507
+strict bytes strings lexical header	numbers	33	a00041540800200708090a0b0c0d0e0f060708090a0b0c0d0e0f060708090a0b0c0d0e0f06
+strict bytes strings lexical header	numbers	34	a0004154080021050708090a0b0c0d0e0f060708090a0b0c0d0e0f060708090a0b0c0d0e0f06
+strict bytes strings lexical header	numbers	35	a0004154080004040b
+strict bytes strings lexical header	numbers	36	a00041540c000306
+strict bytes strings lexical header	numbers	37	a00041540c0005090606
+strict bytes strings lexical header	numbers	38	a00041540c00190f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f
+strict bytes strings lexical header	numbers	39	a00041540f0307
+strict bytes strings lexical header	numbers	40	a00041540f05090606
+strict bytes strings lexical header	numbers	41	a00041540b040507
+strict bytes strings lexical header	numbers	42	a00041540b0605090606
+strict bytes strings lexical header	numbers	43	a00041540d000306
+strict bytes strings lexical header	numbers	44	a00041540d000605090606
+strict bytes strings lexical header	numbers	45	a00041541004050b
+strict bytes strings lexical header	numbers	46	a000415410030a
+strict bytes strings lexical header	numbers	47	a0004154110306
+strict bytes strings lexical header	numbers	48	a000415411060a060f0b
+strict bytes strings lexical header	numbers	49	a0004154120306
+strict bytes strings lexical header	numbers	50	a000415412060a060f0c
+strict bytes strings lexical header	numbers	51	a0004154000306
+strict bytes strings lexical header	numbers	52	a000415400050b0606
+strict bytes strings lexical header	numbers	53	a00041540e030d
+strict bytes strings lexical header	numbers	54	a000415406040708
+strict bytes strings lexical header	numbers	55	a00041540606050f0f0f
+strict bytes strings lexical header	numbers	56	a000415409040706
+strict bytes strings lexical header	numbers	57	a00041540905060806
+strict bytes strings lexical header	numbers	58	a000415409040906
+strict bytes strings lexical header	numbers	59	a0004154050508060c
+strict bytes strings lexical header	numbers	60	a00041540505090607
+strict bytes strings lexical header	numbers	61	a000415405030a
+strict bytes strings lexical header	numbers	62	a0004154030508060c
+strict bytes strings lexical header	numbers	63	a0004154030608070707
+strict bytes strings lexical header	numbers	64	a00041540305131412
+strict bytes strings lexical header	numbers	65	a000415401060c0a0d07
+strict bytes strings lexical header	numbers	66	a000415401070806090b07
+strict bytes strings lexical header	numbers	67	a0004154010304
+strict bytes strings lexical header	numbers	68	a0004154010305
+strict bytes strings lexical header	numbers	69	a00041540a070809060a0b
+strict bytes strings lexical header	parts	1	a000415402040b06
+strict bytes strings lexical header	parts	2	a000415403000307000308
+strict bytes strings lexical header	parts	3	a0004154000307030801
+strict bytes strings lexical header	parts	4	a000415401040f0f
+strict bytes strings lexical header	plain	1	a000415400000307000101
+strict bytes strings lexical header	plain	2	a0004154000100030700000575726e3a62026200
+strict bytes strings lexical header	plain	3	a00041540002064d6f72650100030701000575726e3a62026200000308
+strict bytes strings lexical header	plain	4	a0004151800000030704
+strict bytes strings lexical header	strings	1	a0004154100008206120206220
+strict bytes strings lexical header	strings	2	a0004154170005612062
+strict bytes strings lexical header	strings	3	a00041540d0770742d4252
+strict bytes strings lexical header	strings	4	a0004154070005613a62
+strict bytes strings lexical header	strings	5	a00041540400046162
+strict bytes strings lexical header	strings	6	a000415405042d61
+strict bytes strings lexical header	strings	7	a0004154010369
+strict bytes strings lexical header	strings	8	a0004154020369
+strict bytes strings lexical header	strings	9	a0004154000365
+strict bytes strings lexical header	strings	10	a00041540608612062202063
+strict bytes strings lexical header	strings	11	a000415406056f6e65
+strict bytes strings lexical header	strings	12	a00041540305612062
+strict bytes strings lexical header	strings	13	a0004154090005782031
+strict bytes strings lexical header	strings	14	a000415414000630343230
+strict bytes strings lexical header	strings	15	a0004154080362
+strict bytes strings lexical header	strings	16	a00041541805414243
+strict bytes strings lexical header	strings	17	a00041541805782d79
+strict bytes strings lexical header	strings	18	a0004154190468e901
+strict bytes strings lexical header	strings	19	a00041541505612062
+strict bytes strings lexical header	strings	20	a000415411046263
+strict bytes strings lexical header	strings	21	a00041540c05615862
+strict bytes strings lexical header	strings	22	a0004154160578797a
+strict bytes strings lexical header	strings	23	a00041540f08616263642e5c
+strict bytes strings lexical header	strings	24	a00041540b043432
+strict bytes strings lexical header	strings	25	a00041540a0631323334
+strict bytes strings lexical header	strings	26	a000415412043031
+strict bytes strings lexical header	strings	27	a0004154130379
+strict bytes strings lexical header	strings	28	a00041540e07612e2a2b2d
+strict bytes strings lexical header	times	1	a000415402150907090b05070905091012090a110c10110c0f
+strict bytes strings lexical header	times	2	a0004154021608101010050809050a0812070711070711070713
+strict bytes strings lexical header	times	3	a000415402190907070705070805070812080911070711070706090c07
+strict bytes strings lexical header	times	4	a000415402200507070b0b05070a05080c1208091107071107070607070804070c110a07
+strict bytes strings lexical header	times	5	a0004154021f0907090b05070d050a07120807110707110707060c0707050707110a07
+strict bytes strings lexical header	times	6	a0004154021b0907090b05070d050a07120807110707110707040707110707
+strict bytes strings lexical header	times	7	a000415400000c0907090b050709050910
+strict bytes strings lexical header	times	8	a000415400000d0907090b05070905091013
+strict bytes strings lexical header	times	9	a000415400001208100d1005070e050907040709110707
+strict bytes strings lexical header	times	10	a00041540000120907090b05070905091005070a110a07
+strict bytes strings lexical header	times	11	a0004154090a0707110707110707
+strict bytes strings lexical header	times	12	a0004154090f090a110c10110c100610101013
+strict bytes strings lexical header	times	13	a0004154090c0809110a0711080c0607
+strict bytes strings lexical header	times	14	a00041540910070811070911070a05070f110707
+strict bytes strings lexical header	times	15	a000415407060907090b
+strict bytes strings lexical header	times	16	a000415407070810101013
+strict bytes strings lexical header	times	17	a000415407070507070708
+strict bytes strings lexical header	times	18	a000415408090907090b050709
+strict bytes strings lexical header	times	19	a0004154080f0810101005080905070c110707
+strict bytes strings lexical header	times	20	a0004154050605050709
+strict bytes strings lexical header	times	21	a000415405070505080913
+strict bytes strings lexical header	times	22	a0004154060905050709050910
+strict bytes strings lexical header	times	23	a0004154060f05050809050a08040708110707
+strict bytes strings lexical header	times	24	a000415404070505050708
+strict bytes strings lexical header	times	25	a000415404080505050a0813
+strict bytes strings lexical header	times	26	a00041540312503159324d3344543448354d362e3753
+strict bytes strings lexical header	times	27	a0004154010c0907090c050708050708
+strict bytes strings lexical header	times	28	a0004154010d0907090d05070805070813
+strict bytes strings lexical header	wildcards	1	a00041540001
+strict bytes strings lexical header	wildcards	2	a0004154000006000600030b01
+strict bytes strings lexical header	wildcards	3	a0004154000006000600030b0006046e6577000006000600030c01
+strict bytes strings lexical header	wildcards	4	a00041540000000575726e3a7502750303740000080000000001
+strict bytes strings lexical header	wildcards	5	a00041540000000575726e3a7502750101026103310101010262033202030374010008027600020103770101030100000100010100030006000600030d0300080000020001033303000008000004020800010102010301
+strict bytes strings lexical header	wildcards	6	a0004154000001027502010001000100000001
+strict bytes strings lexical header	wildcards	7	a00041540000010275010102610331010000010001010002010102630332010001000100010001000100010101
+strict bytes strings lexical header	wildcards	8	a0004154000001027501030000067472756501000001000101000001
+strict bytes strings lexical header	wildcards	9	error: org.xml.sax.SAXException: startElement: u com.siemens.ct.exi.core.exceptions.EXIException: [EXI] xsi:type='xs:int' not encodable. Preserve lexicalValues requires prefixes preserved as well!
+strict bytes strings lexical header	wildcards	10	a00041540000060278030768656c6c6f0001
+strict bytes strings lexical header	wildcards	11	a000415406000307000575726e3a710271010100010103033200000309
+strict bytes strings lexical header	wildcards	12	a00041540200000307020278000002780003027800
+strict bytes strings lexical header	wildcards	13	a00041540202000600030704
+strict bytes strings lexical header	wildcards	14	a00041540302
+strict bytes strings lexical header	wildcards	15	a000415403030768656c6c6f01
+strict bytes strings lexical header	wildcards	16	a000415403000307020361000003620203630000036402032001
+strict bytes strings lexical header	wildcards	17	a000415403030520612000000362020320000003630205207a2001
+strict bytes strings lexical header	wildcards	18	a00041540303032001
+strict bytes strings lexical header	wildcards	19	a0004154030303200000036201
+strict bytes strings lexical header	wildcards	20	a00041540503070103610000036201036300
+strict bytes strings lexical header	wildcards	21	a000415404010361000003620103630000030701036400
+strict bytes strings lexical header	wildcards	22	a000415403030861623c633e6401
+strict bytes strings lexical header	xsitype	1	a0004154030108436972636c65000307000509060c
+strict bytes strings lexical header	xsitype	2	a000415401010853717561726500030a000307000308000108436972636c650000000509060c0100000309000102
+strict bytes strings lexical header	xsitype	3	error: org.xml.sax.SAXException: startElement: plain com.siemens.ct.exi.core.exceptions.EXIException: TypeCast Circle not encodable!
+strict bytes strings lexical header	xsitype	4	error: org.xml.sax.SAXException: startElement: value com.siemens.ct.exi.core.exceptions.EXIException: [EXI] xsi:type='xs:int' not encodable. Preserve lexicalValues requires prefixes preserved as well!
+strict bytes strings lexical header	xsitype	5	error: org.xml.sax.SAXException: startElement: value com.siemens.ct.exi.core.exceptions.EXIException: [EXI] xsi:type='xs:dateTime' not encodable. Preserve lexicalValues requires prefixes preserved as well!
+strict bytes strings lexical header	xsitype	6	a000415404000335
+strict bytes strings lexical header	xsitype	7	error: org.xml.sax.SAXException: startElement: number com.siemens.ct.exi.core.exceptions.EXIException: [EXI] xsi:type='xs:unsignedByte' not encodable. Preserve lexicalValues requires prefixes preserved as well!
+strict bytes strings lexical header	xsitype	8	a000415400040853717561726501000307000308
+strict bytes strings lexical header	xsitype	9	a00041540002
+strict bytes strings lexical header	xsitype	10	a00041540003067465787401
+strict bytes strings lexical header	xsitype	11	a0004154000001027103310105000600030c0205616e640001066f746865720201027801010261010001000100010003010332000101
+prefixes comments pis dtd strings	attributes	1	803d7006a008
+prefixes comments pis dtd strings	attributes	2	803d70075c0174120700080080
+prefixes comments pis dtd strings	attributes	3	8058b80240ad00400800
+prefixes comments pis dtd strings	attributes	4	8058b802e8020040
+prefixes comments pis dtd strings	attributes	5	808970042158011040
+prefixes comments pis dtd strings	attributes	6	80bae0080d58010500
+prefixes comments pis dtd strings	attributes	7	80c97004037101ab0020a0
+prefixes comments pis dtd strings	attributes	8	809970065c017410080de0
+prefixes comments pis dtd strings	attributes	9	8099700600
+prefixes comments pis dtd strings	attributes	10	80a9700580
+prefixes comments pis dtd strings	attributes	11	806a6008
+prefixes comments pis dtd strings	attributes	12	80089802c0
+prefixes comments pis dtd strings	attributes	13	800898020029037a7a033280
+prefixes comments pis dtd strings	attributes	14	80089802881b0b08198800a40dadac15b995dc01040de9e80ccd00
+prefixes comments pis dtd strings	attributes	15	80089802881b0b08198a208c2c2c20666881b131019930
+prefixes comments pis dtd strings	attributes	16	800898031002bab9371d3780b7a23005d0980230228027803315004f20664c
+prefixes comments pis dtd strings	attributes	17	80297006500aeae4dc74de02de6009840cc4019006f4f406648020
+prefixes comments pis dtd strings	attributes	18	80297006500aeae4dc74de02de6009840cc401c0
+prefixes comments pis dtd strings	attributes	19	801c98039280b0b27017a64c01743008c0a006409ac0cc4033637b1b0b601b8b0270033280
+prefixes comments pis dtd strings	attributes	20	804ae00c00
+prefixes comments pis dtd strings	attributes	21	807ae0080600
+prefixes comments pis dtd strings	groups	1	8085680400a0
+prefixes comments pis dtd strings	groups	2	80856804009008006004202900
+prefixes comments pis dtd strings	groups	3	801d680400800900
+prefixes comments pis dtd strings	groups	4	801d6804009004802004409001801080
+prefixes comments pis dtd strings	groups	5	80244a0160
+prefixes comments pis dtd strings	groups	6	80244a012008002400900440180026
+prefixes comments pis dtd strings	groups	7	8034b40200240240
+prefixes comments pis dtd strings	groups	8	8034b40200200220190100
+prefixes comments pis dtd strings	groups	9	805d6804008004004c
+prefixes comments pis dtd strings	groups	10	805d680400900400440100100040040040
+prefixes comments pis dtd strings	groups	11	807e940300
+prefixes comments pis dtd strings	groups	12	807e9402002401201000c8
+prefixes comments pis dtd strings	groups	13	80044a01000880440198
+prefixes comments pis dtd strings	groups	14	80044a0140080046
+prefixes comments pis dtd strings	groups	15	800e940300
+prefixes comments pis dtd strings	groups	16	800e940280200140
+prefixes comments pis dtd strings	groups	17	806d68040080
+prefixes comments pis dtd strings	groups	18	802d68040080
+prefixes comments pis dtd strings	groups	19	804d68040080080040030020
+prefixes comments pis dtd strings	groups	20	8056940280200140
+prefixes comments pis dtd strings	groups	21	807568040090
+prefixes comments pis dtd strings	groups	22	8064b4020040372080dcc800c0374080dd4a80
+prefixes comments pis dtd strings	groups	23	808c94020a20
+prefixes comments pis dtd strings	groups	24	80444a01481100800330
+prefixes comments pis dtd strings	groups	25	806d680406f0d8
+prefixes comments pis dtd strings	groups	26	80c56804056c
+prefixes comments pis dtd strings	lists	1	805ad0080c02020180
+prefixes comments pis dtd strings	lists	2	805ad008040800
+prefixes comments pis dtd strings	lists	3	805ad0080a080600
+prefixes comments pis dtd strings	lists	4	804ad00808020200
+prefixes comments pis dtd strings	lists	5	801ad0080a00
+prefixes comments pis dtd strings	lists	6	801ad0080500
+prefixes comments pis dtd strings	lists	7	800ad0080e80
+prefixes comments pis dtd strings	lists	8	806ad00808020200
+prefixes comments pis dtd strings	lists	9	806ad008040600
+prefixes comments pis dtd strings	lists	10	802ad0080cd4
+prefixes comments pis dtd strings	lists	11	802ad00815c99590
+prefixes comments pis dtd strings	lists	12	803ad00815c99590
+prefixes comments pis dtd strings	lists	13	807ad008080cd415c99590
+prefixes comments pis dtd strings	lists	14	808d28040200808057265640
+prefixes comments pis dtd strings	lists	15	805ad00c00
+prefixes comments pis dtd strings	nil	1	8035a01014
+prefixes comments pis dtd strings	nil	2	8035a01aba50
+prefixes comments pis dtd strings	nil	3	8035a01aba50
+prefixes comments pis dtd strings	nil	4	8035a01ab80500
+prefixes comments pis dtd strings	nil	5	8012d00cae8a8080
+prefixes comments pis dtd strings	nil	6	8012d00cae8a004020
+prefixes comments pis dtd strings	nil	7	8012d00cae0020100120
+prefixes comments pis dtd strings	nil	8	8012d00cae4040044a00
+prefixes comments pis dtd strings	nil	9	8012d00cae40400440
+prefixes comments pis dtd strings	nil	10	8051280623a0e0
+prefixes comments pis dtd strings	nil	11	8051280623a0d008
+prefixes comments pis dtd strings	nil	12	8051280623900800
+prefixes comments pis dtd strings	nil	13	8071280623a0c204e2066280
+prefixes comments pis dtd strings	numbers	1	80256804000000
+prefixes comments pis dtd strings	numbers	2	80256804010500
+prefixes comments pis dtd strings	numbers	3	80256805010500
+prefixes comments pis dtd strings	numbers	4	80256804000000
+prefixes comments pis dtd strings	numbers	5	80256804074600
+prefixes comments pis dtd strings	numbers	6	80256804000500
+prefixes comments pis dtd strings	numbers	7	80256804000000
+prefixes comments pis dtd strings	numbers	8	80256804d295fcf1e49df8b9c3edbfc8ee3180808080aaf985b9eddcbef0b12800
+prefixes comments pis dtd strings	numbers	9	80156804000000
+prefixes comments pis dtd strings	numbers	10	80156804010000
+prefixes comments pis dtd strings	numbers	11	80156804010000
+prefixes comments pis dtd strings	numbers	12	801568040f8000
+prefixes comments pis dtd strings	numbers	13	801568050e8000
+prefixes comments pis dtd strings	numbers	14	80156804018100
+prefixes comments pis dtd strings	numbers	15	80156804010100
+prefixes comments pis dtd strings	numbers	16	801568040f0100
+prefixes comments pis dtd strings	numbers	17	801568040f0100
+prefixes comments pis dtd strings	numbers	18	80156804018300
+prefixes comments pis dtd strings	numbers	19	801568057c0400
+prefixes comments pis dtd strings	numbers	20	8015680401ffbf80
+prefixes comments pis dtd strings	numbers	21	8015680500ffbf80
+prefixes comments pis dtd strings	numbers	22	8015680400ffbf80
+prefixes comments pis dtd strings	numbers	23	80156804000000
+prefixes comments pis dtd strings	numbers	24	80156804ffffffffffffffff7f0000
+prefixes comments pis dtd strings	numbers	25	80156804018000
+prefixes comments pis dtd strings	numbers	26	80156804018000
+prefixes comments pis dtd strings	numbers	27	80156804cec2f1058200
+prefixes comments pis dtd strings	numbers	28	803d68040f8000
+prefixes comments pis dtd strings	numbers	29	803d680401ffbf80
+prefixes comments pis dtd strings	numbers	30	803d6804cbf59c100f80
+prefixes comments pis dtd strings	numbers	31	804568040000
+prefixes comments pis dtd strings	numbers	32	804568050000
+prefixes comments pis dtd strings	numbers	33	80456804d295fcf1e49df8b9c3edbfc8ee3100
+prefixes comments pis dtd strings	numbers	34	80456805d195fcf1e49df8b9c3edbfc8ee3100
+prefixes comments pis dtd strings	numbers	35	804568040500
+prefixes comments pis dtd strings	numbers	36	806568040000
+prefixes comments pis dtd strings	numbers	37	80656805580400
+prefixes comments pis dtd strings	numbers	38	80656805ffffff675f53f1c705b4a800
+prefixes comments pis dtd strings	numbers	39	807d68040200
+prefixes comments pis dtd strings	numbers	40	807d6805580400
+prefixes comments pis dtd strings	numbers	41	805d68050000
+prefixes comments pis dtd strings	numbers	42	805d6805ab0200
+prefixes comments pis dtd strings	numbers	43	806d68040000
+prefixes comments pis dtd strings	numbers	44	806d6805ab0200
+prefixes comments pis dtd strings	numbers	45	8085680400
+prefixes comments pis dtd strings	numbers	46	8085680520
+prefixes comments pis dtd strings	numbers	47	808d68040000
+prefixes comments pis dtd strings	numbers	48	808d6805ffe0
+prefixes comments pis dtd strings	numbers	49	809568040000
+prefixes comments pis dtd strings	numbers	50	80956805004000
+prefixes comments pis dtd strings	numbers	51	800568040000
+prefixes comments pis dtd strings	numbers	52	80056805e80600
+prefixes comments pis dtd strings	numbers	53	8075680400
+prefixes comments pis dtd strings	numbers	54	803568040c00
+prefixes comments pis dtd strings	numbers	55	80356805e60700
+prefixes comments pis dtd strings	numbers	56	804d680400
+prefixes comments pis dtd strings	numbers	57	804d680480
+prefixes comments pis dtd strings	numbers	58	804d680500
+prefixes comments pis dtd strings	numbers	59	802d680400
+prefixes comments pis dtd strings	numbers	60	802d680480
+prefixes comments pis dtd strings	numbers	61	802d680500
+prefixes comments pis dtd strings	numbers	62	801d680400
+prefixes comments pis dtd strings	numbers	63	801d680480
+prefixes comments pis dtd strings	numbers	64	801d680500
+prefixes comments pis dtd strings	numbers	65	800d680500
+prefixes comments pis dtd strings	numbers	66	800d680400
+prefixes comments pis dtd strings	numbers	67	800d680480
+prefixes comments pis dtd strings	numbers	68	800d680580
+prefixes comments pis dtd strings	numbers	69	805568040c2b00
+prefixes comments pis dtd strings	parts	1	8055c01190
+prefixes comments pis dtd strings	parts	2	8075c0154e008010
+prefixes comments pis dtd strings	parts	3	8015c010045680402100
+prefixes comments pis dtd strings	parts	4	8035a01318
+prefixes comments pis dtd strings	plain	1	8000080120
+prefixes comments pis dtd strings	plain	2	80100400575726e3a62026254020
+prefixes comments pis dtd strings	plain	3	8025742400200900aeae4dc74c404c4a80400200
+prefixes comments pis dtd strings	plain	4	80000a00
+prefixes comments pis dtd strings	strings	1	808568041040c24040c44000
+prefixes comments pis dtd strings	strings	2	80bd68040ac240c400
+prefixes comments pis dtd strings	strings	3	806d68040ee0e85a84a400
+prefixes comments pis dtd strings	strings	4	803d68040ac274c400
+prefixes comments pis dtd strings	strings	5	8025680408c2c400
+prefixes comments pis dtd strings	strings	6	802d6804085ac200
+prefixes comments pis dtd strings	strings	7	800d680406d200
+prefixes comments pis dtd strings	strings	8	8015680406d200
+prefixes comments pis dtd strings	strings	9	8005680406ca00
+prefixes comments pis dtd strings	strings	10	803568040606c206c406c600
+prefixes comments pis dtd strings	strings	11	80356804020adedcca00
+prefixes comments pis dtd strings	strings	12	801d68040406c206c400
+prefixes comments pis dtd strings	strings	13	804d68040af0406200
+prefixes comments pis dtd strings	strings	14	80a568040c084000
+prefixes comments pis dtd strings	strings	15	804568040680
+prefixes comments pis dtd strings	strings	16	80c568040a5300
+prefixes comments pis dtd strings	strings	17	80c568040b0500
+prefixes comments pis dtd strings	strings	18	80cd680408d1d20200
+prefixes comments pis dtd strings	strings	19	80ad68040a4194
+prefixes comments pis dtd strings	strings	20	808d680408c4c600
+prefixes comments pis dtd strings	strings	21	806568040ac2b0c400
+prefixes comments pis dtd strings	strings	22	80b568040b29d0
+prefixes comments pis dtd strings	strings	23	807d6804108ace4600
+prefixes comments pis dtd strings	strings	24	805d680408686400
+prefixes comments pis dtd strings	strings	25	805568040c246800
+prefixes comments pis dtd strings	strings	26	809568040820
+prefixes comments pis dtd strings	strings	27	809d680480
+prefixes comments pis dtd strings	strings	28	807568040f1828
+prefixes comments pis dtd strings	times	1	802ad008305dbf7d00
+prefixes comments pis dtd strings	times	2	802ad00a019f00002e00
+prefixes comments pis dtd strings	times	3	802ad008002160004d00
+prefixes comments pis dtd strings	times	4	802ad00bf61e6f6000593378
+prefixes comments pis dtd strings	times	5	802ad00830de5000416d88
+prefixes comments pis dtd strings	times	6	802ad00830de50002e00
+prefixes comments pis dtd strings	times	7	800ad008305d00
+prefixes comments pis dtd strings	times	8	800ad008305db800
+prefixes comments pis dtd strings	times	9	800ad00a3cf4c000
+prefixes comments pis dtd strings	times	10	800ad008305daa20
+prefixes comments pis dtd strings	times	11	809ad008000000
+prefixes comments pis dtd strings	times	12	809ad00afdf7e707b800
+prefixes comments pis dtd strings	times	13	809ad0098f1e00
+prefixes comments pis dtd strings	times	14	809ad00821069800
+prefixes comments pis dtd strings	times	15	807ad0083000
+prefixes comments pis dtd strings	times	16	807ad00a017000
+prefixes comments pis dtd strings	times	17	807ad00ba01e00
+prefixes comments pis dtd strings	times	18	808ad008304000
+prefixes comments pis dtd strings	times	19	808ad00a0180a400
+prefixes comments pis dtd strings	times	20	805ad0088000
+prefixes comments pis dtd strings	times	21	805ad00b017000
+prefixes comments pis dtd strings	times	22	806ad008ba00
+prefixes comments pis dtd strings	times	23	806ad00b3f7800
+prefixes comments pis dtd strings	times	24	804ad0080200
+prefixes comments pis dtd strings	times	25	804ad0083f7000
+prefixes comments pis dtd strings	times	26	803ad0084940c564c934cd1150d120d534d8b8dd4c
+prefixes comments pis dtd strings	times	27	801ad00900
+prefixes comments pis dtd strings	times	28	801ad00a00
+prefixes comments pis dtd strings	wildcards	1	8009300500
+prefixes comments pis dtd strings	wildcards	2	80093004c00c0290
+prefixes comments pis dtd strings	wildcards	3	80093004c00c028c08dccaee0c00c03100
+prefixes comments pis dtd strings	wildcards	4	8009300400aeae4dc74ea04eaa00300dd04005460020
+prefixes comments pis dtd strings	wildcards	5	8009300400aeae4dc74ea04eaa0024409840cc64409880cca806e92009d8481bbb80210056300355b01cc8006a38010333c10008a38e002a5a
+prefixes comments pis dtd strings	wildcards	6	80093004204ea8ec805020
+prefixes comments pis dtd strings	wildcards	7	80093004204ea8e481308198c040191d0089026303324200e8e0090803a3a8
+prefixes comments pis dtd strings	wildcards	8	80093006470409d51cb00033a393ab2c040323a002
+prefixes comments pis dtd strings	wildcards	9	800930064749009e1cc10275472c03001d014100d1d001d018100d1f00de88
+prefixes comments pis dtd strings	wildcards	10	80093004c04f0b005df01da195b1b1bc80
+prefixes comments pis dtd strings	wildcards	11	806ae00801002bab9371d388138a80091000331c03320030
+prefixes comments pis dtd strings	wildcards	12	802c98020012027854020013c2e010c09e11c0
+prefixes comments pis dtd strings	wildcards	13	802c980280180140
+prefixes comments pis dtd strings	wildcards	14	8038980280
+prefixes comments pis dtd strings	wildcards	15	80389802c1da195b1b1bd0
+prefixes comments pis dtd strings	wildcards	16	8038980200301b080362406c600d9080
+prefixes comments pis dtd strings	wildcards	17	80389802c1481848001b1001b1a05207a204
+prefixes comments pis dtd strings	wildcards	18	80389802c0c810
+prefixes comments pis dtd strings	wildcards	19	80389802406c44
+prefixes comments pis dtd strings	wildcards	20	805ae0080281b080362206c600
+prefixes comments pis dtd strings	wildcards	21	804970050361006c440d8c00481b20
+prefixes comments pis dtd strings	wildcards	22	80389802c0d87c0640c64103b11e319f3220
+prefixes comments pis dtd strings	xsitype	1	8075a01aba34000008010280
+prefixes comments pis dtd strings	xsitype	2	8035a01ab91a004010008010468000010020510060020000
+prefixes comments pis dtd strings	xsitype	3	8035a01ab91a00480200431a001280
+prefixes comments pis dtd strings	xsitype	4	8095a01abab009e1cd1800e80a00
+prefixes comments pis dtd strings	xsitype	5	8095a01abab009e1cd180090302100002e00
+prefixes comments pis dtd strings	xsitype	6	8095a01019a8
+prefixes comments pis dtd strings	xsitype	7	8055a01abab009e1cd18015014
+prefixes comments pis dtd strings	xsitype	8	8011280623a0500240100200
+prefixes comments pis dtd strings	xsitype	9	8011280500
+prefixes comments pis dtd strings	xsitype	10	80112805833a32bc3a20
+prefixes comments pis dtd strings	xsitype	11	8011280410271033134018050040ac2dcc81066f74686572476409e0902610144200d0332140
+default	-	2	80409840
+default	-	3	804098706746578740
+default	-	4	8040985409880cc6a04c606650
+default	-	5	80015d5c9b8e9e00986804c4500290098d204d60663c0de02066401bca
+default	-	6	80409864098b033148040662006644
+strings	-	7	80409864098b03314804000066488131e020018900
+strings	-	8	8040985409e00ddaa04f20348131280201c05201a06ee00820100640
+strings bytes	-	9	800102610101027803760101010279010202010262010100010001030100010001000301037700010000000100010001010001
+strings	-	10	80015d5c9b8e9c00985204f006676013c0198c80575726e3a7102780332ea04c45009888409888
+strings prefixes	-	11	80015d5c9b8e9c0098540170a00aeae4dc74e202e22409e00cce6013c0198c6813c01996e81310a0131084098840
+strings prefixes	-	12	80015d5c9b8e9c00985400b804c4a005c22801054005c690098d5288
+strings prefixes bytes	-	13	80000575726e3a7002610204000103040262020400017001000100040001000000000102040001710100020004026301020402010002
+strings prefixes	-	14	80015d5c9b8e9c00985400b204c48ee0131a9800
+strings prefixes	-	15	80015d5c9b8e8c4098540178a801791804d703319804d803329c0038a00008
+strings	-	16	8040987066f6e652090262c15d1ddbd42481d1a1c9959481033337bab920
+strings	-	17	80409864098b032000
+strings	-	18	80409858030a7072657365727665e0641204c580d402
+strings lexical	-	19	8040987032090262c05402
+strings	-	20	8040985c000ce8e4eacb00
+strings	-	21	8040985c0210343a3a381d1797bbbbbb973b999737b933979918181897ac26a629b1b432b6b08234b73a703310
+strings	-	22	8040985c0202bab9371d3a01315204d60663440989601801220124098c40
+strings prefixes	-	23	804098572015d5c9b8e9d005d05806013140
+strings prefixes lexical	-	24	804098572015d5c9b8e9d005d0580415d0e98a00
+strings	-	25	8040985409ac0cc600
+strings	-	26	80204c38198a
+strings bytes	-	27	80010261020102620305e901ac4180ec070000
+strings	+	29	80204c381988
+strings	+	30	80204c2b00c0074010
+strings	+	31	80204c310262580600220c0848805000f4703782
+strings bytes	+	32	8001026102010262010300010400110000182100000001000100010004000f00010000010303780001
+comments	-	34	8080989026180264809980
+pis	-	35	8080b8009890261802e00265805c401017001330
+comments pis	-	36	80804c701700131204c25026b0331c0099680b8009950378a0099806f3081310e009a580b80099c02680
+comments pis bytes	-	37	8001000131010101700131000102610101026b03310104000132010201017001320101037802020001330003790200010262000302000134020101017001330100013400
+comments pis strings prefixes dtd	-	38	80c0263c05c004c481309409ac0cc780265e02e0026540de2c026601bcc204c43c0269602e00267009a0
+default	-	39	80409870578797a0
+comments	-	40	80804c440984602650
+comments	names	41	80801310ac02640015804cc00de1601349013500
+pis	names	42	808017001310ac02e002640015805c004cc00de160170013490170013500
+comments pis	names	43	8080098c405c004c4040dba2004cb501700132000ac0133b405c004ce4026b80b8009a80
+comments pis bytes strings	names	44	80080001310801017001310001036e0804000132060201017001320000000100050200013305020101700133040100013501010170013500
+comments pis dtd prefixes strings	names	45	808804c63017001310a4a011036e8a0132dc05c004c8002b804cef017001339009ae02e0026a
+comments	names	46	800ac08dedcd8f34
+comments	names	47	800ac0263a013220378400
+comments	names	48	800200f80262406f08
+comments	names	49	8004f0131004006f1804c83c04ce40
+comments	names	50	804007404c400b80990026013300
+comments	names	51	806007404c406f1804c8
+comments	names	52	80380d87804c60362006c6e013280d9100
+comments	nil	53	8035e01310
+comments	nil	54	8050c00d004c40
+comments	nil	55	805300988008
+comments	groups	56	8087809880170099200a804cc00900
+comments	groups	57	8004c02628014804c80046
+comments	wildcards	58	800b00989809e200992804cd00
+comments	attributes	59	800001e00988
+comments	attributes	60	802003c013100100
+comments	wildcards	61	80300180d87804c60362006c6e013240
+comments pis dtd	names	62	80380d8401b1a0362f0099406c9f01700040
+strings	wildcards	63	80060275500614e0e4cae6cae4eccbc0c82c04ed80d40230065600d00d20
+prefixes	names	65	8015280640
+prefixes	names	66	8015280ba50014
+prefixes	names	67	8015280ba536802008006f00da00bac06f28
+prefixes strings	names	68	80152806a00575726e3a750175081b73602782409ac0cc60c011c04d60664a
+prefixes strings bytes	names	69	80000a040500010a04000575726e3a750175000a04060001760001036e06060278000101026b0331010000060001020106026b0003320101
+prefixes	xsitype	70	803b405cfac02d24e8000010010520
+prefixes lexical	xsitype	71	803b405cfac02d24c29cce90da5c98db1940338064198720
+prefixes	nil	72	803b403ac02d2ac0
+prefixes	nil	73	803b403ae004
+prefixes	names	74	800da01005c0
+prefixes	names	77	80bb403a015d5c9b8e9e005e005783a790
+prefixes strings	names	78	80bb40203790
+prefixes	names	79	803b403b009e1cc0b78733a737472696e670
+prefixes strings	names	80	805b403a015d5c9b8e9e005e00305783a79037a000
+prefixes strings	names	81	80152806a00575726e3a780178182bc1d3cd
+prefixes lexical	names	82	80152806a00575726e3a780178002b3b4b3102bc1d3cd0
+strings	names	84	800206f0601000800de40001040c24680000030100501000805037a2
+strings bytes	names	85	80000103780300010000000100000003790000000000000100010006010203040000000000000003010001010100000000020101037a0001
+strings length=2	names	86	800208c2c4601002b0b131801585898c002004e901ac41000200
+strings capacity=2	names	87	800206c260362001b1800d84006c4000c006c60036100054
+strings capacity=1	names	88	800206c2601001b10000006c28
+strings capacity=3	-	89	80409864098b033148131e06648802033300334000480000200331000d00
+strings length=0	names	90	800a0361001b0a00
+strings length=5 capacity=7	names	91	800a03610000020c4c8ccd0d4d8010626466686a6c80
+lexical	numbers	93	80202087419870
+lexical	times	94	80905257139e2738
+lexical	names	95	80040a431c81c6633462063132333430
+lexical	lists	96	805048ce31990300
+lexical	nil	97	803406a0
+lexical bytes strings	nil	98	80010102030500
+lexical	wildcards	99	80600cf0190005207820406408
+dtd	-	101	8080b0800000102610
+dtd	-	102	8080b08002b097323a3200102610
+dtd comments	-	103	80c04c60161042d2f2f4105612e64746400c04c88130b03780
+dtd	names	104	80803646f630005612e647464000400500
+dtd comments pis prefixes strings	names	105	80801b237b18002b097323a3200052500a80cc50
+strict	names	107	800a02003788
+strict	names	108	8068
+strict	names	109	80c01020
+strict	names	110	80a01700
+strict	xsitype	111	805800e814
+strict strings	names	112	800a03780008
+strict	strict	114	8000b033a393ab2a680230
+strict	strict	115	8020804810c4ca008801801013ffb17bbe82343480
+strict	strict	116	801d00f0198001bc4070440c400601bd008808cadc07d202
+strict	strict	117	8000301982600100dba01180
+strict bytes	strict	118	8000000005010006747275650002010204000004000101
+strict bytes	strict	119	80000001040000090004313201000002000100000101000001000200ff010102010100000101010105010201010101010001046869
+strict bytes	strict	120	80000000e807010003300000000378010007000801000000000101000000010000010200037a0000040001000004656e03e901
+strict bytes	strict	121	8000000001010003300002010200000100036e02000004000101
+default	strict	122	800052067472756504d00209
+default	strict	123	801040048043132110200120010020ff2c6008d4a72a54208d0d20
+default	strict	124	800e80720330000378201c020800088010002806f4004100232b700fa404
+default	strict	125	800012033004c00200dba00824
+header	names	127	a00300d090
+header strict	names	128	a00300c890
+header strict bytes	names	129	a000200c80000400000104
+header strings	names	130	a06240
+header bytes strings	-	131	a0004a01026103033100
+header bytes strings schemaId	-	132	a00048b801026103033100
+header strings schemaId	+	133	a0300a4098703310
+header strings schemaId=names	names	134	a0301db985b595ce24
+header strict schemaId=names	names	135	a00300c203b730b6b2b98a78
+header strings	names	136	a02e53c0
+header strings length=5 capacity=300	names	137	a002052b00b424
+header strings prefixes comments pis dtd lexical	names	138	a00800c1494032
+header comments	names	139	a003008f8240
+header strict lexical	names	140	a003008aa240
+header cookie	names	141	24455849a00300d090
+cookie	names	142	244558498012
+cookie bytes	names	143	24455849800009

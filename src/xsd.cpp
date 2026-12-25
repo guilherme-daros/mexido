@@ -114,6 +114,7 @@ constexpr std::pair<std::string_view, std::string_view> hierarchy[]{
     {"language", "token"}, {"NMTOKEN", "token"}, {"Name", "token"}, {"NCName", "Name"},
     {"ID", "NCName"}, {"IDREF", "NCName"}, {"ENTITY", "NCName"},
     {"NMTOKENS", "anySimpleType"}, {"IDREFS", "anySimpleType"}, {"ENTITIES", "anySimpleType"},
+    {"QName", "anySimpleType"}, {"NOTATION", "anySimpleType"},
     {"duration", "anySimpleType"}, {"anyURI", "anySimpleType"}, {"boolean", "anySimpleType"},
     {"hexBinary", "anySimpleType"}, {"base64Binary", "anySimpleType"},
     {"float", "anySimpleType"}, {"double", "anySimpleType"},
@@ -142,6 +143,7 @@ std::optional<simple_type> built_in(std::string_view name) {
         return name == other || std::ranges::contains(bases, other, &qname::local);
     };
     simple_type out{.base = kind::string, .name = {std::string(xs), std::string(name)}, .bases = bases};
+    out.qualified = name == "QName" || name == "NOTATION";
     if (is_a("integer")) {
         out.base = kind::integer;
         constexpr std::pair<std::string_view, int> sizes[]{
@@ -323,12 +325,26 @@ schema_set::schema_set(const std::filesystem::path& main, std::vector<std::files
     }
 }
 
+schema_set::schema_set() : lenient_(true) { documents_.push_back(std::make_unique<pugi::xml_document>()); }
+
+schema_set::schema_set(std::string_view text) : lenient_(true) {
+    auto document = std::make_unique<pugi::xml_document>();
+    document->load_buffer(text.data(), text.size());
+    target_namespace_ = load(std::move(document), {}, nullptr);
+}
+
 /// `including` is the target namespace of the schema that includes this one. Returns its own.
 std::string schema_set::load(const std::filesystem::path& path, const std::string* including) {
-    auto& document = *documents_.emplace_back(std::make_unique<pugi::xml_document>());
-    const auto result = path.empty() ? document.load_buffer(xml_schema.data(), xml_schema.size())
-                                     : document.load_file(path.c_str());
+    auto document = std::make_unique<pugi::xml_document>();
+    const auto result = path.empty() ? document->load_buffer(xml_schema.data(), xml_schema.size())
+                                     : document->load_file(path.c_str());
     if (!result) fail("{}: {} (at byte {})", path.string(), result.description(), result.offset);
+    return load(std::move(document), path, including);
+}
+
+std::string schema_set::load(std::unique_ptr<pugi::xml_document> owned, const std::filesystem::path& path,
+                             const std::string* including) {
+    auto& document = *documents_.emplace_back(std::move(owned));
     auto root = document.document_element();
     if (tag(root) != "schema") fail("{}: not an XML schema", path.string());
     if (including && !root.attribute("targetNamespace") && !including->empty()) {
@@ -540,8 +556,8 @@ type_ref schema_set::find_type(const qname& name) {
 type_ref schema_set::type(const qname& name) {
     if (name.uri == xs) {
         if (name.local == "anyType") return {.complex = any_type()};
-        if (name.local == "QName" || name.local == "NOTATION") {
-            refuse("xs:{} needs the prefixes of the document, which these EXI options drop", name.local);
+        if (!lenient_ && (name.local == "QName" || name.local == "NOTATION")) {
+            refuse("xs:{} needs the prefixes of the document, which message classes do not have", name.local);
         }
         const auto found = built_in(name.local);
         if (!found) refuse("unsupported built-in type xs:{}", name.local);
@@ -715,7 +731,7 @@ simple_type schema_set::restricted(simple_type out, pugi::xml_node restriction, 
     if (!values.empty()) out.values = std::move(values);
     if (!patterns.empty()) {
         out.has_pattern = true;
-        out.characters = out.base == kind::string ? characters_of(patterns) : std::vector<std::uint32_t>{};
+        out.characters = out.base == kind::string && !out.qualified ? characters_of(patterns) : std::vector<std::uint32_t>{};
     }
     if (out.lo > out.hi || out.min_length > out.max_length) fail("{}: allows no value at all", name.local);
     return out;
@@ -854,6 +870,28 @@ particle schema_set::global_attribute(const qname& name) {
 std::optional<particle> schema_set::find_attribute(const qname& name) {
     if (!attributes_.contains(name)) return std::nullopt;
     return global_attribute(name);
+}
+
+bool schema_set::has_named_subtypes(const type_ref& type) {
+    if (!with_subtypes_) {
+        with_subtypes_.emplace();
+        for (const auto& [derived, base] : hierarchy) with_subtypes_->insert({std::string(xs), std::string(base)});
+        for (const auto& [name, node] : type_nodes_) {
+            for (auto rest = children(node); !rest.empty();) {
+                const auto at = rest.back();
+                rest.pop_back();
+                const auto what = tag(at);
+                if (what == "complexContent" || what == "simpleContent") {
+                    rest.append_range(children(at));
+                } else if ((what == "restriction" || what == "extension") && at.attribute("base")) {
+                    with_subtypes_->insert(resolve_attribute(at, "base"));
+                }
+            }
+        }
+    }
+    if (type.simple) return with_subtypes_->contains(type.simple->name);
+    return !type.complex->anonymous &&
+           (with_subtypes_->contains(type.complex->name) || type.complex->name == qname{std::string(xs), "anyType"});
 }
 
 particle schema_set::group(pugi::xml_node node, const qname& name) {

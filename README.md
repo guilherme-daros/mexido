@@ -16,7 +16,8 @@ Both give the same bytes.
 |---|---|
 | XML ⇄ EXI with an XSD loaded at run time | works, for the [XSD features below](#schemas) |
 | Message classes from an XSD | works, for [most of the same](#schemas) |
-| Other EXI options: strict, byte-aligned, string tables, schemaless, compression | planned |
+| Other [EXI options](#exi-options): strict, byte-aligned, string tables, preserved items, no schema | work at run time; classes have strict and byte-aligned |
+| Compression | planned |
 
 [examples/bare_metal](examples/bare_metal) runs message classes on emulated microcontrollers.
 [examples/v2g](examples/v2g) has the ISO 15118-20 messages between electric cars and chargers, a
@@ -65,8 +66,45 @@ It throws `schema_error` or `document_error`, which say what is wrong and where:
 line 4, in Balance: '70000' is not between -32768 and 32767
 ```
 
-As in EXIficient, comments, processing instructions, `xsi:schemaLocation` and white space between
-elements are dropped. Decoding writes values in their canonical form, so `+007` comes back as `7`.
+By default comments, processing instructions, `xsi:schemaLocation` and white space between elements
+are dropped, as in EXIficient. Decoding writes values in their canonical form, so `+007` comes back as `7`.
+
+## EXI options
+
+Both sides must use the same options, unless the header of the stream tells them.
+
+| Command line | `mexido::exi_options` | Effect |
+|---|---|---|
+| `--strict` | `strict` | Shorter, but only for what the schema declares |
+| `--byte-aligned` | `byte_aligned` | Every part starts at a whole byte |
+| `--keep comments,pis,dtd,prefixes,lexical` | `comments`, `processing_instructions`, `dtd`, `prefixes`, `lexical_values` | Keeps these instead of dropping them; `lexical` keeps values as they were written |
+| `--strings` | `value_partition_capacity` | Repeated strings are written once |
+| `--string-capacity <n>`, `--string-length <n>` | the same, `value_max_length` | Limits on the strings to remember |
+| `--header` | `in_header` | Writes the options into the header |
+| `--schema-id <id>` | `schema_id` | Names the schema in that header |
+| `--cookie` | `cookie` | Starts the stream with `$EXI` |
+
+The defaults are those of ISO 15118: all of them off. EXI itself, and so EXIficient, has `--strings`
+on by default.
+
+```bash
+build/mexido encode tests/library/library.xsd tests/library/loan.xml --strict --strings --header --out loan.exi
+build/mexido decode tests/library/library.xsd loan.exi
+```
+
+`decode` follows the options in a header whatever its own are. Write `none` in place of the schema to
+encode any XML without one, or `types` to know only the built-in types, for `xsi:type`:
+
+```bash
+build/mexido encode none tests/library/loan.xml --strings --out loan.exi
+```
+
+```cpp
+mexido::xml_codec codec("library.xsd", {}, {.strict = true, .in_header = true});
+mexido::xml_codec any_xml(mexido::without_schema::nothing);
+```
+
+Compression, self-contained elements and datatype representation maps are refused.
 
 ## Message classes
 
@@ -81,6 +119,9 @@ schema library.xsd
 message Loan Catalogue          # complete documents; *Req is every element that ends in Req
 fragment Item                   # elements encoded on their own, as signatures need
 ```
+
+A line `options strict byte-aligned header schema-id=<id> cookie`, with any of these words, sets
+[EXI options](#exi-options) for all the classes. They are fixed then: a header with others is refused.
 
 Write `-` for the XML namespace of a schema without one.
 
@@ -131,7 +172,8 @@ refuses the schema. `encode` and `decode` only refuse documents that use such an
 | `sequence`, `choice`, `all`, `group`, `attributeGroup`, `import`, `include` | yes | yes |
 | Extension, restriction, substitution groups, types that contain themselves | yes | yes |
 | Attributes, text with attributes, default and fixed values | yes | yes; defaults are only a comment |
-| All data types except `QName` and `NOTATION`, with lists, unions and enumerations | yes | yes |
+| All data types except the next two, with lists, unions and enumerations | yes | yes |
+| `QName`, `NOTATION` | only with `--keep prefixes` | no |
 | Limits: lengths, ranges and digits of numbers, enumerations, members of a union | enforced | only lengths, ranges of integers, and enumerations |
 | Size of numbers | unlimited | decimals have up to 19 digits on each side of the point; integers are 64 bits wide, or unlimited if the schema sets no limit |
 | `nillable` | yes | yes, unless the type has required attributes or contains itself |
@@ -139,10 +181,10 @@ refuses the schema. `encode` and `decode` only refuse documents that use such an
 | `any`, mixed text | yes | messages that use them are rejected |
 | `anyAttribute`, `xsi:type`, elements of an abstract type | yes | no |
 | Simple types as the root element | yes | no |
-| `QName`, `NOTATION`, `redefine`, XSD 1.1, fragments that are declared with several types | no | no |
+| `redefine`, XSD 1.1, fragments that are declared with several types | no | no |
 
 Some rules of a schema have no influence on the bytes and are **not checked**: whether a string matches
-its `pattern`, ranges of dates, `key`, `unique` and `ID`, and whether elements in an `any` are declared.
+its `pattern`, ranges of dates, enumerations of `QName`, `key`, `unique` and `ID`, and whether elements in an `any` are declared.
 Classes also do not check that every required element of an `all` is there.
 
 ## Layout
@@ -151,7 +193,9 @@ Classes also do not check that every required element of an `all` is there.
 |---|---|
 | `include/mexido/codec.hpp` | The engine for message classes, and how every kind of value is encoded |
 | `include/mexido/json.hpp`, `json_parse.hpp` | Messages to JSON and back, for logs and tests |
-| `include/mexido/xml.hpp`, `src/xml.cpp` | XML to EXI and back |
+| `include/mexido/xml.hpp`, `src/xml.cpp` | XML to EXI and back: the interface, and the header of a stream |
+| `src/encoder.cpp`, `src/decoder.cpp` | The body of a stream |
+| `src/strings.hpp`, `src/names.hpp` | String tables for values and for names |
 | `src/xsd.cpp` | XSD to resolved types |
 | `src/automaton.cpp` | Types to EXI grammars, step by step while a document is read |
 | `src/values.cpp`, `src/pattern.cpp` | Values between text and bits; the characters that a pattern allows |
@@ -159,13 +203,15 @@ Classes also do not check that every required element of an `all` is there.
 | `tool/emit.cpp` | Grammars to C++ |
 | `tests/library` | Schemas for message classes, and what EXIficient makes of their documents |
 | `tests/general` | The same for XML at run time, with every supported construct |
+| `tests/options` | The same with other EXI options |
 | `examples/v2g` | ISO 15118-20 |
 | `examples/bare_metal` | Firmware for emulated Cortex-M boards |
 
 ## Decisions worth knowing
 
-- **EXI options** are fixed for now to those of ISO 15118: bit-packed, non-strict, no value string
-  table.
+- **EXI options** default to those of ISO 15118: bit-packed, non-strict, no value string table.
+- **With `--keep dtd`**, references to entities stay references. EXIficient replaces them.
+- **`NOTATION` enumerations** are written as strings, as EXI 7.2 says. EXIficient writes a number.
 - **Empty strings** are written without a character event, as Canonical EXI 4.3.1 requires. The
   decoder also accepts the other legal form.
 - **Schema limits are enforced both ways**: lengths, ranges and occurrence counts.

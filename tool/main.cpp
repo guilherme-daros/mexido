@@ -1,6 +1,8 @@
 // The command line tool. See `usage`.
 
 #include <algorithm>
+#include <charconv>
+#include <cstdint>
 #include <cstdio>
 #include <deque>
 #include <exception>
@@ -37,11 +39,22 @@ constexpr std::string_view usage =
     "\n"
     "  --xsd-dir <dir>  where else to look for schemas; can be repeated\n"
     "\n"
-    "encode and decode read standard input if the document is '-', and take\n"
+    "encode and decode work without a schema if it is called 'none', or 'types' to know just the\n"
+    "types of XML Schema. They read standard input if the document is '-', and take\n"
     "  --out <file>     default: standard output\n"
     "  --hex            the EXI side is hexadecimal text\n"
     "  --fragment       the document is one element on its own, as signatures need it\n"
     "  --pretty         decode only: one element per line, indented\n"
+    "\n"
+    "and the options of EXI, which must be the same on both sides unless there is a --header:\n"
+    "  --strict         smaller, but only for what the schema declares\n"
+    "  --byte-aligned   every number takes whole bytes\n"
+    "  --keep <list>    any of comments,pis,dtd,prefixes,lexical (values exactly as they were)\n"
+    "  --strings        refer to strings that occurred before by a number\n"
+    "  --string-capacity <n>, --string-length <n>    but only the last n, or up to n characters\n"
+    "  --header         encode only: write these options into the header\n"
+    "  --schema-id <id> with --header, also which schema it needs\n"
+    "  --cookie         encode only: start with $EXI\n"
     "\n"
     "generate takes\n"
     "  --out <dir>      gets include/, src/ and grammars.txt; default: the folder of the config file\n"
@@ -78,7 +91,53 @@ struct options {
     std::vector<fs::path> folders{};
     fs::path out{};
     std::set<std::string_view> flags{};
+    mexido::exi_options exi{};
 };
+
+std::uint32_t number(std::string_view text) {
+    std::uint32_t out = 0;
+    const auto [stop, error] = std::from_chars(text.data(), text.data() + text.size(), out);
+    if (error != std::errc{} || stop != text.data() + text.size()) {
+        throw usage_error(std::format("'{}' is not a number", text));
+    }
+    return out;
+}
+
+/// An option of EXI. `next` gets its value.
+bool read_exi_option(std::string_view arg, auto next, mexido::exi_options& out) {
+    if (arg == "--strict") {
+        out.strict = true;
+    } else if (arg == "--byte-aligned") {
+        out.byte_aligned = true;
+    } else if (arg == "--strings") {
+        out.value_partition_capacity = mexido::exi_options::unlimited;
+    } else if (arg == "--string-capacity") {
+        out.value_partition_capacity = number(next().string());
+    } else if (arg == "--string-length") {
+        out.value_max_length = number(next().string());
+        if (out.value_partition_capacity == 0) out.value_partition_capacity = mexido::exi_options::unlimited;
+    } else if (arg == "--header") {
+        out.in_header = true;
+    } else if (arg == "--schema-id") {
+        out.schema_id = next().string();
+    } else if (arg == "--cookie") {
+        out.cookie = true;
+    } else if (arg == "--keep") {
+        const auto list = next().string();
+        for (const auto part : list | std::views::split(',')) {
+            const std::string_view word(part);
+            if (word == "comments") out.comments = true;
+            else if (word == "pis") out.processing_instructions = true;
+            else if (word == "dtd") out.dtd = true;
+            else if (word == "prefixes") out.prefixes = true;
+            else if (word == "lexical") out.lexical_values = true;
+            else throw usage_error(std::format("cannot keep '{}'", word));
+        }
+    } else {
+        return false;
+    }
+    return true;
+}
 
 options parse(std::span<char* const> args, std::size_t files, const std::set<std::string_view>& flags) {
     options out;
@@ -94,6 +153,8 @@ options parse(std::span<char* const> args, std::size_t files, const std::set<std
             out.out = next();
         } else if (flags.contains(arg)) {
             out.flags.insert(arg);
+        } else if (flags.contains("--hex") && read_exi_option(arg, next, out.exi)) {
+            continue;
         } else if ((arg.starts_with('-') && arg != "-") || out.files.size() == files) {
             throw usage_error(std::format("unexpected argument '{}'", arg));
         } else {
@@ -145,11 +206,17 @@ std::string from_hex(std::string_view text) {
     return out;
 }
 
+mexido::xml_codec make_codec(const options& o) {
+    if (o.files[0] == "none") return mexido::xml_codec(mexido::without_schema::nothing, o.exi);
+    if (o.files[0] == "types") return mexido::xml_codec(mexido::without_schema::xsd_types, o.exi);
+    return mexido::xml_codec(o.files[0], o.folders, o.exi);
+}
+
 int encode(std::span<char* const> args) {
     const auto o = parse(args, 2, {"--hex", "--fragment"});
     const bool hex = o.flags.contains("--hex");
     if (o.out.empty() && !hex && isatty(STDOUT_FILENO)) throw usage_error("EXI is binary; use --out or --hex");
-    mexido::xml_codec codec(o.files[0], o.folders);
+    auto codec = make_codec(o);
     const auto exi = codec.encode(read(o.files[1]), o.flags.contains("--fragment") ? mexido::content::fragment
                                                                                    : mexido::content::document);
     const std::string data(exi.begin(), exi.end());
@@ -159,7 +226,7 @@ int encode(std::span<char* const> args) {
 
 int decode(std::span<char* const> args) {
     const auto o = parse(args, 2, {"--hex", "--fragment", "--pretty"});
-    mexido::xml_codec codec(o.files[0], o.folders);
+    auto codec = make_codec(o);
     auto data = read(o.files[1]);
     if (o.flags.contains("--hex")) data = from_hex(data);
     const std::vector<std::uint8_t> exi(data.begin(), data.end());
@@ -179,7 +246,7 @@ int generate(std::span<char* const> args) {
     if (out.empty()) out = config_file.parent_path();
 
     const auto config = mexido::generator::read_config(config_file);
-    mexido::generator::emitter emitter(config.units);
+    mexido::generator::emitter emitter(config.units, config.options);
     std::deque<mexido::schema::schema_set> all_schemas;  // the emitter refers to their types
     for (const auto& target : config.targets) {
         auto& schemas = all_schemas.emplace_back(locate(target.file, folders), folders, config.opaque);

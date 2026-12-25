@@ -183,6 +183,16 @@ void json_value(std::string& out, const T& value, Codec) {
 }
 
 template <class T, class Codec>
+void json_value(std::string& out, const T& value, replaceable<Codec>) {
+    json_value(out, value, Codec{});
+}
+
+template <class T, class Codec, std::uint32_t Attributes, bool Replaceable>
+void json_value(std::string& out, const nillable<T>& value, strict_or_nil<Codec, Attributes, Replaceable>) {
+    json_value(out, value, or_nil<Codec, Attributes>{});
+}
+
+template <class T, class Codec>
 void json_value(std::string& out, const T& value, direct<Codec>) {
     json_value(out, value, Codec{});
 }

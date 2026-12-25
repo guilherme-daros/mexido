@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Writes down what EXIficient makes of the documents in tests/library and tests/general; needs Docker.
+# Writes down what EXIficient makes of the documents in tests/library, tests/general and tests/options; needs Docker.
 # usage: encode.sh <jar with EXIficient>     such as EXICodec.jar of JosEV's iso15118
 # Run it after a change to the documents.
 set -euo pipefail
@@ -15,9 +15,13 @@ exificient Encode library.xsd loan.xml loan_short.xml catalogue.xml catalogue_em
 library=$!
 exificient Encode types.xsd values.xml values_short.xml folder.xml settings.xml settings_full.xml >"$work/types" &
 types=$!
+exificient Options /tests >"$work/options" &
+options=$!
 exificient General /tests/general >"$work/general"
 wait "$library"
 wait "$types"
+wait "$options"
 cp "$work/library" "$here/../library/exificient.tsv"
 cp "$work/types" "$here/../library/types.tsv"
 cp "$work/general" "$here/../general/exificient.tsv"
+cp "$work/options" "$here/../options/exificient.tsv"

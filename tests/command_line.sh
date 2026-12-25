@@ -28,3 +28,21 @@ echo '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="M
 printf 'namespace - plain plain.hpp\nschema plain.xsd\nmessage M\n' >plain.conf
 "$mexido" generate plain.conf --out plain
 grep -q '^struct M {' plain/include/plain.hpp
+
+# The options of EXI.
+cat >notes.xml <<'END'
+<!--hi--><p:a xmlns:p="urn:p" b="+01"><c>same</c><c>same</c><?go on?></p:a>
+END
+keep=(--keep comments,pis,prefixes,lexical --strings)
+"$mexido" encode none notes.xml "${keep[@]}" | "$mexido" decode none - "${keep[@]}" | cmp - notes.xml
+"$mexido" encode none notes.xml "${keep[@]}" --byte-aligned --header --cookie --out told.exi
+[[ $(head -c 4 told.exi) == '$EXI' ]]
+"$mexido" decode none told.exi | cmp - notes.xml
+"$mexido" encode "$xsd" "$xml" --strict --out strict.exi
+[[ $(stat -c %s strict.exi) -lt $(stat -c %s a.exi) ]]
+"$mexido" decode "$xsd" strict.exi --strict | cmp - "$xml"
+"$mexido" encode types notes.xml --string-length 3 --string-capacity 10 --header --schema-id '' | "$mexido" decode "$xsd" - | grep -q same
+! "$mexido" encode none notes.xml --keep nothing 2>message.txt
+grep -q "cannot keep 'nothing'" message.txt
+! "$mexido" encode none notes.xml --strict --keep comments --hex 2>message.txt
+grep -q "strict EXI cannot keep" message.txt

@@ -1,13 +1,15 @@
 #include "emit.hpp"
 
 #include <algorithm>
-#include <memory>
 #include <array>
 #include <format>
 #include <iterator>
+#include <memory>
 #include <optional>
 #include <ranges>
 #include <utility>
+
+#include "codec_state.hpp"
 
 namespace mexido::generator {
 namespace {
@@ -140,7 +142,7 @@ bool always_present(const schema::grammar& g, int element) {
 
 }  // namespace
 
-emitter::emitter(std::vector<unit> units) : units_(std::move(units)) {
+emitter::emitter(std::vector<unit> units, exi_options options) : units_(std::move(units)), options_(std::move(options)) {
     for (const auto& u : units_) bodies_[u.uri];
 }
 
@@ -248,8 +250,26 @@ emitter::value emitter::describe_integer(const schema::simple_type& t) const {
     return {cpp, std::format("mexido::{}<{}, {}>", is_signed ? "integer" : "uinteger", lo, hi)};
 }
 
+/// EXI 8.5.4.4.2: in strict EXI, xsi:type only has a code where it can name another type.
+bool emitter::is_replaceable(const schema::type_ref& type) {
+    if (!options_.strict) return false;
+    const bool out = (type.simple && type.simple->base == kind::any_of) || schemas_->has_named_subtypes(type);
+    if (!type.complex) return out;
+    const auto [known, added] = replaceable_.emplace(type.complex->name, out);
+    if (!added && known->second != out) {
+        throw schema_error(type.complex->name.local + ": only one of two schema sets derives a type from it, "
+                                                      "which gives it two grammars in strict EXI");
+    }
+    return out;
+}
+
+/// The bits of an event code. Without strict, there is one more for what the schema does not declare.
+unsigned emitter::width(const schema::grammar::state& s) const {
+    return options_.strict ? schema::code_width(s.size()) : schema::grammar::width(s);
+}
+
 /// Wraps the type of an element that may have xsi:nil.
-emitter::value emitter::nillable(value v, const schema::type_ref& type) const {
+emitter::value emitter::nillable(value v, const schema::type_ref& type) {
     std::size_t attributes = 0;
     if (type.complex) {
         const auto& name = type.complex->name.local;
@@ -259,7 +279,9 @@ emitter::value emitter::nillable(value v, const schema::type_ref& type) const {
             throw schema_error(name + ": is nillable but has required attributes, which is not supported");
         }
     }
-    return {std::format("mexido::nillable<{}>", v.type), std::format("mexido::or_nil<{}, {}>", v.codec, attributes)};
+    auto cpp = std::format("mexido::nillable<{}>", v.type);
+    if (!options_.strict) return {std::move(cpp), std::format("mexido::or_nil<{}, {}>", v.codec, attributes)};
+    return {std::move(cpp), std::format("mexido::strict_or_nil<{}, {}, {}>", v.codec, attributes, is_replaceable(type))};
 }
 
 void emitter::enumeration(const schema::simple_type& t) {
@@ -303,6 +325,7 @@ bool emitter::structure(const schema::complex_type& type) {
         if (known->second != &type && *known->second != type) {
             throw schema_error(xml_name.local + ": differs between two schema sets, or two types have this name");
         }
+        is_replaceable({.complex = &type});
         return !open_.contains(known->second);
     }
     claim(xml_name);
@@ -316,7 +339,7 @@ bool emitter::structure(const schema::complex_type& type) {
         const int element = index++;
         if (!e.type) continue;  // opaque: keeps its event code, but has no C++ member
         auto type_of_member = e.type;
-        if (e.text && !e.type.simple->is_enumeration()) {
+        if (e.text && !options_.strict && !e.type.simple->is_enumeration()) {
             // Empty text would be written as a missing event, which the engine cannot express.
             auto text = *e.type.simple;
             text.min_length = std::max(text.min_length, 1u);
@@ -325,7 +348,12 @@ bool emitter::structure(const schema::complex_type& type) {
         auto v = describe(type_of_member, xml_name.uri);
         if (e.nillable) v = nillable(std::move(v), e.type);
         auto& [cpp, codec, recursive] = v;
-        if (e.attribute || e.text) codec = std::format("mexido::direct<{}>", codec);
+        const bool is_direct = options_.strict && e.type.simple && !e.nillable;
+        if (e.attribute || e.text || (is_direct && !is_replaceable(e.type))) {
+            codec = std::format("mexido::direct<{}>", codec);
+        } else if (is_direct) {
+            codec = std::format("mexido::replaceable<{}>", codec);
+        }
         auto member = snake(e.name.local);
         if (e.text && std::ranges::contains(members, member)) member = "text_" + member;
         std::string_view shape = "mexido::required";
@@ -358,10 +386,10 @@ bool emitter::structure(const schema::complex_type& type) {
 }
 
 std::string emitter::table(const schema::grammar& g, const std::vector<std::string>& fields,
-                           const std::vector<std::string>& names, const std::map<int, std::size_t>& numbers) const {
+                           const std::vector<std::string>& names, const std::map<int, std::size_t>& numbers) {
     std::vector<std::string> symbols, states, occurrences;
     for (const auto& s : g.states) {
-        states.push_back(std::format("{{{}, {}, {}}}", schema::grammar::width(s), s.size(), symbols.size()));
+        states.push_back(std::format("{{{}, {}, {}}}", width(s), s.size(), symbols.size()));
         for (const int symbol : s) {
             const auto number = numbers.find(symbol);
             symbols.push_back(symbol == schema::end_symbol ? "mexido::end_element"
@@ -372,6 +400,18 @@ std::string emitter::table(const schema::grammar& g, const std::vector<std::stri
     for (const int element : numbers | std::views::keys) {
         const auto& o = g.occurrences[static_cast<std::size_t>(element)];
         occurrences.push_back(std::format("{{{}, {}, {}, {}, {}}}", o.min, limit(o.max), o.again, o.more, o.done));
+    }
+    std::string first;
+    if (options_.strict) {
+        // The first state may need a code for xsi:type or xsi:nil. Others can be equal to it, and do not.
+        const auto& s = g.states[0];
+        std::size_t wider = 0;
+        if (schema::grammar::width(s) != width(s)) {
+            wider = states.size();
+            states.push_back(std::format("{{{}, {}, 0}}", schema::grammar::width(s), s.size()));
+        }
+        first = std::format("    static constexpr std::uint16_t first = {}, first_if_nillable = {};\n",
+                            is_replaceable({.complex = g.type}) ? wider : 0, wider);
     }
     const auto array = [](std::string_view type, std::string_view name, const std::vector<std::string>& items) {
         return std::format("    static constexpr std::array<{}, {}> {}{{{{{}}}}};\n", type, items.size(), name,
@@ -384,7 +424,7 @@ std::string emitter::table(const schema::grammar& g, const std::vector<std::stri
     out += array("mexido::occurs", "occurrences", occurrences);
     out += array("mexido::state", "states", states);
     out += array("std::int16_t", "symbols", symbols);
-    return out + "};";
+    return out + first + "};";
 }
 
 void emitter::dump_grammar(const schema::grammar& g) {
@@ -392,7 +432,7 @@ void emitter::dump_grammar(const schema::grammar& g) {
     std::format_to(out, "{}  <{}>\n", type_name(g.type->name), g.type->name.uri);
     for (std::size_t i = 0; i < g.states.size(); ++i) {
         const auto& s = g.states[i];
-        std::format_to(out, "  state {} ({} bits)\n", i, schema::grammar::width(s));
+        std::format_to(out, "  state {} ({} bits)\n", i, width(s));
         for (std::size_t code = 0; code < s.size(); ++code) {
             if (s[code] < 0) {
                 std::format_to(out, "    {}  {}\n", code, s[code] == schema::end_symbol ? "EE" : "CH  (opaque)");
@@ -406,7 +446,7 @@ void emitter::dump_grammar(const schema::grammar& g) {
             const auto event = e.text ? "CH" : std::format("{}({})", e.attribute ? "AT" : "SE", e.name.local);
             std::format_to(out, "    {}  {} {}{}\n", code, event, go, e.type ? "" : "  (opaque)");
         }
-        std::format_to(out, "    {}  undeclared\n", s.size());
+        if (!options_.strict) std::format_to(out, "    {}  undeclared\n", s.size());
     }
     dump_ += '\n';
 }
@@ -415,6 +455,7 @@ void emitter::dump_grammar(const schema::grammar& g) {
 
 void emitter::add(schema::schema_set& schemas, const std::vector<std::string>& messages,
                   const std::vector<std::string>& fragments) {
+    schemas_ = &schemas;
     const auto& uri = unit_of({schemas.target_namespace(), "schema"}).uri;
     auto& b = bodies_.at(uri);
     std::vector<particle> elements;
@@ -435,6 +476,7 @@ std::vector<std::string> emitter::add_roots(const std::string& uri, std::string_
     std::vector<std::string> types, codes, names;
     for (const auto& e : elements) {
         if (!e.type.complex) throw schema_error(e.name.local + ": a message must have a complex type");
+        if (options_.strict && e.nillable) throw schema_error(e.name.local + ": a nillable message is not supported in strict EXI");
         structure(*e.type.complex);
         types.push_back(reference(e.type.complex->name, uri));
         codes.push_back(std::to_string(roots.codes.at(e.name)));
@@ -453,6 +495,14 @@ std::vector<std::string> emitter::add_roots(const std::string& uri, std::string_
     text += std::format("    static constexpr std::array<std::string_view, {}> root_names{{{{\n        {}}}}};\n",
                         names.size(), join(names, separator));
     if (roots.end) text += std::format("    static constexpr std::uint16_t end_code = {};\n", *roots.end);
+    if (options_.in_header || options_.cookie) {
+        const auto start = header_of(*schemas_, options_, roots.end ? content::fragment : content::document);
+        std::vector<std::string> bytes;
+        for (const auto byte : start.bytes) bytes.push_back(std::format("0x{:02x}", byte));
+        text += std::format("    static constexpr std::array<std::uint8_t, {}> header{{{{{}}}}};\n", bytes.size(), join(bytes, ", "));
+        text += std::format("    static constexpr std::size_t header_bits = {};\n", start.bits);
+    }
+    if (options_.byte_aligned) text += "    static constexpr bool byte_aligned = true;\n";
     bodies_.at(uri).types.push_back(text + "};");
 
     auto out = std::back_inserter(dump_);

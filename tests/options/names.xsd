@@ -1,0 +1,26 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:t" targetNamespace="urn:t" elementFormDefault="qualified">
+  <xs:element name="q" type="xs:QName"/>
+  <xs:simpleType name="qEnum"><xs:restriction base="xs:QName"><xs:enumeration value="xs:int"/><xs:enumeration value="xs:string"/></xs:restriction></xs:simpleType>
+  <xs:element name="e" type="qEnum"/>
+  <xs:element name="list"><xs:simpleType><xs:list itemType="xs:QName"/></xs:simpleType></xs:element>
+  <xs:notation name="gif" public="image/gif"/>
+  <xs:simpleType name="format"><xs:restriction base="xs:NOTATION"><xs:enumeration value="gif"/></xs:restriction></xs:simpleType>
+  <xs:element name="doc">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="a" type="xs:int" minOccurs="0"/>
+        <xs:element name="s" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:element name="pin" minOccurs="0" maxOccurs="2"><xs:simpleType><xs:restriction base="xs:string"><xs:pattern value="[0-9]{4}"/></xs:restriction></xs:simpleType></xs:element>
+        <xs:element name="words" type="xs:NMTOKENS" minOccurs="0" maxOccurs="2"/>
+        <xs:any namespace="##other" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute name="name" type="xs:string"/>
+      <xs:attribute name="need" type="xs:int"/>
+      <xs:attribute name="ref" type="xs:QName"/>
+      <xs:attribute name="format" type="format"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:element name="must"><xs:complexType><xs:sequence><xs:element name="a" type="xs:int"/><xs:element name="b" type="xs:int"/></xs:sequence><xs:attribute name="r" type="xs:int" use="required"/></xs:complexType></xs:element>
+  <xs:element name="text"><xs:complexType><xs:simpleContent><xs:extension base="xs:string"><xs:attribute name="r" type="xs:int" use="required"/></xs:extension></xs:simpleContent></xs:complexType></xs:element>
+  <xs:element name="mix"><xs:complexType mixed="true"><xs:sequence><xs:element name="i" type="xs:string" minOccurs="0" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element>
+</xs:schema>

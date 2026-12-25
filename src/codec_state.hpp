@@ -1,0 +1,282 @@
+#pragma once
+
+// What the encoder and the decoder of XML documents share: the grammars and their event codes.
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <map>
+#include <memory>
+#include <optional>
+#include <pugixml.hpp>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include "automaton.hpp"
+#include "grammar.hpp"
+#include "mexido/xml.hpp"
+#include "names.hpp"
+#include "strings.hpp"
+#include "values.hpp"
+#include "xsd.hpp"
+
+namespace mexido {
+
+using schema::automaton;
+using schema::complex_type;
+using schema::particle;
+using schema::production;
+using schema::qname;
+using schema::type_ref;
+using event = schema::production::event;
+
+inline constexpr std::string_view xsi = name_table::xsi;
+inline const qname xsi_type{std::string(xsi), "type"};
+inline const qname xsi_nil{std::string(xsi), "nil"};
+inline const qname xml_space{name_table::xml, "space"};
+
+/// Types may contain themselves, and each level takes stack.
+inline constexpr std::size_t max_depth = 256;
+
+// --- event codes -------------------------------------------------------------
+
+/// Events that EXI allows besides those of the schema. They share one code of the first level, and
+/// differ in the second.
+enum class other : std::uint8_t {
+    end,
+    type,  // xsi:type
+    nil,   // xsi:nil
+    attribute,
+    untyped_attribute,  // with a value that is not of its type. Never used here
+    declaration,        // of a namespace
+    element,
+    text,
+    entity,  // a reference to one
+    doctype,
+    note,  // a comment or a processing instruction, which differ in the third level
+};
+
+/// The events of the second level of a state, in the order of their codes.
+class other_events {
+public:
+    void add(other what) { events_[count_++] = what; }
+    bool empty() const { return count_ == 0; }
+    unsigned width() const { return schema::code_width(count_); }
+    std::optional<std::uint32_t> code(other what) const {
+        const auto* const at = std::find(events_.begin(), events_.begin() + count_, what);
+        if (at == events_.begin() + count_) return std::nullopt;
+        return static_cast<std::uint32_t>(at - events_.begin());
+    }
+    std::optional<other> at(std::size_t code) const {
+        return code < count_ ? std::optional(events_[code]) : std::nullopt;
+    }
+
+private:
+    std::array<other, 10> events_{};
+    std::size_t count_ = 0;
+};
+
+inline bool has_notes(const exi_options& o) { return o.comments || o.processing_instructions; }
+
+/// Where in an element.
+enum class place : std::uint8_t {
+    first,    // the first state of the grammar
+    before,   // the content
+    content,  // after the first part of it
+};
+
+/// EXI 8.5.4.4. The last two only matter to strict EXI.
+inline other_events undeclared(const exi_options& o, place where, bool can_end, bool has_subtypes, bool nillable) {
+    other_events out;
+    if (o.strict) {
+        if (where == place::first && has_subtypes) out.add(other::type);
+        if (where == place::first && nillable) out.add(other::nil);
+        return out;
+    }
+    if (!can_end) out.add(other::end);
+    if (where == place::first) {
+        out.add(other::type);
+        out.add(other::nil);
+    }
+    if (where != place::content) {
+        out.add(other::attribute);
+        out.add(other::untyped_attribute);
+    }
+    if (where == place::first && o.prefixes) out.add(other::declaration);
+    out.add(other::element);
+    out.add(other::text);
+    if (o.dtd) out.add(other::entity);
+    if (has_notes(o)) out.add(other::note);
+    return out;
+}
+
+/// Before and after the root element (EXI 8.4 and 8.5).
+inline other_events outside(const exi_options& o, bool may_have_doctype) {
+    other_events out;
+    if (o.dtd && may_have_doctype) out.add(other::doctype);
+    if (has_notes(o)) out.add(other::note);
+    return out;
+}
+
+/// The grammar of an element that the schema does not know (EXI 8.4.3). It learns: what occurred
+/// once gets a short code. The latest addition has code 0.
+struct built_in {
+    struct entry {
+        event what;
+        qname name{};
+        friend bool operator==(const entry&, const entry&) = default;
+    };
+    struct state {
+        std::vector<entry> known{};
+
+        std::optional<std::size_t> code(const entry& e) const {
+            const auto at = std::ranges::find(known, e);
+            if (at == known.end()) return std::nullopt;
+            return static_cast<std::size_t>(known.end() - at - 1);
+        }
+    };
+    state start{};                  // until the first content
+    state content{{{event::end}}};  // after that
+
+    /// What may be new.
+    static other_events events(const exi_options& o, bool started) {
+        other_events out;
+        if (!started) {
+            out.add(other::end);
+            out.add(other::attribute);
+            if (o.prefixes) out.add(other::declaration);
+        }
+        out.add(other::element);
+        out.add(other::text);
+        if (o.dtd) out.add(other::entity);
+        if (has_notes(o)) out.add(other::note);
+        return out;
+    }
+};
+
+// --- the schema --------------------------------------------------------------
+
+std::string expected(const automaton::state& s);
+
+/// The production that a name leads to. Declared names come before wildcards.
+std::optional<std::size_t> find(const automaton::state& s, const complex_type& type, const qname& name,
+                                bool is_attribute);
+
+inline std::optional<std::size_t> code_of(const automaton::state& s, event what) {
+    const auto* const p = s.find(what);
+    if (p == nullptr) return std::nullopt;
+    return static_cast<std::size_t>(p - s.productions.data());
+}
+
+const std::string& reason(const particle& p);
+bool accepts_empty(const particle& p);
+bool has_fixed_value(const particle& p, std::string_view text);
+bool is_derived(const type_ref& type, const type_ref& from);
+
+/// EXI does not check how often the items of an xs:all occur. Returns what is wrong.
+std::string check_all(const automaton& g, const std::vector<std::size_t>& items);
+
+struct xml_codec::state {
+    exi_options options{};
+    bool informed;  // by a schema, if only by the one of XML Schema itself
+    schema::schema_set schemas{};
+    schema::roots document{};
+    schema::roots fragment{};
+    name_table names{};
+    std::map<std::pair<const complex_type*, bool>, std::unique_ptr<automaton>> grammars{};
+    std::map<qname, particle> elements[2]{};  // that start a document or a fragment
+    // For headers that ask for something else.
+    std::unique_ptr<state> header_codec{};
+    std::unique_ptr<state> with_types{};
+    std::unique_ptr<state> with_nothing{};
+
+    explicit state(schema::schema_set all)
+        : informed(true),
+          schemas(std::move(all)),
+          document(document_roots(schemas)),
+          fragment(fragment_roots(schemas)),
+          names(schemas.names()) {}
+    /// Without any schema.
+    state() : informed(false) {}
+
+    /// With `nil`, for an element that has xsi:nil="true".
+    automaton& grammar_of(const type_ref& type, bool nil);
+
+    const schema::roots& roots(content what) const { return what == content::document ? document : fragment; }
+    const particle& root(const qname& name, content what);
+
+    /// The declaration that a wildcard leads to, or null.
+    const particle* global(const qname& name) {
+        return schemas.globals().contains(name) ? &root(name, content::document) : nullptr;
+    }
+};
+
+/// Two elements in one: what a grammar may be left for in its first state (EXI 8.5.4.4.2).
+struct exits {
+    bool has_subtypes = false;
+    bool nillable = false;
+};
+
+inline other_events undeclared(const exi_options& o, const automaton& g, std::size_t at, bool started, exits e) {
+    const auto where = started ? place::content : at == 0 ? place::first : place::before;
+    return undeclared(o, where, g.at(at).find(event::end) != nullptr, e.has_subtypes, e.nillable);
+}
+
+inline exits exits_of(xml_codec::state& codec, const exi_options& o, const type_ref& type, const particle& p) {
+    if (!o.strict) return {};
+    const bool is_union = type.simple && type.simple->base == schema::kind::any_of;
+    return {is_union || codec.schemas.has_named_subtypes(type), p.nillable};
+}
+
+// --- text that XML restricts -------------------------------------------------
+
+inline bool is_comment(std::string_view text) {
+    return is_xml_text(text) && !text.contains("--") && !text.ends_with('-') && !text.contains('\r');
+}
+
+/// A processing instruction.
+inline bool is_instruction(std::string_view target, std::string_view text) {
+    const auto is = [&](std::size_t i, char c) { return (target[i] | 0x20) == c; };
+    if (target.size() == 3 && is(0, 'x') && is(1, 'm') && is(2, 'l')) return false;
+    return is_xml_name(target) && is_xml_text(text) && !text.contains("?>") && !text.contains('\r') &&
+           (text.empty() || !white_space.contains(text[0]));
+}
+
+struct doctype {
+    std::string name{};
+    std::string public_id{};
+    std::string system_id{};
+    std::string text{};  // what is between [ and ]
+
+    std::string to_xml() const;
+    friend bool operator==(const doctype&, const doctype&) = default;
+};
+
+/// What follows "<!DOCTYPE". Null if malformed.
+std::optional<doctype> read_doctype(std::string_view text);
+
+inline bool is_known_entity(std::string_view name) {
+    constexpr std::string_view known[]{"lt", "gt", "amp", "quot", "apos"};
+    return std::ranges::contains(known, name);
+}
+
+// --- both directions ---------------------------------------------------------
+
+/// What comes before the body, without padding: the cookie, and the options if they are to be there.
+struct stream_header {
+    std::vector<std::uint8_t> bytes{};  // the last one may have fewer bits, on the right
+    std::size_t bits = 0;
+};
+stream_header header_of(const schema::schema_set& schemas, const exi_options& options, content what);
+
+/// Appends the body of a stream. Failures of `w` are left for the caller. Throws document_error.
+void encode_body(xml_codec::state& codec, const exi_options& options, std::string_view source,
+                 const pugi::xml_document& document, content what, bit_writer& w);
+
+/// Reads the body of a stream. Throws document_error.
+std::string decode_body(xml_codec::state& codec, const exi_options& options, content what, layout form, bit_reader& r);
+
+}  // namespace mexido

@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "grammar.hpp"
+#include "mexido/xml.hpp"
 #include "xsd.hpp"
 
 namespace mexido::generator {
@@ -26,7 +27,8 @@ struct unit {
 
 class emitter {
 public:
-    explicit emitter(std::vector<unit> units);
+    /// Of the options, message classes know strict, byte_aligned and those about the header.
+    emitter(std::vector<unit> units, exi_options options);
 
     /// Adds what is wanted from one schema set: complete documents, and elements that are encoded
     /// on their own. The names are elements of its target namespace. `schemas` must outlive this.
@@ -65,21 +67,26 @@ private:
 
     value describe(const schema::type_ref& type, const std::string& user);
     value describe_integer(const schema::simple_type& type) const;
-    value nillable(value v, const schema::type_ref& type) const;
+    value nillable(value v, const schema::type_ref& type);
+    bool is_replaceable(const schema::type_ref& type);
     void enumeration(const schema::simple_type& type);
     bool structure(const schema::complex_type& type);
     void forward(const schema::complex_type& type, const std::string& user);
     std::string table(const schema::grammar& g, const std::vector<std::string>& fields,
-                      const std::vector<std::string>& names, const std::map<int, std::size_t>& numbers) const;
+                      const std::vector<std::string>& names, const std::map<int, std::size_t>& numbers);
     void dump_grammar(const schema::grammar& g);
     std::vector<std::string> add_roots(const std::string& uri, std::string_view name, const schema::roots& roots,
                                        const std::vector<schema::particle>& elements);
+    unsigned width(const schema::grammar::state& s) const;
 
     static std::vector<function> encoders(const body& b);
     static std::vector<function> decoders(const body& b);
     static std::string declarations(const body& b);
 
     std::vector<unit> units_;
+    exi_options options_;
+    schema::schema_set* schemas_ = nullptr;     // those being added
+    std::map<schema::qname, bool> replaceable_;  // strict EXI: whether xsi:type could change the type
     std::map<std::string, body> bodies_;  // by XML namespace
     std::map<schema::qname, schema::simple_type> enumerations_;
     std::map<schema::qname, const schema::complex_type*> structures_;

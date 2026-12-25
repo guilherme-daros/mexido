@@ -1,0 +1,5 @@
+strict
+bytes
+strings
+strict bytes strings lexical header
+prefixes comments pis dtd strings

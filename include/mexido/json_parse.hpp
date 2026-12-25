@@ -438,6 +438,16 @@ void json_read_value(json_reader& r, T& out, Codec) {
 }
 
 template <class T, class Codec>
+void json_read_value(json_reader& r, T& out, replaceable<Codec>) {
+    json_read_value(r, out, Codec{});
+}
+
+template <class T, class Codec, std::uint32_t Attributes, bool Replaceable>
+void json_read_value(json_reader& r, nillable<T>& out, strict_or_nil<Codec, Attributes, Replaceable>) {
+    json_read_value(r, out, or_nil<Codec, Attributes>{});
+}
+
+template <class T, class Codec>
 void json_read_value(json_reader& r, T& out, direct<Codec>) {
     json_read_value(r, out, Codec{});
 }

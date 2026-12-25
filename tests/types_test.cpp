@@ -115,6 +115,11 @@ void check_limits() {
     // Whatever mantissa it has, NaN is written the same way.
     std::array<std::uint8_t, 64> nan_a, nan_b;
     Values odd = values_short;
+    std::array<std::uint8_t, 256> limit_buffer;
+    odd.ratio = {.mantissa = 10, .exponent = 16383};  // the zero cannot move into the exponent
+    CHECK(encode(odd, limit_buffer).has_value());
+    odd.ratio = {.mantissa = 10, .exponent = 16384};
+    CHECK(!encode(odd, limit_buffer).has_value());
     odd.ratio = mexido::floating::nan();
     const auto size_a = encode(odd, nan_a);
     odd.ratio.mantissa = 36;

@@ -96,13 +96,25 @@ constexpr bool is_valid(const date_time& t, unsigned parts) {
     return !t.zone || (*t.zone >= -14 * 60 && *t.zone <= 14 * 60);
 }
 
-/// The first state of an element, for xsi:nil.
-struct first_state {
-    std::uint32_t code;  // of what is not declared, and the code for xsi:nil behind it
-    unsigned bits;
+/// The state that a structure starts in.
+template <class T, bool Nillable = false>
+constexpr std::uint16_t first_state() {
+    using G = grammar<T>;
+    if constexpr (requires { G::first; }) return Nillable ? G::first_if_nillable : G::first;
+    return 0;
+}
+
+/// The codes of xsi:nil="true", and of the end of the element.
+struct nil_event {
+    std::uint8_t code;  // of what is not declared
+    std::uint8_t bits;
+    std::uint8_t second_code;
+    std::uint8_t second_bits;
+    std::uint16_t end_code;  // comes after the attributes that may occur
+    std::uint8_t end_bits;
 };
-template <class T, class Codec>
-constexpr first_state nil_event() {
+template <class T, class Codec, std::uint32_t Attributes>
+constexpr nil_event nil_event_of(or_nil<Codec, Attributes>) {
     state first{1, 1, 0};
     bool can_end = false;
     if constexpr (is_structure<Codec>) {
@@ -111,7 +123,15 @@ constexpr first_state nil_event() {
         for (std::size_t i = 0; i < first.count; ++i) can_end = can_end || G::symbols[i] == end_element;
     }
     // EE unless declared, AT(xsi:type), AT(xsi:nil): see undeclared_bits.
-    return {first.count * 8u + (can_end ? 1 : 2), first.bits + undeclared_bits};
+    return {first.count, first.bits, static_cast<std::uint8_t>(can_end ? 1 : 2), undeclared_bits,
+            static_cast<std::uint16_t>(Attributes), static_cast<std::uint8_t>(std::bit_width(Attributes + 1))};
+}
+template <class T, class Codec, std::uint32_t Attributes, bool Replaceable>
+constexpr nil_event nil_event_of(strict_or_nil<Codec, Attributes, Replaceable>) {
+    state first{1, 1, 0};
+    if constexpr (is_structure<Codec>) first = grammar<T>::states[first_state<T, true>()];
+    return {first.count, first.bits, Replaceable, Replaceable,
+            static_cast<std::uint16_t>(Attributes), static_cast<std::uint8_t>(std::bit_width(Attributes))};
 }
 
 /// Only lists need this at run time. For other fields `next(1)` is a constant.
@@ -122,7 +142,7 @@ inline constexpr occurs occurrences = G::occurrences[I];
 // Encoding
 // ============================================================================
 
-template <class T>
+template <class T, bool Nillable = false>
 constexpr void encode_struct(bit_writer& w, const T& value);
 
 template <class T>
@@ -194,7 +214,8 @@ constexpr void encode_value(bit_writer& w, const decimal& value, decimal_number)
 constexpr void encode_value(bit_writer& w, floating value, floating_number) {
     std::int32_t exponent = value.exponent;
     if (exponent != floating::special) {
-        for (; value.mantissa != 0 && value.mantissa % 10 == 0; ++exponent) value.mantissa /= 10;
+        // No trailing zeros, unless the exponent cannot grow any more.
+        for (; value.mantissa != 0 && value.mantissa % 10 == 0 && exponent != 16383; ++exponent) value.mantissa /= 10;
         if (value.mantissa == 0) exponent = 0;
         if (exponent <= floating::special || exponent > 16383) return w.fail(errc::value_out_of_range);
     } else if (value.mantissa != 1 && value.mantissa != -1) {
@@ -341,13 +362,33 @@ constexpr void encode_content(bit_writer& w, const T& value, direct<Codec>) {
     encode_value(w, value, Codec{});
 }
 
-template <class T, class Codec, std::uint32_t Attributes>
-constexpr void encode_content(bit_writer& w, const nillable<T>& value, or_nil<Codec, Attributes>) {
-    if (value) return encode_content(w, *value, Codec{});
-    constexpr first_state nil = nil_event<T, Codec>();
+template <class T, class Codec>
+constexpr void encode_content(bit_writer& w, const T& value, replaceable<Codec>) {
+    w.bits(0, 1);
+    encode_value(w, value, Codec{});
+}
+
+constexpr void encode_nil(bit_writer& w, const nil_event& nil) {
     w.bits(nil.code, nil.bits);
+    w.bits(nil.second_code, nil.second_bits);
     w.bits(1, 1);
-    w.bits(Attributes, std::bit_width(Attributes + 1));  // EE, after the attributes that may occur
+    w.bits(nil.end_code, nil.end_bits);
+}
+
+template <class T, class Codec, std::uint32_t Attributes>
+constexpr void encode_content(bit_writer& w, const nillable<T>& value, or_nil<Codec, Attributes> codec) {
+    if (value) return encode_content(w, *value, Codec{});
+    encode_nil(w, nil_event_of<T>(codec));
+}
+
+template <class T, class Codec, std::uint32_t Attributes, bool Replaceable>
+constexpr void encode_content(bit_writer& w, const nillable<T>& value, strict_or_nil<Codec, Attributes, Replaceable> codec) {
+    if (!value) return encode_nil(w, nil_event_of<T>(codec));
+    if constexpr (is_structure<Codec>) {
+        encode_struct<T, true>(w, *value);
+    } else {
+        encode_content(w, *value, replaceable<Codec>{});
+    }
 }
 
 constexpr void encode_event(bit_writer& w, const event_table& table, std::uint16_t current, std::int16_t symbol) {
@@ -385,10 +426,10 @@ constexpr void encode_field(bit_writer& w, const T& value, std::uint16_t& curren
     }
 }
 
-template <class T>
+template <class T, bool Nillable>
 constexpr void encode_struct(bit_writer& w, const T& value) {
     using G = grammar<T>;
-    std::uint16_t current = 0;
+    std::uint16_t current = first_state<T, Nillable>();
     [&]<std::size_t... I>(std::index_sequence<I...>) {
         (encode_field<I>(w, value, current), ...);
     }(std::make_index_sequence<G::fields::size>{});
@@ -405,7 +446,7 @@ struct decoder : bit_reader {
     unsigned depth = 0;  // of types that contain themselves
 };
 
-template <class T>
+template <class T, bool Nillable = false>
 void decode_struct(decoder& d, T& out);
 
 template <class T>
@@ -663,16 +704,37 @@ void decode_content(decoder& d, T& out, direct<Codec>) {
     decode_value(d, out, Codec{});
 }
 
+template <class T, class Codec>
+void decode_content(decoder& d, T& out, replaceable<Codec>) {
+    if (d.bits(1) != 0) return d.fail(errc::undeclared_content);
+    decode_value(d, out, Codec{});
+}
+
+/// Returns whether xsi:nil="true" was there. xsi:nil="false" says nothing, and is skipped.
+inline bool decode_nil(decoder& d, const nil_event& nil) {
+    bit_reader ahead = d;
+    if (ahead.bits(nil.bits) != nil.code || ahead.bits(nil.second_bits) != nil.second_code) return false;
+    const bool value = ahead.bits(1) != 0;
+    if (!ahead.ok()) return false;
+    static_cast<bit_reader&>(d) = ahead;
+    if (value && d.bits(nil.end_bits) != nil.end_code) d.fail(errc::undeclared_content);
+    return value;
+}
+
 template <class T, class Codec, std::uint32_t Attributes>
-void decode_content(decoder& d, nillable<T>& out, or_nil<Codec, Attributes>) {
-    constexpr first_state nil = nil_event<T, Codec>();
-    if (d.skip(nil.code * 2 + 1, nil.bits + 1)) {
-        out.reset();
-        if (d.bits(std::bit_width(Attributes + 1)) != Attributes) d.fail(errc::undeclared_content);
-        return;
-    }
-    d.skip(nil.code * 2, nil.bits + 1);  // xsi:nil="false" says nothing
+void decode_content(decoder& d, nillable<T>& out, or_nil<Codec, Attributes> codec) {
+    if (decode_nil(d, nil_event_of<T>(codec))) return out.reset();
     decode_content(d, out.emplace(), Codec{});
+}
+
+template <class T, class Codec, std::uint32_t Attributes, bool Replaceable>
+void decode_content(decoder& d, nillable<T>& out, strict_or_nil<Codec, Attributes, Replaceable> codec) {
+    if (decode_nil(d, nil_event_of<T>(codec))) return out.reset();
+    if constexpr (is_structure<Codec>) {
+        decode_struct<T, true>(d, out.emplace());
+    } else {
+        decode_content(d, out.emplace(), replaceable<Codec>{});
+    }
 }
 
 /// Reads an event code and returns the symbol it selects.
@@ -743,10 +805,10 @@ std::int16_t decode_field(decoder& d, T& out, std::uint16_t& current) {
     }
 }
 
-template <class T>
+template <class T, bool Nillable>
 void decode_struct(decoder& d, T& out) {
     using G = grammar<T>;
-    std::uint16_t current = 0;
+    std::uint16_t current = first_state<T, Nillable>();
     std::int16_t symbol = decode_event(d, events<G>, current);
     while (d.ok() && symbol != end_element) {
         visit_field<T>(static_cast<std::size_t>(symbol), [&]<std::size_t I> {
@@ -767,6 +829,19 @@ struct index_in<T, std::variant<Ts...>> {
     static constexpr bool found = value < sizeof...(Ts);
 };
 
+/// Calls `next` for each byte of what comes before the body, with its number of bits.
+template <class Schema>
+constexpr void visit_header(auto next) {
+    if constexpr (requires { Schema::header; }) {
+        for (std::size_t i = 0; i < Schema::header.size(); ++i) {
+            const bool is_last = i + 1 == Schema::header.size();
+            next(Schema::header[i], is_last ? static_cast<unsigned>(Schema::header_bits - i * 8) : 8u);
+        }
+    } else {
+        next(header, 8u);
+    }
+}
+
 }  // namespace detail
 
 /// Encodes a message into `out` and returns the number of bytes used. Allocates nothing.
@@ -775,7 +850,8 @@ template <class Schema, class Message>
 constexpr std::expected<std::size_t, failure> encode(const Message& message,
                                                      std::span<std::uint8_t> out) {
     bit_writer w(out);
-    w.bits(detail::header, 8);
+    detail::visit_header<Schema>([&](std::uint8_t byte, unsigned count) { w.bits(byte, count); });
+    if constexpr (requires { Schema::byte_aligned; }) w.align_to_bytes();
     w.bits(Schema::root_codes[detail::index_in<Message, typename Schema::message>::value],
            Schema::root_bits);
     detail::encode_struct(w, message);
@@ -790,7 +866,10 @@ std::expected<typename Schema::message, failure> decode(std::span<const std::uin
                                                         arena& memory) {
     using message = typename Schema::message;
     detail::decoder d(in, memory);
-    if (d.bits(8) != detail::header) d.fail(errc::bad_header);
+    detail::visit_header<Schema>([&](std::uint8_t byte, unsigned count) {
+        if (d.bits(count) != byte) d.fail(errc::bad_header);
+    });
+    if constexpr (requires { Schema::byte_aligned; }) d.align_to_bytes();
     const std::uint32_t code = d.bits(Schema::root_bits);
 
     std::expected<message, failure> out;  // built in place: messages can be large for a small stack

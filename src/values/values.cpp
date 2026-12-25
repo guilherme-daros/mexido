@@ -752,18 +752,15 @@ std::string from_other(const simple_type& type, const simple_type& other, const 
     return checked(type, own);
 }
 
-/// Writes a value like one of another type. It must still be the same after reading it.
-void write_as(bit_writer& w, const simple_type& type, const simple_type& other, std::string_view text, strings& table) {
-    const auto value = checked(type, text);
-    const auto as = [&] {
-        try {
-            const auto out = checked(other, text_for(other, type, value));
-            if (from_other(type, other, out) == value) return out;
-        } catch (const invalid_value&) {
-        }
-        refuse("'{}' cannot be written as {}, which the datatype representation map asks for", shortened(text), description(other));
-    }();
-    write_plain(w, other, as, table, {});
+/// The text of a value, already checked, as one of the other type. Refuses what would come back as
+/// something else.
+std::string to_other(const simple_type& type, const simple_type& other, const std::string& value) {
+    try {
+        const auto out = checked(other, text_for(other, type, value));
+        if (from_other(type, other, out) == value) return out;
+    } catch (const invalid_value&) {
+    }
+    refuse("'{}' cannot be written as {}, which the datatype representation map asks for", shortened(value), description(other));
 }
 
 }  // namespace
@@ -795,7 +792,7 @@ void write(bit_writer& w, const simple_type& type, std::string_view text, string
     }
     check_text(type, text);
     if (!other || same_values(type, *other)) return write_plain(w, type, text, table, how);
-    other->base == kind::string ? table.write(w, trimmed(text)) : write_as(w, type, *other, text, table);
+    other->base == kind::string ? table.write(w, trimmed(text)) : write_plain(w, *other, to_other(type, *other, checked(type, text)), table, {});
 }
 
 std::string read(bit_reader& r, const simple_type& type, strings& table, const representations& how) {
@@ -815,7 +812,10 @@ std::string read(bit_reader& r, const simple_type& type, strings& table, const r
     if (other && !same_values(type, *other)) {
         if (other->base == kind::string) return text_as_is(table.read(r));
         const auto text = read_plain(r, *other, table, {});
-        return r.ok() ? from_other(type, *other, checked(*other, text)) : "";
+        if (!r.ok()) return "";
+        auto value = from_other(type, *other, checked(*other, text));
+        to_other(type, *other, value);  // like the writer: "00" is not a way to write 0 as xs:hexBinary
+        return value;
     }
     const auto text = text_as_is(read_plain(r, type, table, how));
     const bool as_is = !r.ok() || type.base == kind::boolean || type.base == kind::any_of || type.base == kind::list;

@@ -143,7 +143,8 @@ mexido::xml_codec codec("log.xsd", {}, {.self_contained = true, .self_contained_
 for (const auto& found : codec.self_contained_elements(exi)) codec.decode_element(exi, found.begin);
 ```
 
-This costs some bytes for each, and does not work with `--strict` or compression.
+This costs some bytes for each, and does not work with `--strict` or compression. Elements that the
+schema declares with several types cannot be self-contained.
 
 ## Message classes
 

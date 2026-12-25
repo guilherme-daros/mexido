@@ -269,12 +269,13 @@ private:
     /// Adds the namespaces that are declared further out, for an element that must make sense on its own.
     static void inherit(pugi::xml_node node, std::vector<pugi::xml_attribute>& declarations) {
         const auto own = std::ssize(declarations);
+        std::set<std::string_view> known;
+        for (const auto a : declarations) known.insert(a.name());
         while ((node = node.parent())) {
             for (const auto a : node.attributes()) {
                 const std::string_view name = a.name();
                 if (name != "xmlns" && !name.starts_with("xmlns:")) continue;
-                const auto is_same = [&](pugi::xml_attribute known) { return known.name() == name; };
-                if (std::ranges::none_of(declarations, is_same)) declarations.push_back(a);
+                if (known.insert(name).second) declarations.push_back(a);
             }
         }
         // xmlns="" further out only hid others: without any, there is no default namespace.
@@ -355,7 +356,7 @@ private:
     /// The namespaces that an element declares.
     void declarations(pugi::xml_node node, const std::vector<pugi::xml_attribute>& all, std::size_t count,
                       const other_events& others) {
-        std::vector<std::string> seen;
+        std::set<std::string> seen;
         for (const auto a : all) {
             const std::string_view name = a.name();
             const std::string prefix(name == "xmlns" ? "" : name.substr(6));
@@ -365,8 +366,7 @@ private:
             if (is_reserved || (uri.empty() && !prefix.empty()) || (!prefix.empty() && !is_xml_name(prefix))) {
                 fail(node, std::format("'{}' cannot stand for the namespace '{}'", name, uri));
             }
-            if (std::ranges::contains(seen, prefix)) fail(node, std::format("two attributes '{}'", name));
-            seen.push_back(prefix);
+            if (!seen.insert(prefix).second) fail(node, std::format("two attributes '{}'", name));
             event_code(other::declaration, count, others);
             names_.write_declaration(w_, uri, prefix);
             w_.bits(prefix == prefix_of(node.name()), 1);
@@ -406,7 +406,8 @@ private:
     }
 
     /// A fragment inside of the stream, which knows nothing about the rest (EXI 8.4.3 and 8.5.4.4.1).
-    void contained(pugi::xml_node node) {
+    /// `p` is how the schema declares it here, if it does.
+    void contained(pugi::xml_node node, const particle* p) {
         const auto name = name_of(node);
         const auto& roots = codec_.roots(content::fragment);
         const auto known = roots.codes.find(name);
@@ -415,14 +416,19 @@ private:
         const auto others = outside(options_, false);
 
         auto names_outside = std::exchange(names_, names(codec_.names));
-        auto strings_outside = std::exchange(strings_, new_strings());
+        auto strings_outside = std::exchange(strings_, strings_.fresh());
         auto learned_outside = std::exchange(learned_, {});
         w_.skip_to_byte();
         event_code(is_known ? known->second : roots.codes.size(), count, others);
         if (!is_known) names_.write(w_, name);
         if (options_.prefixes) names_.write_prefix(w_, name.uri, prefix_of(node.name()));
         contained_ = node;
-        is_known ? declared(node, codec_.root(name, content::fragment)) : any(node, name);
+        if (is_known) {
+            const auto& general = codec_.root(name, content::fragment);
+            declared(node, p && general.type ? *p : general);  // the same type, but default values can differ
+        } else {
+            any(node, name);
+        }
         if (!is_known && !codec_.informed) ++count;  // as in run()
         event_code(count - 1, count, others);
         w_.skip_to_byte();
@@ -439,7 +445,7 @@ private:
             check_supported(node, p.type);
             const auto& g = codec_.grammar_of(p.type, false);
             event_code(other::self_contained, g.at(0).productions.size(), undeclared(options_, g, 0, false, {}));
-            return contained(node);
+            return contained(node, &p);
         }
         typed(node, p, p.type, attributes(node), false);
     }
@@ -641,7 +647,7 @@ private:
         if (const auto* p = codec_.global(name)) return declared(node, *p);
         if (starts_contained(node)) {
             event_code(other::self_contained, learned_[name].start.known.size(), built_in::events(options_, false));
-            return contained(node);
+            return contained(node, nullptr);
         }
         if (++depth_ > max_depth) fail(node, std::format("more than {} levels of elements", max_depth));
         auto& g = learned_[name];  // stays valid when others are added

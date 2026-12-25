@@ -137,8 +137,9 @@ public:
     std::vector<self_contained_element> self_contained_elements(std::span<const std::uint8_t> exi,
                                                                 content what = content::document);
 
-    /// Reads just the element that begins there. Needs the start of the stream if that has a header
-    /// with options, but nothing in between.
+    /// Reads just the element that begins there. Of what comes before it, only the header of the stream
+    /// is read; the bytes in between may be anything. References to entities stay, but their DTD is
+    /// not part of the element.
     std::string decode_element(std::span<const std::uint8_t> exi, std::size_t begin, layout form = layout::compact);
 
     struct state;  // internal

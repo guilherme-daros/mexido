@@ -15,6 +15,7 @@
 
 #include "check.hpp"
 #include "compression/deflate.hpp"
+#include "values/strings.hpp"
 #include "xml_promises.hpp"
 
 using mexido::content;
@@ -282,6 +283,19 @@ void check_representations(mexido::xml_codec& maps, mexido::xml_codec& none) {
     } catch (const mexido::document_error&) {
     }
 
+    // Only what can be written is read: the bytes 00 are the number 0, which has too few digits to be
+    // written as bytes.
+    maps.set_options(options_of("bytes represent=xs:integer=hexBinary"));
+    auto digits = maps.encode(all("<integer>12</integer>"));
+    const auto twelve = std::ranges::find(digits, std::uint8_t{0x12});
+    CHECK(twelve != digits.end());
+    if (twelve != digits.end()) *twelve = 0;
+    try {
+        maps.decode(digits);
+        CHECK(false);
+    } catch (const mexido::document_error&) {
+    }
+
     const auto refused = [&](const std::string& options, const std::string& why) {
         std::string got = "accepted";
         try {
@@ -298,6 +312,7 @@ void check_representations(mexido::xml_codec& maps, mexido::xml_codec& none) {
     refused("represent={urn:m}none=string", "no simple type 'none'");
     refused("represent=xs:decimal=string represent=xs:decimal=double", "two representations");
     refused("represent=name=string header", "has no namespace");
+    refused("contained=p:r", "'p:r' cannot be the name of an element");
     refused("contained strict", "strict or compressed");
     refused("contained compress", "strict or compressed");
     refused("contained pre", "strict or compressed");
@@ -365,6 +380,37 @@ void check_contained(mexido::xml_codec& maps, mexido::xml_codec& none) {
     const auto exi = none.encode("<a xmlns:p=\"urn:p\" xmlns:q=\"urn:q\" xmlns=\"urn:d\"><c xmlns=\"\"><p:b q:k=\"1\"><d/></p:b></c></a>");
     CHECK(none.decode_element(exi, none.self_contained_elements(exi).at(0).begin) ==
           "<p:b xmlns:p=\"urn:p\" xmlns:q=\"urn:q\" q:k=\"1\"><d/></p:b>");
+    // White space that is kept because of something further out, and references to entities.
+    const auto alone = [&](const std::string& options, const std::string& xml, const std::string& expected) {
+        none.set_options(options_of(options));
+        const auto bytes = none.encode(xml);
+        CHECK(none.decode(bytes) == xml);
+        CHECK(none.decode_element(bytes, none.self_contained_elements(bytes).at(0).begin) == expected);
+    };
+    alone("contained=r", "<a xml:space=\"preserve\"><r> <b/> <b/> </r></a>", "<r> <b/> <b/> </r>");
+    alone("contained=r dtd", "<!DOCTYPE a [<!ENTITY e \"x\">]><a><r>1&e;2</r></a>", "<r>1&e;2</r>");
+    // What repeated strings add up to counts for the whole stream.
+    {
+        mexido::strings outside(mexido::exi_options::unlimited, mexido::exi_options::unlimited, false);
+        const std::string kilobytes(60'000, 'x');
+        const auto repeat = [&](mexido::strings& table) {
+            table.use({"", "a"});
+            std::vector<std::uint8_t> bytes(80'000);
+            mexido::bit_writer w(bytes);
+            mexido::strings writing(mexido::exi_options::unlimited, mexido::exi_options::unlimited, false);
+            writing.use({"", "a"});
+            writing.write(w, kilobytes);
+            for (int i = 0; i < 10'000; ++i) writing.write(w, kilobytes);
+            mexido::bit_reader r(bytes);
+            for (int i = 0; i < 10'001 && r.ok(); ++i) table.read(r);
+            return r.ok();
+        };
+        auto inside = outside.fresh();
+        CHECK(repeat(inside));
+        outside.continue_after(inside);
+        auto next = outside.fresh();
+        CHECK(!repeat(next));
+    }
     none.set_options({});
     try {
         none.decode_element(exi, 1);
@@ -456,6 +502,11 @@ int main(int argc, char** argv) {
     check_details(codec_for("-"), codec_for("+"), codec_for("names"));
     check_representations(codec_for("maps"), codec_for("-"));
     check_contained(codec_for("maps"), codec_for("-"));
+    for (const auto* const name : {"v", "w"}) {  // the default values are those of the place
+        const auto options = std::string("contained=") + name;
+        check_same(codec_for("defaults"), options, "<d><p><v>1</v><w>3</w></p><q><v>2</v><w/></q></d>");
+        check_refused(codec_for("defaults"), options, "<d><p><v>2</v><w>3</w></p><q><v>2</v><w/></q></d>", "fixed value '1'");
+    }
     std::println("{} documents, {} failures", total, failures);
     return failures != 0;
 }

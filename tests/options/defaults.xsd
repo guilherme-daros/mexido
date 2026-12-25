@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Elements of the same name and type, but with other default values. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xs:element name="d"><xs:complexType><xs:sequence>
+    <xs:element name="p"><xs:complexType><xs:sequence>
+      <xs:element name="v" type="xs:int" fixed="1"/><xs:element name="w" type="xs:int"/>
+    </xs:sequence></xs:complexType></xs:element>
+    <xs:element name="q"><xs:complexType><xs:sequence>
+      <xs:element name="v" type="xs:int" fixed="2"/><xs:element name="w" type="xs:int" default="7"/>
+    </xs:sequence></xs:complexType></xs:element>
+  </xs:sequence></xs:complexType></xs:element>
+</xs:schema>

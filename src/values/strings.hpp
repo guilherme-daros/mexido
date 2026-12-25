@@ -27,6 +27,15 @@ public:
 
     bool lexical() const { return lexical_; }
 
+    /// An empty table for a part of the stream. What repeated strings may add up to is for all of it:
+    /// hand it back with continue_after().
+    strings fresh() const {
+        strings out(max_length_, capacity_, lexical_);
+        out.repeated_ = repeated_;
+        return out;
+    }
+    void continue_after(const strings& part) { repeated_ = part.repeated_; }
+
     /// The element or attribute that the next strings belong to.
     void use(const schema::qname& name) { local_ = &locals_[name]; }
 

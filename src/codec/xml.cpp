@@ -135,6 +135,10 @@ void check_options(const exi_options& o) {
     if (!o.self_contained_elements.empty() && !o.self_contained) {
         throw schema_error("the options name self-contained elements, but do not allow any");
     }
+    for (const auto& [uri, local] : o.self_contained_elements) {
+        if (is_xml_name(local) && is_xml_text(uri)) continue;
+        throw schema_error(std::format("'{}' cannot be the name of an element", local));
+    }
     for (auto at = o.representations.begin(); at != o.representations.end(); ++at) {
         const auto& [uri, local] = at->type;
         if (!is_xml_name(local) || !is_xml_text(uri)) throw schema_error(std::format("'{}' cannot be the name of a type", local));
@@ -405,7 +409,8 @@ std::string xml_codec::decode_element(std::span<const std::uint8_t> exi, std::si
         const auto h = read_header(*state_, start, content::document);
         if (!h.options.self_contained) throw document_error("the options do not allow self-contained elements");
         if (begin > exi.size()) throw document_error(std::format("there is no element at byte {}, behind the end", begin));
-        bit_reader r(exi.subspan(begin));
+        bit_reader r(exi);
+        r.move_to(begin);
         if (is_aligned(h.options)) r.align_to_bytes();
         return decode_self_contained(*h.codec, h.options, form, r);
     });

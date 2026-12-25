@@ -1,6 +1,7 @@
 #include "schema/xsd.hpp"
 
 #include <algorithm>
+#include <array>
 #include <format>
 #include <functional>
 #include <iterator>
@@ -473,6 +474,16 @@ particle schema_set::fragment_element(const qname& name) {
     }
     auto out = declaration(nodes[0], target_of(nodes[0]));
     complete_all();
+    const auto same_value = [&](pugi::xml_node other) {
+        return std::ranges::all_of(std::array{"default", "fixed"}, [&](const char* what) {
+            const auto a = nodes[0].attribute(what), b = other.attribute(what);
+            return !a == !b && std::string_view(a.value()) == b.value();
+        });
+    };
+    if (!std::ranges::all_of(nodes, same_value)) {  // nobody knows which of them applies
+        out.default_value.reset();
+        out.fixed = false;
+    }
     out.min = out.max = 1;
     return out;
 }

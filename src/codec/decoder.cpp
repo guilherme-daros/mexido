@@ -104,6 +104,11 @@ public:
         const auto& roots = codec_.roots(what);
         const bool fragment = what == content::fragment;
         const bool new_line = pretty_;
+        if (contained) {
+            // What is outside of the element may have changed these, but nobody knows.
+            keep_spaces_ = true;
+            has_doctype_ = options_.dtd;
+        }
         auto count = roots.codes.size() + (fragment ? 2 : 1);
         auto others = outside(options_, !fragment);
         std::size_t code = 0;
@@ -593,7 +598,8 @@ private:
     }
 
     /// A fragment inside of the stream, which knows nothing about the rest (EXI 8.4.3 and 8.5.4.4.1).
-    void contained(element& e) {
+    /// `p` is how the schema declares it here, if it does.
+    void contained(element& e, const particle* p) {
         if (e.is_contained || !e.declared.empty()) fail(errc::invalid_content);
         e.is_contained = true;
         const auto& roots = codec_.roots(content::fragment);
@@ -603,7 +609,7 @@ private:
         const auto others = outside(options_, false);
 
         auto names_outside = std::exchange(names_, names(codec_.names));
-        auto strings_outside = std::exchange(strings_, new_strings());
+        auto strings_outside = std::exchange(strings_, strings_.fresh());
         auto learned_outside = std::exchange(learned_, {});
         r_.skip_to_byte();
         const auto begin = r_.rest().size();
@@ -618,13 +624,19 @@ private:
             if (auto prefix = names_.read_prefix(r_, e.name.uri)) e.prefix = std::move(prefix);
             check();
         }
-        is_known ? declared(codec_.root(e.name, content::fragment), e) : any(e);
+        if (is_known) {
+            const auto& general = codec_.root(e.name, content::fragment);
+            declared(p && general.type ? *p : general, e);  // the same type, but default values can differ
+        } else {
+            any(e);
+        }
         if (!is_known && !codec_.informed) ++count;  // as in run()
         const auto end = read_event(count, others);
         if (end.what || end.code + 1 != count) fail(errc::trailing_data);
         r_.skip_to_byte();
         if (found_) (*found_)[number].size = begin - r_.rest().size();
         names_ = std::move(names_outside);
+        strings_outside.continue_after(strings_);
         strings_ = std::move(strings_outside);
         learned_ = std::move(learned_outside);
     }
@@ -649,7 +661,7 @@ private:
         for (;;) {
             auto& g = codec_.grammar_of(type, nil);
             next = read_event(g.at(0).productions.size(), undeclared(options_, g, 0, false, may));
-            if (next.what == other::self_contained && may_declare) return contained(e);
+            if (next.what == other::self_contained && may_declare) return contained(e, &p);
             if (next.what == other::declaration && may_declare) {
                 declaration(e);
                 continue;
@@ -803,7 +815,7 @@ private:
             if (next.what == other::self_contained) {
                 if (!may_declare) fail(errc::invalid_content);
                 pretty_ = pretty_outside;
-                return contained(e);
+                return contained(e, nullptr);
             }
             if (next.what == other::declaration) {
                 if (!may_declare) fail(errc::invalid_content);

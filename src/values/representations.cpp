@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <format>
+#include <memory>
 
 namespace mexido {
 
@@ -42,7 +43,13 @@ bool representations::is_known(std::string_view name) {
 representations::representations(const std::vector<type_representation>& all, schema::schema_set& schemas) {
     for (const auto& [type, name] : all) {
         const qname of{type.uri, type.local};
-        const auto known = schemas.find_type(of).simple;
+        const auto known = [&]() -> std::shared_ptr<const simple_type> {
+            try {
+                return schemas.find_type(of).simple;
+            } catch (const schema_error&) {  // not supported, which only matters where it is used
+                return nullptr;
+            }
+        }();
         entry e{name, std::nullopt, known && known->is_enumeration()};
         if (is_known(name)) e.as = *schemas.find_type({std::string(schema::xs), name}).simple;
         entries_.insert_or_assign(of, std::move(e));

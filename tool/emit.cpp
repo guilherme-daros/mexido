@@ -143,6 +143,7 @@ bool always_present(const schema::grammar& g, int element) {
 }  // namespace
 
 emitter::emitter(std::vector<unit> units, exi_options options) : units_(std::move(units)), options_(std::move(options)) {
+    check_options(options_);
     for (const auto& u : units_) bodies_[u.uri];
 }
 

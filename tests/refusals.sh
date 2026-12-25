@@ -64,6 +64,8 @@ printf 'options represent=xs:decimal\n' >c.conf
 expect "c.conf:1: expected: represent=<type>=<representation>" 1 generate c.conf
 printf 'options represent=Wrong=string\nnamespace urn:example:types types types.hpp\nschema %s/types.xsd\nmessage Folder\n' "$library" >c.conf
 expect "no schema has the simple type 'Wrong'" 1 generate c.conf
+printf 'options represent=xs:decimal=nonsense\nnamespace urn:example:types types types.hpp\nschema %s/types.xsd\nmessage Folder\n' "$library" >c.conf
+expect "EXI has no representation 'nonsense'" 1 generate c.conf
 echo "nonsense" >c.conf
 expect "c.conf:1: unknown directive" 1 generate c.conf
 expect "cannot read" 1 generate missing.conf

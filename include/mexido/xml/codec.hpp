@@ -45,6 +45,8 @@ struct xml_name {
 };
 
 /// Writes the values of a simple type, and of those derived from it, like those of another (EXI 7.4).
+/// A derived type that XML Schema itself defines and EXI writes in its own way is not affected:
+/// xs:integer is derived from xs:decimal, but needs its own entry.
 struct type_representation {
     xml_name type{};
     std::string as{};  // "string", "decimal", "double", "integer", "boolean", "base64Binary", "dateTime", ...

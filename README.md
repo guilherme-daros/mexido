@@ -124,7 +124,8 @@ build/mexido encode prices.xsd prices.xml --represent xs:decimal=string --repres
 A type is `xs:decimal`, `{namespace}name`, or just `name` if it has no namespace. The others to choose from are
 `string`, `boolean`, `decimal`, `double`, `integer`, `base64Binary`, `hexBinary`, `dateTime`, `time`,
 `date`, `gYearMonth`, `gYear`, `gMonthDay`, `gDay` and `gMonth`. A value that would come back as
-another one is refused.
+another one is refused. Of the types derived from it, those that EXI writes in a way of their own need
+their own `--represent`: that of `xs:decimal` does not change `xs:integer`, or what is derived from that.
 
 ### Self-contained elements
 
@@ -217,7 +218,7 @@ refuses the schema. `encode` and `decode` only refuse documents that use such an
 | All data types except the next two, with lists, unions and enumerations | yes | yes |
 | `QName`, `NOTATION` | only with `--keep prefixes` | no |
 | Limits: lengths, ranges and digits of numbers, enumerations, members of a union | enforced | only lengths, ranges of integers, and enumerations |
-| Size of numbers | unlimited | decimals have up to 19 digits on each side of the point; integers are 64 bits wide, or unlimited if the schema sets no limit |
+| Size of numbers | up to 5,000 digits | decimals have up to 19 digits on each side of the point; integers are 64 bits wide, or unlimited if the schema sets no limit |
 | `nillable` | yes | yes, unless the type has required attributes or contains itself |
 | Groups that repeat as a whole (`maxOccurs` above 1 on a `sequence`, `choice` or `group`) | yes | no |
 | `any`, mixed text | yes | messages that use them are rejected |
@@ -253,7 +254,7 @@ Classes also do not check that every required element of an `all` is there.
 - **With `--keep dtd`**, references to entities stay references. EXIficient replaces them.
 - **`NOTATION` enumerations** are written as strings, as EXI 7.2 says. EXIficient writes a number.
 - **Representing a type like another** changes only values of that type. EXIficient then also writes
-  other types without their short forms, so the two may differ. It switches to untyped values for
+  other types without their short forms, and strings with a `pattern` too, so the two may differ. It switches to untyped values for
   those that do not fit, which mexido refuses.
 - **Self-contained elements with `--keep prefixes`** repeat the namespace declarations around them.
   EXIficient leaves them out, so prefixes inside may mean nothing.

@@ -44,6 +44,10 @@ std::string_view without_trailing_zeros(std::string_view digits) {
 
 /// Numbers are converted digit by digit, which would take too long for huge ones.
 constexpr std::size_t max_digits = 5000;
+constexpr std::size_t max_groups = 2373;  // of 7 bits, for that many digits
+
+/// A few bytes of xs:double can stand for a long number. This is more than a double can hold.
+constexpr std::int32_t max_zeros = 400;
 
 void check_size(std::string_view digits) {
     if (digits.size() > max_digits) refuse("numbers with more than {} digits are not supported", max_digits);
@@ -72,7 +76,7 @@ std::string read_unsigned(bit_reader& r) {
         const auto octet = r.bits(8);
         more = (octet & 0x80) != 0;
         groups.push_back(octet & 0x7f);
-        if (groups.size() > max_digits / 3) refuse("numbers with more than {} digits are not supported", max_digits);
+        if (groups.size() > max_groups) refuse("numbers with more than {} digits are not supported", max_digits);
     }
     if (!r.ok()) return "0";
     std::string digits;  // least significant first
@@ -731,7 +735,7 @@ std::string text_for(const simple_type& to, const simple_type& from, const std::
     if (!has_exponent || (!is_whole && to.base != kind::decimal)) return text;
     const auto f = read_floating(text);
     if (!f || f->exponent == floating::special) refuse("'{}' is not {}", text, description(to));
-    if (std::abs(f->exponent) > static_cast<std::int32_t>(max_digits)) check_size(std::string(max_digits + 1, '0'));
+    if (std::abs(f->exponent) > max_zeros) refuse("numbers with an exponent beyond {} are not supported", max_zeros);
     const bool negative = f->mantissa < 0;
     auto digits = std::to_string(f->mantissa).substr(negative ? 1 : 0);
     if (f->exponent >= 0) {
@@ -814,6 +818,7 @@ std::string read(bit_reader& r, const simple_type& type, strings& table, const r
         const auto text = read_plain(r, *other, table, {});
         if (!r.ok()) return "";
         auto value = from_other(type, *other, checked(*other, text));
+        if (!table.may_expand(value.size())) r.fail(errc::output_full);
         to_other(type, *other, value);  // like the writer: "00" is not a way to write 0 as xs:hexBinary
         return value;
     }

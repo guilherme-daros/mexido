@@ -268,6 +268,9 @@ inline bool is_known_entity(std::string_view name) {
 
 // --- both directions ---------------------------------------------------------
 
+/// Throws schema_error if they contradict each other, or say something impossible.
+void check_options(const exi_options& options);
+
 /// What comes before the body, without padding: the cookie, and the options if they are to be there.
 struct stream_header {
     std::vector<std::uint8_t> bytes{};  // the last one may have fewer bits, on the right

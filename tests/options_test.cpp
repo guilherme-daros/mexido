@@ -283,6 +283,26 @@ void check_representations(mexido::xml_codec& maps, mexido::xml_codec& none) {
     } catch (const mexido::document_error&) {
     }
 
+    // Long numbers, which a few bytes can stand for.
+    check_back(maps, "represent=xs:double=decimal", all("<double>1E300</double>"), all("<double>1E300</double>"));
+    check_back(maps, "represent=xs:double=decimal", all("<double>1E-300</double>"), all("<double>1E-300</double>"));
+    check_refused(maps, "represent=xs:double=integer", all("<double>1E4000</double>"), "cannot be written");
+    check_back(maps, "default", all("<integer>" + std::string(5000, '9') + "</integer>"), all("<integer>" + std::string(5000, '9') + "</integer>"));
+    check_refused(maps, "default", all("<integer>" + std::string(5001, '9') + "</integer>"), "5000 digits");
+    maps.set_options(options_of("bytes represent=xs:integer=double"));
+    auto large = maps.encode(all("<integer>1</integer>"));  // ends with the mantissa 1, the exponent 0 and EE twice
+    try {
+        const auto exponent = std::ranges::find_end(large, std::array<std::uint8_t, 4>{0, 1, 0, 0}).begin();
+        CHECK(exponent != large.end());
+        const std::array<std::uint8_t, 2> thousands{0x87, 0x27};
+        large.erase(exponent + 3);
+        large.insert(exponent + 3, thousands.begin(), thousands.end());
+        maps.decode(large);
+        CHECK(false);
+    } catch (const mexido::document_error& e) {
+        CHECK(std::string(e.what()).contains("exponent"));
+    }
+
     // Only what can be written is read: the bytes 00 are the number 0, which has too few digits to be
     // written as bytes.
     maps.set_options(options_of("bytes represent=xs:integer=hexBinary"));
@@ -312,6 +332,7 @@ void check_representations(mexido::xml_codec& maps, mexido::xml_codec& none) {
     refused("represent={urn:m}none=string", "no simple type 'none'");
     refused("represent=xs:decimal=string represent=xs:decimal=double", "two representations");
     refused("represent=name=string header", "has no namespace");
+    refused("represent={http://www.w3.org/2009/exi}a=string header", "the namespace of the header");
     refused("contained=p:r", "'p:r' cannot be the name of an element");
     refused("contained strict", "strict or compressed");
     refused("contained compress", "strict or compressed");

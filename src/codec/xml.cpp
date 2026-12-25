@@ -122,40 +122,6 @@ std::string to_xml(const exi_options& o, content what, bool informed, bool has_g
                        group("common", flag(o.compression, "compression") + flag(what == content::fragment, "fragment") + id), flag(o.strict, "strict"));
 }
 
-void check_options(const exi_options& o) {
-    if (o.strict && (o.comments || o.processing_instructions || o.dtd || o.prefixes)) {
-        throw schema_error("strict EXI cannot keep comments, processing instructions, the DTD or prefixes");
-    }
-    if (o.byte_aligned + o.compression + o.pre_compression > 1) {
-        throw schema_error("EXI can be byte-aligned, compressed or prepared for compression, but only one of them");
-    }
-    if (o.self_contained && (o.strict || has_channels(o))) {
-        throw schema_error("strict or compressed EXI cannot have self-contained elements");
-    }
-    if (!o.self_contained_elements.empty() && !o.self_contained) {
-        throw schema_error("the options name self-contained elements, but do not allow any");
-    }
-    for (const auto& [uri, local] : o.self_contained_elements) {
-        if (is_xml_name(local) && is_xml_text(uri)) continue;
-        throw schema_error(std::format("'{}' cannot be the name of an element", local));
-    }
-    for (auto at = o.representations.begin(); at != o.representations.end(); ++at) {
-        const auto& [uri, local] = at->type;
-        if (!is_xml_name(local) || !is_xml_text(uri)) throw schema_error(std::format("'{}' cannot be the name of a type", local));
-        if (!representations::is_known(at->as)) {
-            throw schema_error(std::format("EXI has no representation '{}'", at->as));
-        }
-        if (std::ranges::contains(o.representations.begin(), at, at->type, &type_representation::type)) {
-            throw schema_error(std::format("two representations for the type '{}'", local));
-        }
-        if (uri.empty() && o.in_header) {
-            throw schema_error(std::format("a header cannot name the type '{}', which has no namespace", local));
-        }
-    }
-    if (o.block_size == 0) throw schema_error("a block needs at least one value");
-    if (o.schema_id && !is_xml_text(*o.schema_id)) throw schema_error("the schema id contains a character that XML does not allow");
-}
-
 /// A part of the schema that is not supported only matters to documents that use it, and is only
 /// noticed then.
 auto of_the_document(auto run) {
@@ -236,12 +202,13 @@ header read_options(xml_codec::state& codec, bit_reader& r) {
     if (o.self_contained && (o.strict || has_channels(o))) {
         throw document_error("the header allows self-contained elements, which strict or compressed EXI cannot have");
     }
+    std::set<std::pair<std::string, std::string>> types;
     for (const auto node : uncommon.children("datatypeRepresentationMap")) {
         const auto type = node.first_child(), as = type.next_sibling();
         type_representation next{name_of(type), name_of(as).local};
         // One of an application is only a problem where it is used.
         if (name_of(as).uri != exi_namespace) next.as = std::format("{{{}}}{}", name_of(as).uri, next.as);
-        if (std::ranges::contains(o.representations, next.type, &type_representation::type)) {
+        if (!types.emplace(next.type.uri, next.type.local).second) {
             throw document_error(std::format("the header has two representations for the type '{}'", next.type.local));
         }
         o.representations.push_back(std::move(next));
@@ -271,6 +238,42 @@ header read_options(xml_codec::state& codec, bit_reader& r) {
 }
 
 }  // namespace
+
+void check_options(const exi_options& o) {
+    if (o.strict && (o.comments || o.processing_instructions || o.dtd || o.prefixes)) {
+        throw schema_error("strict EXI cannot keep comments, processing instructions, the DTD or prefixes");
+    }
+    if (o.byte_aligned + o.compression + o.pre_compression > 1) {
+        throw schema_error("EXI can be byte-aligned, compressed or prepared for compression, but only one of them");
+    }
+    if (o.self_contained && (o.strict || has_channels(o))) {
+        throw schema_error("strict or compressed EXI cannot have self-contained elements");
+    }
+    if (!o.self_contained_elements.empty() && !o.self_contained) {
+        throw schema_error("the options name self-contained elements, but do not allow any");
+    }
+    for (const auto& [uri, local] : o.self_contained_elements) {
+        if (is_xml_name(local) && is_xml_text(uri)) continue;
+        throw schema_error(std::format("'{}' cannot be the name of an element", local));
+    }
+    std::set<std::pair<std::string_view, std::string_view>> types;
+    for (const auto& [type, as] : o.representations) {
+        const auto& [uri, local] = type;
+        if (!is_xml_name(local) || !is_xml_text(uri)) throw schema_error(std::format("'{}' cannot be the name of a type", local));
+        if (!representations::is_known(as)) {
+            throw schema_error(std::format("EXI has no representation '{}'", as));
+        }
+        if (!types.emplace(uri, local).second) {
+            throw schema_error(std::format("two representations for the type '{}'", local));
+        }
+        if ((uri.empty() || uri == exi_namespace) && o.in_header) {
+            throw schema_error(std::format("a header cannot name the type '{}', which has {}", local,
+                                           uri.empty() ? "no namespace" : "the namespace of the header"));
+        }
+    }
+    if (o.block_size == 0) throw schema_error("a block needs at least one value");
+    if (o.schema_id && !is_xml_text(*o.schema_id)) throw schema_error("the schema id contains a character that XML does not allow");
+}
 
 stream_header header_of(const schema::schema_set& schemas, const exi_options& options, content what) {
     check_options(options);

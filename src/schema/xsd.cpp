@@ -171,9 +171,9 @@ std::optional<simple_type> built_in(std::string_view name) {
     } else if (name == "NMTOKENS" || name == "IDREFS" || name == "ENTITIES") {
         out.base = kind::list;
         out.min_length = 1;
+        const auto item = name == "NMTOKENS" ? "NMTOKEN" : name == "IDREFS" ? "IDREF" : "ENTITY";
         out.members.push_back(std::make_shared<const simple_type>(simple_type{
-            .base = kind::string, .name = {std::string(xs), name == "NMTOKENS" ? "NMTOKEN" : "NCName"}, .is_named = true,
-            .bases = built_in_bases(name == "NMTOKENS" ? "NMTOKEN" : "NCName")}));
+            .base = kind::string, .name = {std::string(xs), item}, .is_named = true, .bases = built_in_bases(item)}));
     }
     constexpr std::pair<std::string_view, date_form> dates[]{
         {"dateTime", date_form::date_time}, {"date", date_form::date}, {"time", date_form::time},
@@ -595,9 +595,14 @@ type_ref schema_set::define(pugi::xml_node node, qname name) {
     type_ref out;
     if (tag(node) == "simpleType") {
         if (!in_progress_.insert(node).second) fail("{}: is derived from itself", name.local);
-        auto made = simple(node, name);
-        made.is_named = static_cast<bool>(node.attribute("name"));
-        out.simple = std::make_shared<const simple_type>(std::move(made));
+        try {
+            auto made = simple(node, name);
+            made.is_named = static_cast<bool>(node.attribute("name"));
+            out.simple = std::make_shared<const simple_type>(std::move(made));
+        } catch (...) {
+            in_progress_.erase(node);
+            throw;
+        }
         in_progress_.erase(node);
     } else {
         auto made = std::make_unique<complex_type>();

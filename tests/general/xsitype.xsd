@@ -1,0 +1,10 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:t" targetNamespace="urn:t" elementFormDefault="qualified">
+  <xs:complexType name="Shape" abstract="true"><xs:sequence><xs:element name="id" type="xs:int"/></xs:sequence></xs:complexType>
+  <xs:complexType name="Circle"><xs:complexContent><xs:extension base="Shape"><xs:sequence><xs:element name="r" type="xs:decimal"/></xs:sequence></xs:extension></xs:complexContent></xs:complexType>
+  <xs:complexType name="Square"><xs:complexContent><xs:extension base="Shape"><xs:sequence><xs:element name="side" type="xs:int"/></xs:sequence><xs:attribute name="tilt" type="xs:int"/></xs:extension></xs:complexContent></xs:complexType>
+  <xs:element name="shape" type="Shape"/>
+  <xs:element name="drawing"><xs:complexType><xs:sequence><xs:element ref="shape" maxOccurs="unbounded"/><xs:element name="plain" type="Circle" minOccurs="0" nillable="true"/></xs:sequence></xs:complexType></xs:element>
+  <xs:element name="value" type="xs:anySimpleType"/>
+  <xs:element name="number" type="xs:decimal"/>
+  <xs:element name="anything"/>
+</xs:schema>

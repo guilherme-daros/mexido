@@ -1,0 +1,22 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:t" targetNamespace="urn:t" elementFormDefault="qualified">
+  <xs:element name="pairs"><xs:complexType><xs:sequence maxOccurs="unbounded"><xs:element name="a" type="xs:int"/><xs:element name="b" type="xs:int" minOccurs="0"/></xs:sequence></xs:complexType></xs:element>
+  <xs:element name="bounded"><xs:complexType><xs:sequence minOccurs="2" maxOccurs="3"><xs:element name="a" type="xs:int"/><xs:element name="b" type="xs:int" minOccurs="0" maxOccurs="2"/></xs:sequence></xs:complexType></xs:element>
+  <xs:element name="choices"><xs:complexType><xs:choice minOccurs="0" maxOccurs="unbounded"><xs:element name="a" type="xs:int"/><xs:element name="b" type="xs:int"/><xs:element name="c" type="xs:int" maxOccurs="2"/></xs:choice></xs:complexType></xs:element>
+  <xs:element name="four"><xs:complexType><xs:choice minOccurs="2" maxOccurs="4"><xs:element name="a" type="xs:int"/><xs:element name="b" type="xs:int"/></xs:choice></xs:complexType></xs:element>
+  <xs:element name="nested"><xs:complexType><xs:sequence><xs:element name="x" type="xs:int"/><xs:choice maxOccurs="2"><xs:sequence><xs:element name="a" type="xs:int"/><xs:element name="b" type="xs:int"/></xs:sequence><xs:sequence maxOccurs="unbounded"><xs:element name="c" type="xs:int"/><xs:element name="d" type="xs:int"/></xs:sequence></xs:choice><xs:element name="y" type="xs:int" minOccurs="0"/></xs:sequence></xs:complexType></xs:element>
+  <xs:element name="optionalBody"><xs:complexType><xs:sequence minOccurs="2" maxOccurs="3"><xs:element name="a" type="xs:int" minOccurs="0"/><xs:element name="b" type="xs:int" minOccurs="0"/></xs:sequence></xs:complexType></xs:element>
+  <xs:element name="all"><xs:complexType><xs:all><xs:element name="a" type="xs:int"/><xs:element name="b" type="xs:int" minOccurs="0"/><xs:element name="c" type="xs:int"/></xs:all></xs:complexType></xs:element>
+  <xs:element name="allOptional"><xs:complexType><xs:all minOccurs="0"><xs:element name="a" type="xs:int"/><xs:element name="b" type="xs:int"/></xs:all></xs:complexType></xs:element>
+  <xs:element name="none"><xs:complexType><xs:sequence><xs:element name="a" type="xs:int" minOccurs="0" maxOccurs="0"/><xs:element name="b" type="xs:int"/></xs:sequence></xs:complexType></xs:element>
+  <xs:element name="emptyGroup"><xs:complexType><xs:sequence><xs:choice minOccurs="0"/><xs:sequence/><xs:element name="b" type="xs:int"/></xs:sequence></xs:complexType></xs:element>
+  <xs:group name="G"><xs:sequence><xs:element name="a" type="xs:int"/><xs:element name="b" type="xs:int" minOccurs="0"/></xs:sequence></xs:group>
+  <xs:group name="All"><xs:all><xs:element name="a" type="xs:int"/><xs:element name="b" type="xs:int"/></xs:all></xs:group>
+  <xs:element name="named"><xs:complexType><xs:sequence><xs:element name="x" type="xs:int"/><xs:group ref="G" maxOccurs="2"/><xs:element name="y" type="xs:int" minOccurs="0"/></xs:sequence></xs:complexType></xs:element>
+  <xs:element name="namedAll"><xs:complexType><xs:group ref="All"/></xs:complexType></xs:element>
+  <xs:element name="onlyGroup"><xs:complexType><xs:group ref="G"/></xs:complexType></xs:element>
+  <xs:complexType name="Node"><xs:sequence><xs:element name="label" type="xs:string"/><xs:element name="node" type="Node" minOccurs="0" maxOccurs="unbounded"/></xs:sequence><xs:attribute name="n" type="xs:int"/></xs:complexType>
+  <xs:element name="node" type="Node"/>
+  <xs:element name="tree"><xs:complexType><xs:sequence><xs:element ref="tree" minOccurs="0" maxOccurs="2"/></xs:sequence></xs:complexType></xs:element>
+  <xs:element name="head" type="xs:int"/><xs:element name="also" type="xs:int" substitutionGroup="head"/><xs:element name="zed" type="xs:byte" substitutionGroup="also"/>
+  <xs:element name="heads"><xs:complexType><xs:sequence><xs:element ref="head" minOccurs="0" maxOccurs="unbounded"/></xs:sequence></xs:complexType></xs:element>
+</xs:schema>

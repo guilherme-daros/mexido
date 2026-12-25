@@ -1,0 +1,4 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:t" targetNamespace="urn:t">
+  <xs:include schemaLocation="parts.xsd"/>
+  <xs:complexType name="Local"><xs:sequence><xs:element name="unqualified" type="xs:int"/><xs:element name="qualified" type="xs:int" form="qualified"/></xs:sequence></xs:complexType>
+</xs:schema>

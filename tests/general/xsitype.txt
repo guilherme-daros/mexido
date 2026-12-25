@@ -1,0 +1,11 @@
+<shape xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="Circle"><id>1</id><r>2.5</r></shape>
+<drawing xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><shape xsi:type="Square" tilt="4"><id>1</id><side>2</side></shape><shape xsi:type="Circle"><id>1</id><r>2.5</r></shape><plain><id>3</id><r>1</r></plain></drawing>
+<drawing xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><shape xsi:type="Square"><id>1</id><side>2</side></shape><plain xsi:type="Circle" xsi:nil="true"/></drawing>
+<value xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:int">5</value>
+<value xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:dateTime">2024-01-01T00:00:00Z</value>
+<value xmlns="urn:t">5</value>
+<number xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema" xsi:type="xs:unsignedByte">5</number>
+<anything xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="Square"><id>1</id><side>2</side></anything>
+<anything xmlns="urn:t"/>
+<anything xmlns="urn:t">text</anything>
+<anything xmlns="urn:t" q="1"><number>5</number>and<other xmlns=""><x a="1"/><x a="2"/></other></anything>

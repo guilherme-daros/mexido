@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Without target namespace: takes that of the schema that includes it. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:simpleType name="PinType">
+    <xs:restriction base="xs:string"><xs:pattern value="[0-9]{4}"/></xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="PercentType">
+    <xs:restriction base="xs:integer"><xs:minInclusive value="0"/><xs:maxInclusive value="100"/></xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="ColorType">
+    <xs:restriction base="xs:string"><xs:enumeration value="red"/><xs:enumeration value="green"/><xs:enumeration value="blue"/></xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="ColorsType"><xs:list itemType="ColorType"/></xs:simpleType>
+</xs:schema>

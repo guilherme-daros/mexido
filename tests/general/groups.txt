@@ -1,0 +1,26 @@
+<pairs xmlns="urn:t"><a>1</a></pairs>
+<pairs xmlns="urn:t"><a>1</a><b>2</b><a>3</a><a>4</a><b>5</b></pairs>
+<bounded xmlns="urn:t"><a>1</a><a>2</a></bounded>
+<bounded xmlns="urn:t"><a>1</a><b>1</b><b>1</b><a>2</a><b>9</b><a>3</a><b>4</b></bounded>
+<choices xmlns="urn:t"/>
+<choices xmlns="urn:t"><b>1</b><a>1</a><c>1</c><c>2</c><c>3</c><a>1</a></choices>
+<four xmlns="urn:t"><a>1</a><b>2</b></four>
+<four xmlns="urn:t"><a>1</a><a>2</a><b>3</b><b>4</b></four>
+<nested xmlns="urn:t"><x>1</x><a>1</a><b>1</b></nested>
+<nested xmlns="urn:t"><x>1</x><c>1</c><d>1</d><c>1</c><d>1</d><a>1</a><b>1</b><y>2</y></nested>
+<optionalBody xmlns="urn:t"/>
+<optionalBody xmlns="urn:t"><a>1</a><b>1</b><b>2</b><a>3</a></optionalBody>
+<all xmlns="urn:t"><a>1</a><b>2</b><c>3</c></all>
+<all xmlns="urn:t"><c>1</c><a>2</a></all>
+<allOptional xmlns="urn:t"/>
+<allOptional xmlns="urn:t"><b>1</b><a>1</a></allOptional>
+<none xmlns="urn:t"><b>1</b></none>
+<emptyGroup xmlns="urn:t"><b>1</b></emptyGroup>
+<named xmlns="urn:t"><x>1</x><a>1</a><a>2</a><b>3</b><y>4</y></named>
+<namedAll xmlns="urn:t"><b>1</b><a>1</a></namedAll>
+<onlyGroup xmlns="urn:t"><a>1</a></onlyGroup>
+<node xmlns="urn:t" n="1"><label>r</label><node><label>s</label></node><node n="3"><label>t</label><node><label>u</label></node></node></node>
+<tree xmlns="urn:t"><tree><tree/></tree><tree/></tree>
+<heads xmlns="urn:t"><zed>1</zed><head>2</head><also>3</also></heads>
+fragment:<label xmlns="urn:t">x</label>
+fragment:<y xmlns="urn:t">5</y>

@@ -1,0 +1,5 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:element name="root" type="Root"/>
+  <xs:complexType name="Root"><xs:sequence><xs:element name="a" type="xs:int"/><xs:any minOccurs="0"/></xs:sequence><xs:attribute name="k" type="xs:int"/></xs:complexType>
+  <xs:complexType name="More"><xs:complexContent><xs:extension base="Root"><xs:sequence><xs:element name="z" type="xs:int"/></xs:sequence></xs:extension></xs:complexContent></xs:complexType>
+</xs:schema>

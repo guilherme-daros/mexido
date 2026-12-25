@@ -23,6 +23,7 @@ enum class errc : std::uint8_t {
     string_table_hit,      // the value string table is not supported
     invalid_character,     // a string contains something that is not a Unicode character
     arena_full,            // the caller's arena is too small
+    too_deep,              // an element that contains itself does so more than max_nesting times
     // both
     value_out_of_range,    // a number or enumeration outside its schema type
     length_out_of_range,   // a string or binary value of a length the schema forbids
@@ -44,6 +45,7 @@ constexpr std::string_view to_string(errc e) {
         case errc::string_table_hit: return "string_table_hit";
         case errc::invalid_character: return "invalid_character";
         case errc::arena_full: return "arena_full";
+        case errc::too_deep: return "too_deep";
         case errc::value_out_of_range: return "value_out_of_range";
         case errc::length_out_of_range: return "length_out_of_range";
     }

@@ -1,0 +1,22 @@
+<any xmlns="urn:t"/>
+<any xmlns="urn:t"><known>5</known></any>
+<any xmlns="urn:t"><known>5</known><new/><known>6</known></any>
+<any xmlns="urn:t"><u xmlns="urn:u">t</u><u xmlns="urn:u">t</u></any>
+<any xmlns="urn:t"><u xmlns="urn:u" a="1" b="2">t<v/>w<v>1</v><v>2</v><known xmlns="urn:t">7</known></u><u xmlns="urn:u" b="3" a="1"/><u xmlns="urn:u"><v/><v/></u></any>
+<any xmlns="urn:t"><u xmlns=""><u><u/></u></u></any>
+<any xmlns="urn:t"><u xmlns="" a="1"/><u xmlns="" a="1" c="2"/><u xmlns="" c="1"/><u xmlns=""/></any>
+<any xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><u xmlns="" xsi:nil="true"/><u xmlns="" xsi:nil="true"/></any>
+<any xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema"><u xmlns="" xsi:type="xs:int">5</u><u xmlns="" xsi:type="xs:int">6</u><u xmlns="">z</u></any>
+<any xmlns="urn:t"><w:x xmlns:w="urn:t">hello</w:x></any>
+<other xmlns="urn:t"><a>1</a><q xmlns="urn:q" k="1">2</q><b>3</b></other>
+<listed xmlns="urn:t"><a>1</a><x xmlns="urn:a"/><x xmlns="urn:z"/><x xmlns=""/></listed>
+<listed xmlns="urn:t"><known>1</known></listed>
+<mixed xmlns="urn:t"/>
+<mixed xmlns="urn:t">hello</mixed>
+<mixed xmlns="urn:t" k="1">a<i>b</i>c<i>d</i> </mixed>
+<mixed xmlns="urn:t"> a <i>b</i> <i>c</i> z </mixed>
+<mixed xmlns="urn:t"> </mixed>
+<mixed xmlns="urn:t"> <i>b</i></mixed>
+<mixedReq xmlns="urn:t" k="1">a<i>b</i>c</mixedReq>
+<mixedMore xmlns="urn:t">a<i>b</i>c<j>1</j>d</mixedMore>
+<mixed xmlns="urn:t">a<!-- c -->b<![CDATA[<c>]]>d</mixed>

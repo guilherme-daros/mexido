@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What library.xsd leaves out: the other data types, and the other ways to put types together. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:example:types" targetNamespace="urn:example:types"
+           elementFormDefault="qualified">
+  <xs:include schemaLocation="types_common.xsd"/>
+
+  <xs:element name="Values">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Price" type="xs:decimal"/>
+        <xs:element name="Ratio" type="xs:double"/>
+        <xs:element name="At" type="xs:dateTime"/>
+        <xs:element name="Day" type="xs:date" minOccurs="0"/>
+        <xs:element name="Opens" type="xs:time" minOccurs="0"/>
+        <xs:element name="Year" type="xs:gYear" minOccurs="0"/>
+        <xs:element name="Birthday" type="xs:gMonthDay" minOccurs="0"/>
+        <xs:element name="Pin" type="PinType"/>
+        <xs:element name="Numbers" minOccurs="0">
+          <xs:simpleType><xs:list itemType="xs:int"/></xs:simpleType>
+        </xs:element>
+        <xs:element name="Colors" type="ColorsType" minOccurs="0" maxOccurs="2"/>
+        <xs:element name="Either" minOccurs="0">
+          <xs:simpleType><xs:union memberTypes="xs:int ColorType"/></xs:simpleType>
+        </xs:element>
+        <xs:element name="Huge" type="xs:positiveInteger" minOccurs="0"/>
+        <xs:element name="Small" type="PercentType"/>
+        <xs:element name="Flag" minOccurs="0">
+          <xs:simpleType><xs:restriction base="xs:boolean"><xs:pattern value="true|false"/></xs:restriction></xs:simpleType>
+        </xs:element>
+        <xs:element name="Volts" minOccurs="0">
+          <xs:simpleType>
+            <xs:restriction base="xs:int"><xs:enumeration value="230"/><xs:enumeration value="400"/></xs:restriction>
+          </xs:simpleType>
+        </xs:element>
+        <xs:element name="Words" type="xs:NMTOKENS" minOccurs="0"/>
+        <xs:element name="Keys" minOccurs="0">
+          <xs:simpleType><xs:list itemType="xs:hexBinary"/></xs:simpleType>
+        </xs:element>
+        <xs:element name="Anything" type="xs:anySimpleType" minOccurs="0"/>
+      </xs:sequence>
+      <xs:attribute name="version" type="xs:decimal" default="1.0"/>
+    </xs:complexType>
+  </xs:element>
+
+  <!-- Contains itself twice: directly, and by way of another type. -->
+  <xs:complexType name="FolderType">
+    <xs:sequence>
+      <xs:group ref="NameGroup"/>
+      <xs:element name="Folder" type="FolderType" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:element name="Link" type="LinkType" minOccurs="0"/>
+    </xs:sequence>
+    <xs:attributeGroup ref="Flags"/>
+  </xs:complexType>
+  <xs:complexType name="LinkType">
+    <xs:sequence><xs:element name="Target" type="FolderType" minOccurs="0"/></xs:sequence>
+  </xs:complexType>
+  <xs:element name="Folder" type="FolderType"/>
+  <xs:group name="NameGroup">
+    <xs:sequence><xs:element name="Name" type="xs:token"/><xs:element name="Note" type="xs:string" minOccurs="0"/></xs:sequence>
+  </xs:group>
+  <xs:attributeGroup name="Flags"><xs:attribute name="hidden" type="xs:boolean"/></xs:attributeGroup>
+
+  <xs:element name="Settings">
+    <xs:complexType>
+      <xs:all>
+        <xs:element name="Speed" type="PercentType"/>
+        <xs:element name="Limit" type="xs:int" nillable="true"/>
+        <xs:element name="Owner" type="OwnerType" nillable="true" minOccurs="0"/>
+      </xs:all>
+    </xs:complexType>
+  </xs:element>
+  <xs:complexType name="OwnerType">
+    <xs:sequence><xs:element name="Id" type="xs:int"/></xs:sequence>
+    <xs:attribute name="since" type="xs:gYear"/>
+    <xs:attribute name="until" type="xs:gYear"/>
+  </xs:complexType>
+</xs:schema>

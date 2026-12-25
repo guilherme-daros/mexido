@@ -1,0 +1,4 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:other" targetNamespace="urn:other" elementFormDefault="qualified">
+  <xs:include schemaLocation="parts_common.xsd"/>
+  <xs:element name="pair"><xs:complexType><xs:sequence><xs:element ref="level" maxOccurs="2"/></xs:sequence></xs:complexType></xs:element>
+</xs:schema>

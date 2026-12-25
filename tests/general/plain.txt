@@ -1,0 +1,4 @@
+<root k="1"><a>1</a></root>
+<root><a>1</a><b xmlns="urn:b"/></root>
+<root xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="More"><a>1</a><b xmlns="urn:b"/><z>2</z></root>
+fragment:<a>1</a>

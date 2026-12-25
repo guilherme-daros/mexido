@@ -3,12 +3,12 @@
 #include <algorithm>
 #include <format>
 #include <functional>
+#include <iterator>
+#include <tuple>
 #include <utility>
 
 namespace mexido::schema {
 namespace {
-
-constexpr std::string_view xs = "http://www.w3.org/2001/XMLSchema";
 
 template <class... Args>
 [[noreturn]] void fail(std::format_string<Args...> text, Args&&... args) {
@@ -51,27 +51,27 @@ std::vector<pugi::xml_node> children(pugi::xml_node node) {
     return out;
 }
 
-pugi::xml_node only_child(pugi::xml_node node, std::string_view expected, const qname& name) {
-    const auto all = children(node);
-    if (all.size() != 1) fail("{}: <{}> needs one child", name.local, tag(node));
-    if (tag(all[0]) != expected) refuse("{}: unsupported <{}>", name.local, tag(all[0]));
-    return all[0];
-}
+/// Not found on disk: xml.xsd is usually imported by its address on the web.
+constexpr std::string_view xml_namespace = "http://www.w3.org/XML/1998/namespace";
+constexpr std::string_view xml_schema = R"(<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    targetNamespace="http://www.w3.org/XML/1998/namespace">
+  <xs:attribute name="lang"><xs:simpleType><xs:union memberTypes="xs:language">
+    <xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value=""/></xs:restriction></xs:simpleType>
+  </xs:union></xs:simpleType></xs:attribute>
+  <xs:attribute name="space"><xs:simpleType><xs:restriction base="xs:NCName">
+    <xs:enumeration value="default"/><xs:enumeration value="preserve"/>
+  </xs:restriction></xs:simpleType></xs:attribute>
+  <xs:attribute name="base" type="xs:anyURI"/>
+  <xs:attribute name="id" type="xs:ID"/>
+  <xs:attributeGroup name="specialAttrs" xmlns:xml="http://www.w3.org/XML/1998/namespace">
+    <xs:attribute ref="xml:base"/><xs:attribute ref="xml:lang"/><xs:attribute ref="xml:space"/><xs:attribute ref="xml:id"/>
+  </xs:attributeGroup>
+</xs:schema>)";
 
 /// The target namespace of the schema that a node is in.
 std::string target_of(pugi::xml_node node) {
     while (tag(node) != "schema") node = node.parent();
     return node.attribute("targetNamespace").value();
-}
-
-bool is_opaque(const particle& p) {
-    return p.what == particle::form::element ? !p.type : std::ranges::all_of(p.items, is_opaque);
-}
-
-void make_opaque(particle& p, const std::string& why) {
-    for (auto& item : p.items) make_opaque(item, why);
-    if (p.type) p.why = why;
-    p.type = {};
 }
 
 bool is_true(pugi::xml_attribute a) {
@@ -107,26 +107,137 @@ std::uint32_t max_occurs(pugi::xml_node node, const qname& where) {
     return text == "unbounded" ? unbounded : count(text, where);
 }
 
+/// The built-in types and what each is derived from.
+constexpr std::pair<std::string_view, std::string_view> hierarchy[]{
+    {"anySimpleType", ""},
+    {"string", "anySimpleType"}, {"normalizedString", "string"}, {"token", "normalizedString"},
+    {"language", "token"}, {"NMTOKEN", "token"}, {"Name", "token"}, {"NCName", "Name"},
+    {"ID", "NCName"}, {"IDREF", "NCName"}, {"ENTITY", "NCName"},
+    {"NMTOKENS", "anySimpleType"}, {"IDREFS", "anySimpleType"}, {"ENTITIES", "anySimpleType"},
+    {"duration", "anySimpleType"}, {"anyURI", "anySimpleType"}, {"boolean", "anySimpleType"},
+    {"hexBinary", "anySimpleType"}, {"base64Binary", "anySimpleType"},
+    {"float", "anySimpleType"}, {"double", "anySimpleType"},
+    {"dateTime", "anySimpleType"}, {"date", "anySimpleType"}, {"time", "anySimpleType"},
+    {"gYear", "anySimpleType"}, {"gYearMonth", "anySimpleType"}, {"gMonth", "anySimpleType"},
+    {"gMonthDay", "anySimpleType"}, {"gDay", "anySimpleType"},
+    {"decimal", "anySimpleType"}, {"integer", "decimal"}, {"long", "integer"}, {"int", "long"}, {"short", "int"},
+    {"byte", "short"}, {"nonNegativeInteger", "integer"}, {"positiveInteger", "nonNegativeInteger"},
+    {"unsignedLong", "nonNegativeInteger"}, {"unsignedInt", "unsignedLong"}, {"unsignedShort", "unsignedInt"},
+    {"unsignedByte", "unsignedShort"}, {"nonPositiveInteger", "integer"}, {"negativeInteger", "nonPositiveInteger"}};
+
+std::vector<qname> built_in_bases(std::string_view name) {
+    std::vector<qname> out;
+    for (;;) {
+        const auto* found = std::ranges::find(hierarchy, name, &std::pair<std::string_view, std::string_view>::first);
+        if (found == std::end(hierarchy) || found->second.empty()) return out;
+        name = found->second;
+        out.push_back({std::string(xs), std::string(name)});
+    }
+}
+
 std::optional<simple_type> built_in(std::string_view name) {
-    const auto integer = [](int bits, bool is_signed) {
-        const wide size = wide{1} << (is_signed ? bits - 1 : bits);
-        return simple_type{.base = kind::integer, .lo = is_signed ? -size : 0, .hi = size - 1};
+    const auto bases = built_in_bases(name);
+    if (bases.empty() && name != "anySimpleType") return std::nullopt;
+    const auto is_a = [&](std::string_view other) {
+        return name == other || std::ranges::contains(bases, other, &qname::local);
     };
-    if (name == "byte") return integer(8, true);
-    if (name == "short") return integer(16, true);
-    if (name == "int") return integer(32, true);
-    if (name == "long") return integer(64, true);
-    if (name == "unsignedByte") return integer(8, false);
-    if (name == "unsignedShort") return integer(16, false);
-    if (name == "unsignedInt") return integer(32, false);
-    if (name == "unsignedLong") return integer(64, false);
-    if (name == "string" || name == "ID") return simple_type{.base = kind::string};
-    if (name == "anyURI") return simple_type{.base = kind::uri};
-    if (name == "boolean") return simple_type{.base = kind::boolean};
-    if (name == "integer") return simple_type{.base = kind::big_integer};
-    if (name == "hexBinary") return simple_type{.base = kind::hex};
-    if (name == "base64Binary") return simple_type{.base = kind::base64};
-    return std::nullopt;
+    simple_type out{.base = kind::string, .name = {std::string(xs), std::string(name)}, .bases = bases};
+    if (is_a("integer")) {
+        out.base = kind::integer;
+        constexpr std::pair<std::string_view, int> sizes[]{
+            {"byte", 7}, {"short", 15}, {"int", 31}, {"long", 63},
+            {"unsignedByte", 8}, {"unsignedShort", 16}, {"unsignedInt", 32}, {"unsignedLong", 64}};
+        for (const auto& [type, bits] : sizes) {
+            if (type == name) out.hi = (wide{1} << bits) - 1;
+        }
+        if (is_a("long")) out.lo = -out.hi - 1;
+        if (is_a("nonNegativeInteger")) out.lo = name == "positiveInteger" ? 1 : 0;
+        if (is_a("nonPositiveInteger")) out.hi = name == "negativeInteger" ? -1 : 0;
+    } else if (name == "decimal") {
+        out.base = kind::decimal;
+    } else if (name == "float" || name == "double") {
+        out.base = kind::floating;
+    } else if (name == "anyURI") {
+        out.base = kind::uri;
+    } else if (name == "boolean") {
+        out.base = kind::boolean;
+    } else if (name == "hexBinary") {
+        out.base = kind::hex;
+    } else if (name == "base64Binary") {
+        out.base = kind::base64;
+    } else if (name == "NMTOKENS" || name == "IDREFS" || name == "ENTITIES") {
+        out.base = kind::list;
+        out.min_length = 1;
+        out.members.push_back(std::make_shared<const simple_type>(simple_type{
+            .base = kind::string, .name = {std::string(xs), name == "NMTOKENS" ? "NMTOKEN" : "NCName"},
+            .bases = built_in_bases(name == "NMTOKENS" ? "NMTOKEN" : "NCName")}));
+    }
+    constexpr std::pair<std::string_view, date_form> dates[]{
+        {"dateTime", date_form::date_time}, {"date", date_form::date}, {"time", date_form::time},
+        {"gYear", date_form::year}, {"gYearMonth", date_form::year_month}, {"gMonth", date_form::month},
+        {"gMonthDay", date_form::month_day}, {"gDay", date_form::day}};
+    for (const auto& [type, form] : dates) {
+        if (type != name) continue;
+        out.base = kind::date_time;
+        out.form = form;
+    }
+    return out;
+}
+
+/// Splits at white space.
+std::vector<std::string> words(std::string_view text) {
+    std::vector<std::string> out(1);
+    for (const char c : text) {
+        if (c != ' ' && c != '\t' && c != '\n' && c != '\r') {
+            out.back() += c;
+        } else if (!out.back().empty()) {
+            out.emplace_back();
+        }
+    }
+    if (out.back().empty()) out.pop_back();
+    return out;
+}
+
+/// What a wildcard says, in the schema of `ns`.
+namespaces constraint(pugi::xml_node node, const std::string& ns) {
+    const std::string_view text = node.attribute("namespace").as_string("##any");
+    if (text == "##any") return {};
+    if (text == "##other") return {namespaces::form::other, {ns}};
+    namespaces out{namespaces::form::listed, {}};
+    for (const auto& word : words(text)) {
+        const auto uri = word == "##targetNamespace" ? ns : word == "##local" ? "" : word;
+        if (!std::ranges::contains(out.uris, uri)) out.uris.push_back(uri);
+    }
+    return out;
+}
+
+using form = namespaces::form;
+
+/// Of the wildcards of several attribute groups.
+namespaces both(const namespaces& a, const namespaces& b) {
+    if (a.what == form::any || a == b) return b;
+    if (b.what == form::any) return a;
+    if (a.what == form::other && b.what == form::other) refuse("wildcards of different namespaces are combined");
+    const auto& listed = a.what == form::listed ? a : b;
+    const auto& other = a.what == form::listed ? b : a;
+    namespaces out{form::listed, {}};
+    for (const auto& uri : listed.uris) {
+        if (other.matches(uri)) out.uris.push_back(uri);
+    }
+    return out;
+}
+
+/// Of a type and the one it extends.
+namespaces either(const namespaces& a, const namespaces& b) {
+    if (a.what == form::any || b.what == form::any) return {};
+    if (a == b) return a;
+    if (a.what == form::listed && b.what == form::listed) {
+        auto out = a;
+        std::ranges::copy_if(b.uris, std::back_inserter(out.uris),
+                             [&](const auto& uri) { return !std::ranges::contains(a.uris, uri); });
+        return out;
+    }
+    refuse("wildcards of different namespaces are combined");
 }
 
 }  // namespace
@@ -153,6 +264,15 @@ std::string to_string(wide value) {
     return out;
 }
 
+bool operator==(const simple_type& a, const simple_type& b) {
+    const auto parts = [](const simple_type& t) {
+        return std::tie(t.base, t.name, t.form, t.lo, t.hi, t.lower, t.upper, t.total_digits, t.fraction_digits,
+                        t.min_length, t.max_length, t.values, t.has_pattern, t.characters);
+    };
+    return parts(a) == parts(b) &&
+           std::ranges::equal(a.members, b.members, [](const auto& x, const auto& y) { return *x == *y; });
+}
+
 bool operator==(const type_ref& a, const type_ref& b) {
     if (!a.simple != !b.simple || !a.complex != !b.complex) return false;
     if (a.simple) return a.simple == b.simple || *a.simple == *b.simple;
@@ -161,13 +281,33 @@ bool operator==(const type_ref& a, const type_ref& b) {
 }
 
 bool operator==(const particle& a, const particle& b) {
-    return a.what == b.what && a.min == b.min && a.max == b.max && a.name == b.name && a.type == b.type &&
-           a.attribute == b.attribute && a.text == b.text && a.items == b.items;
+    const auto parts = [](const particle& p) {
+        return std::tie(p.what, p.min, p.max, p.name, p.type, p.attribute, p.text, p.nillable, p.default_value, p.fixed,
+                        p.any, p.items);
+    };
+    return parts(a) == parts(b);
 }
 
 bool operator==(const complex_type& a, const complex_type& b) {
-    return a.name == b.name && a.content == b.content && a.attributes == b.attributes && a.abstract == b.abstract &&
-           a.mixed == b.mixed;
+    // Types may contain themselves: a comparison that is already going on decides elsewhere.
+    static thread_local std::set<std::pair<const complex_type*, const complex_type*>> comparing;
+    const std::pair key(&a, &b);
+    if (!comparing.insert(key).second) return true;
+    const auto parts = [](const complex_type& t) {
+        return std::tie(t.name, t.content, t.attributes, t.any_attribute, t.abstract, t.mixed);
+    };
+    const bool same = parts(a) == parts(b);
+    comparing.erase(key);
+    return same;
+}
+
+bool namespaces::matches(std::string_view uri) const {
+    switch (what) {
+        case form::any: return true;
+        case form::other: return !uri.empty() && uri != uris[0];
+        case form::listed: return std::ranges::contains(uris, uri);
+    }
+    return false;
 }
 
 // --- loading -----------------------------------------------------------------
@@ -175,7 +315,7 @@ bool operator==(const complex_type& a, const complex_type& b) {
 schema_set::schema_set(const std::filesystem::path& main, std::vector<std::filesystem::path> search,
                        std::set<qname> opaque, bool lenient)
     : opaque_(std::move(opaque)), lenient_(lenient), search_(std::move(search)) {
-    target_namespace_ = load(main);
+    target_namespace_ = load(main, nullptr);
     for (const auto& [name, node] : elements_) {
         if (node.attribute("substitutionGroup")) {
             substitutes_[resolve_attribute(node, "substitutionGroup")].push_back(name);
@@ -183,45 +323,92 @@ schema_set::schema_set(const std::filesystem::path& main, std::vector<std::files
     }
 }
 
-std::string schema_set::load(const std::filesystem::path& path) {
-    loaded_.insert(std::filesystem::weakly_canonical(path));
+/// `including` is the target namespace of the schema that includes this one. Returns its own.
+std::string schema_set::load(const std::filesystem::path& path, const std::string* including) {
     auto& document = *documents_.emplace_back(std::make_unique<pugi::xml_document>());
-    if (const auto result = document.load_file(path.c_str()); !result) {
-        fail("{}: {} (at byte {})", path.string(), result.description(), result.offset);
-    }
-    const auto root = document.document_element();
+    const auto result = path.empty() ? document.load_buffer(xml_schema.data(), xml_schema.size())
+                                     : document.load_file(path.c_str());
+    if (!result) fail("{}: {} (at byte {})", path.string(), result.description(), result.offset);
+    auto root = document.document_element();
     if (tag(root) != "schema") fail("{}: not an XML schema", path.string());
+    if (including && !root.attribute("targetNamespace") && !including->empty()) {
+        // It takes the namespace of the other one, also in its references without prefix.
+        root.append_attribute("targetNamespace") = including->c_str();
+        if (!root.attribute("xmlns")) root.append_attribute("xmlns") = including->c_str();
+    }
     const std::string ns = root.attribute("targetNamespace").value();
-    qualified_attributes_[ns] = std::string_view(root.attribute("attributeFormDefault").value()) == "qualified";
-    qualified_elements_[ns] = std::string_view(root.attribute("elementFormDefault").value()) == "qualified";
+    if (including && ns != *including) fail("{}: included, but for another namespace", path.string());
+    if (!path.empty()) loaded_.emplace(std::filesystem::weakly_canonical(path), ns);
 
-    const std::function<void(pugi::xml_node)> collect = [&](pugi::xml_node node) {
-        if (tag(node) == "element" && node.attribute("name")) {
-            declared_[declared_name(node, ns)].push_back(node);
-        }
-        for (const auto child : node.children()) collect(child);
-    };
-    collect(root);
+    names_[ns];
+    for (const auto node : children(root)) collect_names(node, ns);
 
     for (const auto node : children(root)) {
         const auto what = tag(node);
-        if (what == "import") {
-            const auto file = find(path, node.attribute("schemaLocation").value());
-            if (!loaded_.contains(std::filesystem::weakly_canonical(file))) load(file);
-        } else if (what == "element" || what == "complexType" || what == "simpleType") {
-            const qname name{ns, node.attribute("name").value()};
-            if (!(what == "element" ? elements_ : type_nodes_).emplace(name, node).second) {
-                fail("{}: '{}' is defined twice", path.string(), name.local);
+        const qname name{ns, node.attribute("name").value()};
+        const auto add = [&](auto& known) {
+            if (name.local.empty()) fail("{}: <{}> without a name", path.string(), what);
+            if (!known.emplace(name, node).second) fail("{}: '{}' is defined twice", path.string(), name.local);
+        };
+        if (what == "import" || what == "include") {
+            const std::string location = node.attribute("schemaLocation").value();
+            const bool include = what == "include";
+            const std::string_view other = node.attribute("namespace").value();
+            if (location.empty()) {
+                if (include) fail("{}: include without schemaLocation", path.string());
+                continue;  // only announces the namespace; whatever is missing is reported when used
             }
-        } else {
+            if (other == xml_namespace && !include) {
+                if (!names_.contains(std::string(xml_namespace))) load({}, nullptr);
+                continue;
+            }
+            const auto file = find(path, location);
+            const std::string expected(include ? std::string_view(ns) : other);
+            if (loaded_.contains({std::filesystem::weakly_canonical(file), expected})) continue;
+            const auto found = load(file, include ? &ns : nullptr);
+            if (found != expected) fail("{}: {} is for the namespace '{}'", path.string(), location, found);
+        } else if (what == "element") {
+            add(elements_);
+        } else if (what == "complexType" || what == "simpleType") {
+            add(type_nodes_);
+        } else if (what == "attribute") {
+            add(attributes_);
+        } else if (what == "group") {
+            add(groups_);
+        } else if (what == "attributeGroup") {
+            add(attribute_groups_);
+        } else if (what != "notation") {
             fail("{}: unsupported top-level <{}>", path.string(), what);
         }
     }
     return ns;
 }
 
+/// For the event codes of fragments and the name tables.
+void schema_set::collect_names(pugi::xml_node node, const std::string& ns) {
+    const auto what = tag(node);
+    if (node.attribute("name")) {
+        if (what == "element" || what == "attribute") {
+            const auto name = declared_name(node, ns);
+            if (what == "element") declared_[name].push_back(node);
+            names_[name.uri].insert(name.local);
+            for (const auto child : children(node)) {
+                if (tag(child) == "complexType" || tag(child) == "simpleType") ++anonymous_[{ns, name.local}];
+            }
+        } else if (what == "complexType" || what == "simpleType") {
+            names_[ns].insert(node.attribute("name").value());
+        }
+    }
+    if (what == "any" || what == "anyAttribute") {
+        const auto c = constraint(node, ns);
+        if (c.what == namespaces::form::listed) {
+            for (const auto& uri : c.uris) names_[uri];
+        }
+    }
+    for (const auto child : children(node)) collect_names(child, ns);
+}
+
 std::filesystem::path schema_set::find(const std::filesystem::path& importer, const std::string& location) const {
-    if (location.empty()) fail("{}: import without schemaLocation", importer.string());
     if (const auto near = importer.parent_path() / location; std::filesystem::is_regular_file(near)) return near;
     for (const auto& directory : search_) {
         const auto file = directory / std::filesystem::path(location).filename();
@@ -238,14 +425,23 @@ pugi::xml_node schema_set::global_element(const qname& name) const {
     return found->second;
 }
 
-/// Only global elements are always in the target namespace.
+/// Of an element or attribute. Only global ones are always in the target namespace.
 qname schema_set::declared_name(pugi::xml_node node, const std::string& ns) const {
-    const std::string_view form = node.attribute("form").value();
-    const bool qualified = tag(node.parent()) == "schema" || (form.empty() ? qualified_elements_.at(ns) : form == "qualified");
-    return {qualified ? ns : "", node.attribute("name").value()};
+    std::string_view form = node.attribute("form").value();
+    if (tag(node.parent()) == "schema") form = "qualified";
+    if (form.empty()) {
+        auto root = node;
+        while (tag(root) != "schema") root = root.parent();
+        form = root.attribute(tag(node) == "attribute" ? "attributeFormDefault" : "elementFormDefault").value();
+    }
+    return {form == "qualified" ? ns : "", node.attribute("name").value()};
 }
 
-particle schema_set::element(const qname& name) { return declaration(global_element(name), name.uri); }
+particle schema_set::element(const qname& name) {
+    auto out = declaration(global_element(name), name.uri);
+    complete_all();
+    return out;
+}
 
 particle schema_set::fragment_element(const qname& name) {
     const auto found = declared_.find(name);
@@ -253,12 +449,14 @@ particle schema_set::fragment_element(const qname& name) {
     const auto& nodes = found->second;
     const auto same_type = [&](pugi::xml_node other) {
         const bool named = nodes[0].attribute("type") && other.attribute("type");
-        return other == nodes[0] || (named && resolve_attribute(nodes[0], "type") == resolve_attribute(other, "type"));
+        return other == nodes[0] || (named && resolve_attribute(nodes[0], "type") == resolve_attribute(other, "type") &&
+                                     is_true(nodes[0].attribute("nillable")) == is_true(other.attribute("nillable")));
     };
     if (!std::ranges::all_of(nodes, same_type)) {  // EXI 8.5.3 would need a relaxed grammar
         refuse("{}: declared with several types", name.local);
     }
     auto out = declaration(nodes[0], target_of(nodes[0]));
+    complete_all();
     out.min = out.max = 1;
     return out;
 }
@@ -268,7 +466,6 @@ particle schema_set::reference(pugi::xml_node node, const std::string& ns) {
     if (!node.attribute("ref")) return declaration(node, ns);
     const auto head = resolve_attribute(node, "ref");
     if (!substitutes_.contains(head)) return declaration(node, ns);
-    if (max_occurs(node, head) != 1) refuse("{}: repeated substitution groups are not supported", head.local);
 
     std::set<qname> members;  // in the order of EXI 8.5.4.1.6
     const std::function<void(const qname&)> collect = [&](const qname& member) {
@@ -279,11 +476,11 @@ particle schema_set::reference(pugi::xml_node node, const std::string& ns) {
     };
     collect(head);
 
-    particle out{.what = particle::form::choice, .min = min_occurs(node, head)};
+    particle out{.what = particle::form::choice, .min = min_occurs(node, head), .max = max_occurs(node, head)};
     for (const auto& member : members) {
         const auto target = global_element(member);
         bool abstract = is_true(target.attribute("abstract"));
-        if (!abstract && target.attribute("type")) {
+        if (!lenient_ && !abstract && target.attribute("type")) {  // generated classes have no xsi:type
             const auto t = type(resolve_attribute(target, "type"));
             abstract = t.complex && t.complex->abstract;
         }
@@ -298,9 +495,13 @@ particle schema_set::declaration(pugi::xml_node node, const std::string& ns) {
     const bool by_reference = static_cast<bool>(node.attribute("ref"));
     const auto name = by_reference ? resolve_attribute(node, "ref") : declared_name(node, ns);
     particle out{.min = min_occurs(node, name), .max = max_occurs(node, name), .name = name};
+    if (by_reference) node = global_element(name);
+    out.nillable = is_true(node.attribute("nillable"));
+    out.fixed = static_cast<bool>(node.attribute("fixed"));
+    if (const auto a = node.attribute(out.fixed ? "fixed" : "default")) out.default_value = a.value();
     if (opaque_.contains(name)) return out;
     try {
-        out.type = declared_type(by_reference ? global_element(name) : node, name, by_reference ? name.uri : ns);
+        out.type = declared_type(node, name, by_reference ? name.uri : ns);
     } catch (const unsupported_error& e) {
         if (!lenient_) throw;
         out.why = e.what();
@@ -309,181 +510,388 @@ particle schema_set::declaration(pugi::xml_node node, const std::string& ns) {
 }
 
 type_ref schema_set::declared_type(pugi::xml_node node, const qname& name, const std::string& ns) {
-    if (is_true(node.attribute("abstract"))) refuse("{}: abstract element without substitutes", name.local);
-    if (node.attribute("nillable") || node.attribute("default") || node.attribute("fixed")) {
-        refuse("{}: nillable/default/fixed are not supported", name.local);
-    }
+    if (is_true(node.attribute("abstract"))) refuse("{}: is abstract", name.local);
     if (node.attribute("type")) {
         auto out = type(resolve_attribute(node, "type"));
-        if (out.complex && out.complex->abstract) {
+        if (out.complex && out.complex->abstract && !lenient_) {
             refuse("{}: elements of an abstract type need xsi:type", name.local);
         }
         return out;
     }
-    auto inside = children(node);
-    std::erase_if(inside, [](pugi::xml_node n) { return tag(n) != "complexType" && tag(n) != "simpleType"; });
-    if (inside.size() != 1) refuse("{}: element without a type", name.local);
-    return define(inside[0], {ns, name.local});
+    for (const auto child : children(node)) {
+        if (tag(child) == "complexType" || tag(child) == "simpleType") return define(child, {ns, name.local});
+    }
+    if (node.attribute("substitutionGroup")) {
+        const auto head = resolve_attribute(node, "substitutionGroup");
+        return declared_type(global_element(head), head, head.uri);
+    }
+    return {.complex = any_type()};
 }
 
 // --- types -------------------------------------------------------------------
 
+type_ref schema_set::find_type(const qname& name) {
+    if (name.uri == xs ? name.local != "anyType" && !built_in(name.local) : !type_nodes_.contains(name)) return {};
+    auto out = type(name);
+    complete_all();
+    return out;
+}
+
 type_ref schema_set::type(const qname& name) {
     if (name.uri == xs) {
+        if (name.local == "anyType") return {.complex = any_type()};
+        if (name.local == "QName" || name.local == "NOTATION") {
+            refuse("xs:{} needs the prefixes of the document, which these EXI options drop", name.local);
+        }
         const auto found = built_in(name.local);
         if (!found) refuse("unsupported built-in type xs:{}", name.local);
         return {.simple = std::make_shared<const simple_type>(*found)};
     }
-    if (const auto known = types_.find(name); known != types_.end()) return known->second;
     const auto node = type_nodes_.find(name);
     if (node == type_nodes_.end()) fail("{}: no such type in '{}'", name.local, name.uri);
-    if (!in_progress_.insert(name).second) refuse("{}: recursive types are not supported", name.local);
-    type_ref out;
-    try {
-        out = define(node->second, name);
-    } catch (...) {
-        in_progress_.erase(name);
-        throw;
+    return define(node->second, name);
+}
+
+type_ref schema_set::define(pugi::xml_node node, qname name) {
+    if (const auto known = types_.find(node); known != types_.end()) return known->second;
+    if (!node.attribute("name") && tag(node.parent().parent()) != "schema") {
+        // A type without name is called like its element, unless others would be too.
+        const auto same = anonymous_.find(name);
+        if (type_nodes_.contains(name) || (same != anonymous_.end() && same->second > 1)) {
+            auto outer = node.parent().parent();
+            while (!outer.attribute("name")) outer = outer.parent();
+            auto first = name.local;
+            if (first[0] >= 'a' && first[0] <= 'z') first[0] = static_cast<char>(first[0] - 'a' + 'A');
+            name.local = std::string(outer.attribute("name").value()) + first;
+        }
     }
-    in_progress_.erase(name);
-    return types_.emplace(name, std::move(out)).first->second;
+    type_ref out;
+    if (tag(node) == "simpleType") {
+        if (!in_progress_.insert(node).second) fail("{}: is derived from itself", name.local);
+        out.simple = std::make_shared<const simple_type>(simple(node, name));
+        in_progress_.erase(node);
+    } else {
+        auto made = std::make_unique<complex_type>();
+        made->name = name;
+        made->anonymous = !node.attribute("name");
+        made->abstract = is_true(node.attribute("abstract"));
+        out.complex = made.get();
+        incomplete_.push_back(made.get());
+        complex_[out.complex] = {std::move(made), node};
+    }
+    return types_.emplace(node, std::move(out)).first->second;
 }
 
-type_ref schema_set::define(pugi::xml_node node, const qname& name) {
-    if (tag(node) == "simpleType") return {.simple = std::make_shared<const simple_type>(simple(node, name))};
-    auto out = std::make_shared<complex_type>();
-    out->name = name;
-    out->content = complex_content(node, name, out->attributes);
-    std::ranges::stable_sort(out->attributes, {}, &particle::name);  // EXI 8.5.4.1.3.2
-    out->abstract = is_true(node.attribute("abstract"));
-    out->mixed = is_true(node.attribute("mixed"));
-    return {.complex = std::move(out)};
+const complex_type* schema_set::any_type() {
+    if (!any_type_) {
+        any_type_ = std::make_unique<complex_type>();
+        any_type_->name = {std::string(xs), "anyType"};
+        any_type_->mixed = true;
+        any_type_->any_attribute = namespaces{};
+        any_type_->content.items.push_back({.min = 0, .max = unbounded, .name = wildcard, .any = namespaces{}});
+        done_.insert(any_type_.get());
+    }
+    return any_type_.get();
 }
 
-const simple_type& schema_set::simple_base(const type_ref& base, const qname& name) const {
-    if (!base.simple) fail("{}: derives from a type that is not simple", name.local);
-    return *base.simple;
+void schema_set::complete_all() {
+    while (!incomplete_.empty()) {
+        auto& next = *incomplete_.back();
+        incomplete_.pop_back();
+        complete(next);
+    }
+}
+
+void schema_set::complete(complex_type& t) {
+    if (done_.contains(&t)) return;
+    const auto node = complex_.at(&t).second;
+    if (!in_progress_.insert(node).second) fail("{}: is derived from itself", t.name.local);
+    try {
+        t.mixed = is_true(node.attribute("mixed"));
+        complex_content(node, t);
+        std::ranges::stable_sort(t.attributes, {}, &particle::name);  // EXI 8.5.4.1.3.2
+        if (const auto twice = std::ranges::adjacent_find(t.attributes, {}, &particle::name); twice != t.attributes.end()) {
+            fail("{}: two attributes '{}'", t.name.local, twice->name.local);
+        }
+    } catch (const unsupported_error& e) {
+        if (!lenient_) throw;
+        t.why = e.what();
+    }
+    in_progress_.erase(node);
+    done_.insert(&t);
+}
+
+const complex_type& schema_set::complete_base(const type_ref& base, const qname& name) {
+    if (!base.complex) fail("{}: complexContent derives from a simple type", name.local);
+    if (!done_.contains(base.complex)) complete(*complex_.at(base.complex).first);
+    if (!base.complex->why.empty()) refuse("{}", base.complex->why);
+    return *base.complex;
+}
+
+/// The simple type that an attribute names, or else the <simpleType> inside. Null if there is none.
+std::shared_ptr<const simple_type> schema_set::simple_child(pugi::xml_node node, const char* attribute,
+                                                            const qname& name) {
+    type_ref out;
+    if (node.attribute(attribute)) {
+        out = type(resolve_attribute(node, attribute));
+    } else {
+        for (const auto child : children(node)) {
+            if (tag(child) == "simpleType") out = define(child, name);
+        }
+        if (!out) return nullptr;
+    }
+    if (!out.simple) fail("{}: derives from a type that is not simple", name.local);
+    return out.simple;
 }
 
 simple_type schema_set::simple(pugi::xml_node node, const qname& name) {
-    const auto restriction = only_child(node, "restriction", name);
-    if (!restriction.attribute("base")) fail("{}: restriction without a base", name.local);
-    const auto base = type(resolve_attribute(restriction, "base"));
-    simple_type out = simple_base(base, name);
-    if (out.base == kind::big_integer) refuse("{}: restrictions of xs:integer are not supported", name.local);
+    const auto all = children(node);
+    if (all.size() != 1) fail("{}: <simpleType> needs one child", name.local);
+    const auto how = all[0];
+    const qname any{std::string(xs), "anySimpleType"};
+    if (tag(how) == "list") {
+        const auto item = simple_child(how, "itemType", name);
+        if (!item) fail("{}: list without item type", name.local);
+        return {.base = kind::list, .name = name, .bases = {any}, .members = {item}};
+    }
+    if (tag(how) == "union") {
+        simple_type out{.base = kind::any_of, .name = name, .bases = {any}};
+        for (const auto& member : words(how.attribute("memberTypes").value())) {
+            const auto t = type(resolve(how, member));
+            if (!t.simple) fail("{}: union with a type that is not simple", name.local);
+            out.members.push_back(t.simple);
+        }
+        for (const auto child : children(how)) {
+            if (tag(child) != "simpleType") refuse("{}: unsupported <{}>", name.local, tag(child));
+            out.members.push_back(define(child, name).simple);
+        }
+        if (out.members.empty()) fail("{}: empty union", name.local);
+        return out;
+    }
+    if (tag(how) != "restriction") refuse("{}: unsupported <{}>", name.local, tag(how));
+    const auto base = simple_child(how, "base", name);
+    if (!base) fail("{}: restriction without a base", name.local);
+    auto out = restricted(*base, how, name);
+    if (how.attribute("base")) out.bases.insert(out.bases.begin(), resolve_attribute(how, "base"));
+    return out;
+}
+
+/// Applies facets.
+simple_type schema_set::restricted(simple_type out, pugi::xml_node restriction, const qname& name) {
     out.name = name;
-    std::vector<std::string> values;
+    std::vector<std::string> values, patterns;
     for (const auto facet : children(restriction)) {
         const auto what = tag(facet);
         const std::string_view value = facet.attribute("value").value();
+        const bool is_min = what.starts_with("min"), inclusive = what.ends_with("Inclusive");
         if (what == "enumeration") {
             values.emplace_back(value);
-        } else if (what == "minInclusive" && out.base == kind::integer) {
-            out.lo = number(value, name);
-        } else if (what == "maxInclusive" && out.base == kind::integer) {
-            out.hi = number(value, name);
+        } else if (what == "pattern") {
+            patterns.emplace_back(value);
+        } else if (inclusive || what.ends_with("Exclusive")) {
+            const auto trimmed = words(value);
+            if (trimmed.size() != 1) fail("{}: {} without a value", name.local, what);
+            if (out.base == kind::integer) {
+                const wide limit = number(trimmed[0], name);
+                (is_min ? out.lo : out.hi) = inclusive ? limit : is_min ? limit + 1 : limit - 1;
+            } else {
+                (is_min ? out.lower : out.upper) = bound{trimmed[0], inclusive};
+            }
         } else if (what == "minLength") {
             out.min_length = count(value, name);
         } else if (what == "maxLength") {
             out.max_length = count(value, name);
         } else if (what == "length") {
             out.min_length = out.max_length = count(value, name);
-        } else {
-            // e.g. xs:pattern would switch EXI to a restricted character set
+        } else if (what == "totalDigits") {
+            out.total_digits = count(value, name);
+        } else if (what == "fractionDigits") {
+            out.fraction_digits = count(value, name);
+        } else if (what != "whiteSpace" && what != "simpleType" && what != "attribute" && what != "attributeGroup" &&
+                   what != "anyAttribute") {
             refuse("{}: unsupported facet {}", name.local, what);
         }
     }
-    if (!values.empty()) {
-        if (out.base != kind::string) refuse("{}: only string enumerations are supported", name.local);
-        out.values = std::move(values);
+    if (!values.empty()) out.values = std::move(values);
+    if (!patterns.empty()) {
+        out.has_pattern = true;
+        out.characters = out.base == kind::string ? characters_of(patterns) : std::vector<std::uint32_t>{};
     }
     if (out.lo > out.hi || out.min_length > out.max_length) fail("{}: allows no value at all", name.local);
     return out;
 }
 
-particle schema_set::complex_content(pugi::xml_node node, const qname& name, std::vector<particle>& attributes) {
-    particle out{.what = particle::form::sequence};
+// --- complex types -----------------------------------------------------------
+
+/// What is directly inside <complexType>, or inside the <extension> or <restriction> of one.
+void schema_set::complex_content(pugi::xml_node node, complex_type& out) {
     for (const auto child : children(node)) {
         const auto what = tag(child);
-        if (what == "sequence" || what == "choice") {
-            out.items.push_back(group(child, name));
-        } else if (what == "complexContent") {
-            const auto extension = only_child(child, "extension", name);
-            const auto base = type(resolve_attribute(extension, "base"));
-            if (!base.complex) fail("{}: complexContent extends a simple type", name.local);
-            if (base.complex->mixed || node.attribute("mixed") || child.attribute("mixed")) {
-                refuse("{}: extended mixed content is not supported", name.local);
-            }
-            out.items.push_back(base.complex->content);
-            attributes.append_range(base.complex->attributes);
-            out.items.push_back(complex_content(extension, name, attributes));
-        } else if (what == "simpleContent") {
-            const auto extension = only_child(child, "extension", name);
-            const auto base = type(resolve_attribute(extension, "base"));
-            if (!base.simple) refuse("{}: extends another simpleContent", name.local);
-            // Empty text would be written as a missing event, which the engine cannot express.
-            auto text = *base.simple;
-            text.min_length = std::max(text.min_length, 1u);
-            out.items.push_back({.name = {"", "value"},
-                                 .type = {.simple = std::make_shared<const simple_type>(std::move(text))},
-                                 .text = true});
-            if (!complex_content(extension, name, attributes).items.empty()) {
-                refuse("{}: elements in simpleContent", name.local);
-            }
-        } else if (what == "attribute") {
-            attributes.push_back(attribute(child, name));
+        if (what == "sequence" || what == "choice" || what == "all" || what == "group") {
+            out.content.items.push_back(group(child, out.name));
+        } else if (what == "complexContent" || what == "simpleContent") {
+            derived_content(child, out);
+        } else if (what != "attribute" && what != "attributeGroup" && what != "anyAttribute") {
+            refuse("{}: unsupported <{}>", out.name.local, what);
+        }
+    }
+    attributes(node, out);
+}
+
+void schema_set::derived_content(pugi::xml_node content, complex_type& out) {
+    const auto& name = out.name;
+    const auto all = children(content);
+    if (all.size() != 1) fail("{}: <{}> needs one child", name.local, tag(content));
+    const auto node = all[0];
+    const bool extends = tag(node) == "extension";
+    if (!extends && tag(node) != "restriction") refuse("{}: unsupported <{}>", name.local, tag(node));
+    const auto base_name = resolve_attribute(node, "base");
+    const auto base = type(base_name);
+    out.bases = {base_name};
+
+    if (tag(content) == "simpleContent") {
+        particle text{.name = {"", "value"}, .text = true};
+        if (base.simple) {
+            if (!extends) fail("{}: restricts a simple type", name.local);
+            text.type = base;
+            out.bases.append_range(base.simple->bases);
         } else {
-            refuse("{}: unsupported <{}>", name.local, what);
+            const auto& from = complete_base(base, name);
+            out.bases.append_range(from.bases);
+            if (from.content.items.size() == 1 && from.content.items[0].text) {
+                text = from.content.items[0];
+            } else if (extends || !from.mixed) {
+                fail("{}: simpleContent derives from a type without text", name.local);
+            }
+            out.attributes = from.attributes;
+            out.any_attribute = from.any_attribute;
+            if (!extends) {
+                const qname value_name{name.uri, name.local + "Value"};
+                const auto own = simple_child(node, "", value_name);
+                if (!own && !text.type) fail("{}: simpleContent without a type", name.local);
+                text.type.simple = std::make_shared<const simple_type>(
+                    restricted(own ? *own : *text.type.simple, node, value_name));
+            }
+        }
+        out.content.items.push_back(std::move(text));
+        attributes(node, out);
+        return;
+    }
+
+    out.mixed = out.mixed || is_true(content.attribute("mixed"));
+    if (base.complex && base.complex == any_type_.get() && !extends) return complex_content(node, out);
+    const auto& from = complete_base(base, name);
+    out.bases.append_range(from.bases);
+    out.attributes = from.attributes;
+    if (extends) {
+        out.mixed = out.mixed || from.mixed;
+        out.any_attribute = from.any_attribute;
+        out.content.items.push_back(from.content);
+        particle whole = std::exchange(out.content, {.what = particle::form::sequence});
+        complex_content(node, out);
+        whole.items.push_back(std::move(out.content));
+        out.content = std::move(whole);
+    } else {
+        complex_content(node, out);
+    }
+}
+
+/// Adds the attributes below `node`. They replace inherited ones.
+void schema_set::attributes(pugi::xml_node node, complex_type& out) {
+    std::optional<namespaces> any;
+    const auto also = [&](const namespaces& more) { any = any ? both(*any, more) : more; };
+    const std::function<void(pugi::xml_node, const std::string&)> add = [&](pugi::xml_node from, const std::string& ns) {
+        for (const auto child : children(from)) {
+            const auto what = tag(child);
+            if (what == "attribute") {
+                const auto name = child.attribute("ref") ? resolve_attribute(child, "ref") : declared_name(child, ns);
+                std::erase_if(out.attributes, [&](const particle& a) { return a.name == name; });
+                if (auto a = attribute(child, ns)) out.attributes.push_back(*std::move(a));
+            } else if (what == "anyAttribute") {
+                also(constraint(child, ns));
+            } else if (what == "attributeGroup") {
+                const auto name = resolve_attribute(child, "ref");
+                const auto found = attribute_groups_.find(name);
+                if (found == attribute_groups_.end()) fail("{}: no such attribute group", name.local);
+                if (!in_progress_.insert(found->second).second) fail("{}: contains itself", name.local);
+                add(found->second, name.uri);
+                in_progress_.erase(found->second);
+            }
+        }
+    };
+    add(node, target_of(node));
+    if (any) out.any_attribute = out.any_attribute ? either(*out.any_attribute, *any) : *any;
+    // Those of attributes are sorted, those of elements are not (EXI 8.5.4.3).
+    if (out.any_attribute && out.any_attribute->what == form::listed) std::ranges::sort(out.any_attribute->uris);
+}
+
+/// Null for one that is prohibited.
+std::optional<particle> schema_set::attribute(pugi::xml_node node, const std::string& ns) {
+    const std::string_view use = node.attribute("use").as_string("optional");
+    if (use == "prohibited") return std::nullopt;
+    const auto name = node.attribute("ref") ? resolve_attribute(node, "ref") : declared_name(node, ns);
+    particle out{.name = name, .attribute = true};
+    if (node.attribute("ref")) {
+        out = global_attribute(name);
+    } else {
+        out.type.simple = simple_child(node, "type", {ns, name.local});
+        if (!out.type.simple) out.type = type({std::string(xs), "anySimpleType"});
+    }
+    out.min = use == "required" ? 1 : 0;
+    if (node.attribute("fixed") || node.attribute("default")) {
+        out.fixed = static_cast<bool>(node.attribute("fixed"));
+        out.default_value = node.attribute(out.fixed ? "fixed" : "default").value();
+    }
+    return out;
+}
+
+particle schema_set::global_attribute(const qname& name) {
+    const auto found = attributes_.find(name);
+    if (found == attributes_.end()) fail("{}: no such global attribute in '{}'", name.local, name.uri);
+    return attribute(found->second, name.uri).value();
+}
+
+std::optional<particle> schema_set::find_attribute(const qname& name) {
+    if (!attributes_.contains(name)) return std::nullopt;
+    return global_attribute(name);
+}
+
+particle schema_set::group(pugi::xml_node node, const qname& name) {
+    const auto what = tag(node);
+    if (what == "group") return named_group(node, name);
+    const auto ns = target_of(node);
+    particle out{.what = what == "choice" ? particle::form::choice
+                         : what == "all"  ? particle::form::all
+                                          : particle::form::sequence,
+                 .min = min_occurs(node, name),
+                 .max = max_occurs(node, name)};
+    for (const auto child : children(node)) {
+        const auto inner = tag(child);
+        if (inner == "element") {
+            out.items.push_back(reference(child, ns));
+        } else if (inner == "sequence" || inner == "choice" || inner == "group") {
+            out.items.push_back(group(child, name));
+        } else if (inner == "any") {
+            out.items.push_back({.min = min_occurs(child, name), .max = max_occurs(child, name), .name = wildcard,
+                                 .any = constraint(child, ns)});
+        } else {
+            refuse("{}: unsupported <{}>", name.local, inner);
         }
     }
     return out;
 }
 
-particle schema_set::attribute(pugi::xml_node node, const qname& owner) {
-    for (const auto a : node.attributes()) {
-        const std::string_view key = a.name();
-        if (key != "name" && key != "type" && key != "use") {
-            refuse("{}: unsupported attribute declaration ({})", owner.local, key);
-        }
-    }
-    const std::string_view use = node.attribute("use").as_string("optional");
-    if (!node.attribute("name") || !node.attribute("type") || (use != "optional" && use != "required")) {
-        refuse("{}: unsupported attribute declaration", owner.local);
-    }
-    const std::string name = node.attribute("name").value();
-    auto t = type(resolve_attribute(node, "type"));
-    if (!t.simple) fail("{}: attribute {} needs a simple type", owner.local, name);
-    return {.min = use == "required" ? 1u : 0u,
-            .name = {qualified_attributes_[owner.uri] ? owner.uri : "", name},
-            .type = std::move(t),
-            .attribute = true};
-}
-
-particle schema_set::group(pugi::xml_node node, const qname& name) {
-    particle out{.what = tag(node) == "choice" ? particle::form::choice : particle::form::sequence,
-                 .min = min_occurs(node, name)};
-    for (const auto child : children(node)) {
-        const auto what = tag(child);
-        if (what == "element") {
-            out.items.push_back(reference(child, name.uri));
-        } else if (what == "sequence" || what == "choice") {
-            out.items.push_back(group(child, name));
-        } else if (what == "any") {
-            const std::string_view ns = child.attribute("namespace").as_string("##any");
-            if (ns != "##any" && ns != "##other") refuse("{}: unsupported wildcard", name.local);
-            out.items.push_back({.min = min_occurs(child, name), .max = max_occurs(child, name), .name = wildcard,
-                                 .why = name.local + ": wildcards are not supported"});
-        } else {
-            refuse("{}: unsupported <{}>", name.local, what);
-        }
-    }
-    // Repeating changes the grammar only after the first item, which cannot be passed when
-    // nothing in the group can be read or written.
-    if (max_occurs(node, name) != 1 && !is_opaque(out)) {
-        const auto why = name.local + ": repeated groups are not supported";
-        if (!lenient_) throw unsupported_error(why);
-        make_opaque(out, why);
-    }
+particle schema_set::named_group(pugi::xml_node node, const qname& user) {
+    const auto name = resolve_attribute(node, "ref");
+    const auto found = groups_.find(name);
+    if (found == groups_.end()) fail("{}: no such group in '{}'", name.local, name.uri);
+    if (!in_progress_.insert(found->second).second) fail("{}: contains itself", name.local);
+    const auto inside = children(found->second);
+    if (inside.size() != 1) fail("{}: <group> needs one child", name.local);
+    auto out = group(inside[0], user);
+    in_progress_.erase(found->second);
+    out.min = min_occurs(node, name);
+    out.max = max_occurs(node, name);
     return out;
 }
 

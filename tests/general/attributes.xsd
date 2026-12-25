@@ -1,0 +1,25 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:t" targetNamespace="urn:t" elementFormDefault="qualified">
+  <xs:attribute name="global" type="xs:int"/>
+  <xs:attributeGroup name="AG"><xs:attribute name="z" type="xs:int"/><xs:attribute ref="global"/><xs:attributeGroup ref="AG2"/></xs:attributeGroup>
+  <xs:attributeGroup name="AG2"><xs:attribute name="m" type="xs:boolean" use="required"/></xs:attributeGroup>
+  <xs:complexType name="Base"><xs:sequence><xs:element name="e" type="xs:int"/></xs:sequence><xs:attributeGroup ref="AG"/><xs:attribute name="b"><xs:simpleType><xs:restriction base="xs:string"><xs:enumeration value="u"/><xs:enumeration value="v"/></xs:restriction></xs:simpleType></xs:attribute></xs:complexType>
+  <xs:element name="base" type="Base"/>
+  <xs:complexType name="Derived"><xs:complexContent><xs:extension base="Base"><xs:sequence><xs:element name="f" type="xs:int"/></xs:sequence><xs:attribute name="d" type="xs:int" default="4"/></xs:extension></xs:complexContent></xs:complexType>
+  <xs:element name="derived" type="Derived"/>
+  <xs:complexType name="Less"><xs:complexContent><xs:restriction base="Derived"><xs:sequence><xs:element name="e" type="xs:int"/><xs:element name="f" type="xs:byte"/></xs:sequence><xs:attribute name="z" use="prohibited"/><xs:attribute name="d" type="xs:byte" use="required"/></xs:restriction></xs:complexContent></xs:complexType>
+  <xs:element name="less" type="Less"/>
+  <xs:complexType name="Text"><xs:simpleContent><xs:extension base="xs:decimal"><xs:attribute name="unit" type="xs:string" use="required"/></xs:extension></xs:simpleContent></xs:complexType>
+  <xs:element name="text" type="Text"/>
+  <xs:complexType name="Text2"><xs:simpleContent><xs:extension base="Text"><xs:attribute name="abc" type="xs:string"/></xs:extension></xs:simpleContent></xs:complexType>
+  <xs:element name="text2" type="Text2"/>
+  <xs:complexType name="Str"><xs:simpleContent><xs:extension base="xs:string"><xs:attribute name="q" type="xs:int" form="qualified"/></xs:extension></xs:simpleContent></xs:complexType>
+  <xs:element name="str" type="Str"/>
+  <xs:complexType name="Str2"><xs:simpleContent><xs:restriction base="Str"><xs:enumeration value="k"/><xs:enumeration value="l"/></xs:restriction></xs:simpleContent></xs:complexType>
+  <xs:element name="str2" type="Str2"/>
+  <xs:element name="empty"><xs:complexType/></xs:element>
+  <xs:element name="any"><xs:complexType><xs:attribute name="k" type="xs:int"/><xs:attribute name="p" type="xs:int"/><xs:anyAttribute/></xs:complexType></xs:element>
+  <xs:element name="anyOther"><xs:complexType><xs:sequence><xs:element name="e" type="xs:int" minOccurs="0"/></xs:sequence><xs:attribute name="k" type="xs:int" use="required"/><xs:anyAttribute namespace="##other" processContents="lax"/></xs:complexType></xs:element>
+  <xs:element name="anyListed"><xs:complexType><xs:attribute name="k" type="xs:int"/><xs:anyAttribute namespace="urn:z urn:a ##targetNamespace ##local" processContents="skip"/></xs:complexType></xs:element>
+  <xs:element name="defaulted" type="xs:int" default="3"/>
+  <xs:element name="fixed" type="xs:int" fixed="3"/>
+</xs:schema>

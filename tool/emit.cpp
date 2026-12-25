@@ -1,6 +1,7 @@
 #include "emit.hpp"
 
 #include <algorithm>
+#include <memory>
 #include <array>
 #include <format>
 #include <iterator>
@@ -78,6 +79,16 @@ std::string literal(std::string_view text) {
         out += c;
     }
     return out + '"';
+}
+
+/// The contents of a char16_t literal.
+std::string characters(const std::vector<std::uint32_t>& all) {
+    std::string out;
+    for (const auto c : all) {
+        const bool plain = c >= 0x20 && c < 0x7f && c != '"' && c != '\\';
+        out += plain ? std::string(1, static_cast<char>(c)) : c < 0x80 ? std::format("\\{:03o}", c) : std::format("\\u{:04x}", c);
+    }
+    return out;
 }
 
 std::string join(const std::vector<std::string>& parts, std::string_view separator) {
@@ -169,20 +180,27 @@ void emitter::claim(const qname& name) {
 
 emitter::value emitter::describe(const schema::type_ref& type, const std::string& user) {
     if (type.complex) {
-        structure(type.complex);
-        return {reference(type.complex->name, user), "mexido::structure"};
+        const auto& t = *type.complex;
+        if (structure(t)) return {reference(t.name, user), "mexido::structure"};
+        forward(t, user);
+        return {reference(t.name, user), "mexido::nested", true};
     }
     const auto& t = *type.simple;
-    if (!t.values.empty()) {
+    if (t.is_enumeration()) {
         enumeration(t);
         return {reference(t.name, user),
                 std::format("mexido::enumeration<{}, {}>", t.values.size(), schema::code_width(t.values.size()))};
     }
     switch (t.base) {
-        case kind::big_integer: return {"mexido::big_integer", "mexido::unbounded_integer"};
-        case kind::boolean: return {"bool", "mexido::boolean"};
+        case kind::boolean: return {"bool", t.has_pattern ? "mexido::patterned_boolean" : "mexido::boolean"};
         case kind::string:
+            if (!t.characters.empty()) {
+                return {"std::string_view", std::format("mexido::restricted_string<{}, {}, u\"{}\">", t.min_length,
+                                                        limit(t.max_length), characters(t.characters))};
+            }
+            [[fallthrough]];
         case kind::uri:
+        case kind::any_of:
             return {"std::string_view", std::format("mexido::string<{}, {}>", t.min_length, limit(t.max_length))};
         case kind::hex:
         case kind::base64: {
@@ -191,14 +209,34 @@ emitter::value emitter::describe(const schema::type_ref& type, const std::string
                     std::format("mexido::binary<mexido::text::{}, {}, {}>", t.base == kind::hex ? "hex" : "base64",
                                 t.min_length, limit(t.max_length))};
         }
-        case kind::integer: break;
+        case kind::decimal: return {"mexido::decimal", "mexido::decimal_number"};
+        case kind::floating: return {"mexido::floating", "mexido::floating_number"};
+        case kind::date_time: {
+            constexpr std::string_view forms[]{"date_time", "date", "time", "year", "year_month", "month", "month_day", "day"};
+            return {"mexido::date_time",
+                    std::format("mexido::date_value<mexido::date_form::{}>", forms[static_cast<std::size_t>(t.form)])};
+        }
+        case kind::list: {
+            const auto item = describe({.simple = t.members[0]}, user);
+            return {std::format("std::span<const {}>", item.type),
+                    std::format("mexido::items<{}, {}, {}>", item.codec, t.min_length, limit(t.max_length))};
+        }
+        case kind::integer: return describe_integer(t);
+    }
+    std::unreachable();
+}
+
+emitter::value emitter::describe_integer(const schema::simple_type& t) const {
+    if (t.lo == schema::lowest && t.hi == schema::highest) return {"mexido::big_integer", "mexido::unbounded_integer"};
+    if (t.hi == schema::highest && (t.lo == 0 || t.lo == 1)) {
+        return {"mexido::big_integer", std::format("mexido::unbounded_uinteger<{}>", schema::to_string(t.lo))};
     }
     const bool is_signed = t.lo < 0;
     int bits = 8;
     const auto lowest = [&] { return is_signed ? -(wide{1} << (bits - 1)) : wide{0}; };
     const auto highest = [&] { return (wide{1} << (is_signed ? bits - 1 : bits)) - 1; };
     while (bits <= 64 && (t.lo < lowest() || t.hi > highest())) bits *= 2;
-    if (bits > 64) throw schema_error(t.name.local + ": does not fit into 64 bits");
+    if (bits > 64) throw schema_error(t.name.local + ": has a limit, but does not fit into 64 bits");
     const auto cpp = std::format("std::{}int{}_t", is_signed ? "" : "u", bits);
 
     if (const auto width = schema::offset_bits(t)) {
@@ -208,6 +246,20 @@ emitter::value emitter::describe(const schema::type_ref& type, const std::string
     const auto lo = is_signed && t.lo == lowest() ? limits + "::min()" : schema::to_string(t.lo);
     const auto hi = t.hi == highest() ? limits + "::max()" : schema::to_string(t.hi);
     return {cpp, std::format("mexido::{}<{}, {}>", is_signed ? "integer" : "uinteger", lo, hi)};
+}
+
+/// Wraps the type of an element that may have xsi:nil.
+emitter::value emitter::nillable(value v, const schema::type_ref& type) const {
+    std::size_t attributes = 0;
+    if (type.complex) {
+        const auto& name = type.complex->name.local;
+        if (v.recursive) throw schema_error(name + ": contains itself and is nillable, which is not supported");
+        attributes = type.complex->attributes.size();
+        if (std::ranges::any_of(type.complex->attributes, [](const particle& a) { return a.min > 0; })) {
+            throw schema_error(name + ": is nillable but has required attributes, which is not supported");
+        }
+    }
+    return {std::format("mexido::nillable<{}>", v.type), std::format("mexido::or_nil<{}, {}>", v.codec, attributes)};
 }
 
 void emitter::enumeration(const schema::simple_type& t) {
@@ -235,45 +287,74 @@ void emitter::enumeration(const schema::simple_type& t) {
     bodies_.at(t.name.uri).types.push_back(std::move(text));
 }
 
-void emitter::structure(const std::shared_ptr<const schema::complex_type>& type) {
-    const auto& xml_name = type->name;
+/// Declares a type before it is complete.
+void emitter::forward(const schema::complex_type& type, const std::string& user) {
+    if (type.name.uri != user) {
+        throw schema_error(type.name.local + ": contains itself by way of another namespace, which is not supported");
+    }
+    if (forward_.insert(&type).second) bodies_.at(user).types.push_back(std::format("struct {};", type_name(type.name)));
+}
+
+/// Returns false if the type is still being written, because it contains itself.
+bool emitter::structure(const schema::complex_type& type) {
+    const auto& xml_name = type.name;
     if (const auto known = structures_.find(xml_name); known != structures_.end()) {
         // Schema sets share types. Extra substitution group members would change them.
-        if (known->second != type && *known->second != *type) {
-            throw schema_error(xml_name.local + ": differs between two schema sets");
+        if (known->second != &type && *known->second != type) {
+            throw schema_error(xml_name.local + ": differs between two schema sets, or two types have this name");
         }
-        return;
+        return !open_.contains(known->second);
     }
     claim(xml_name);
+    structures_.emplace(xml_name, &type);
+    open_.insert(&type);
     const auto g = schema::build(type);
     std::vector<std::string> members, declarations, fields, names;
     std::map<int, std::size_t> numbers;  // element -> field
+    const bool in_any_order = !type.content.items.empty() && type.content.items[0].what == particle::form::all;
     for (int index = 0; const auto& e : g.elements) {
         const int element = index++;
         if (!e.type) continue;  // opaque: keeps its event code, but has no C++ member
-        auto [cpp, codec] = describe(e.type, xml_name.uri);
+        auto type_of_member = e.type;
+        if (e.text && !e.type.simple->is_enumeration()) {
+            // Empty text would be written as a missing event, which the engine cannot express.
+            auto text = *e.type.simple;
+            text.min_length = std::max(text.min_length, 1u);
+            type_of_member.simple = std::make_shared<const schema::simple_type>(std::move(text));
+        }
+        auto v = describe(type_of_member, xml_name.uri);
+        if (e.nillable) v = nillable(std::move(v), e.type);
+        auto& [cpp, codec, recursive] = v;
         if (e.attribute || e.text) codec = std::format("mexido::direct<{}>", codec);
         auto member = snake(e.name.local);
+        if (e.text && std::ranges::contains(members, member)) member = "text_" + member;
         std::string_view shape = "mexido::required";
+        std::string comment;
         if (e.max > 1) {
             shape = "mexido::list";
             cpp = std::format("std::span<const {}>", cpp);
+        } else if (recursive) {
+            shape = "mexido::pointer";
+            cpp = std::format("const {}*", cpp);
         } else if (!always_present(g, element)) {
             shape = "mexido::optional";
             cpp = std::format("std::optional<{}>", cpp);
+            if (in_any_order && !e.attribute && e.min > 0) comment = "required, but this is not checked";
         }
+        if (e.default_value) comment = std::format("{}: {}", e.fixed ? "always" : "if absent", literal(*e.default_value));
         numbers[element] = fields.size();
-        declarations.push_back(std::format("    {} {}{{}};\n", cpp, member));
+        declarations.push_back(std::format("    {} {}{{}};{}{}\n", cpp, member, comment.empty() ? "" : "  // ", comment));
         fields.push_back(std::format("mexido::field<&{}::{}, {}, {}>", full_name(xml_name), member, shape, codec));
         names.push_back(literal(e.name.local));
         members.push_back(std::move(member));
     }
     if (has_duplicates(members)) throw schema_error(xml_name.local + ": two members have the same C++ name");
-    structures_.emplace(xml_name, type);
     auto& b = bodies_.at(xml_name.uri);
     b.types.push_back(std::format("struct {} {{\n{}}};", type_name(xml_name), join(declarations, "")));
     b.grammars.push_back(table(g, fields, names, numbers));
     dump_grammar(g);
+    open_.erase(&type);
+    return true;
 }
 
 std::string emitter::table(const schema::grammar& g, const std::vector<std::string>& fields,
@@ -354,7 +435,7 @@ std::vector<std::string> emitter::add_roots(const std::string& uri, std::string_
     std::vector<std::string> types, codes, names;
     for (const auto& e : elements) {
         if (!e.type.complex) throw schema_error(e.name.local + ": a message must have a complex type");
-        structure(e.type.complex);
+        structure(*e.type.complex);
         types.push_back(reference(e.type.complex->name, uri));
         codes.push_back(std::to_string(roots.codes.at(e.name)));
         names.push_back(literal(e.name.local));

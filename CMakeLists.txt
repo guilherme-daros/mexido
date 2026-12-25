@@ -54,7 +54,7 @@ endfunction()
 
 # --- XML with a schema loaded at run time, and the tool: both for computers ---------------------
 if(MEXIDO_TOOL)
-  add_library(mexido_xml STATIC src/grammar.cpp src/xml.cpp src/xsd.cpp)
+  add_library(mexido_xml STATIC src/automaton.cpp src/grammar.cpp src/pattern.cpp src/values.cpp src/xml.cpp src/xsd.cpp)
   target_link_libraries(mexido_xml PUBLIC mexido PRIVATE pugixml::pugixml)
 
   add_executable(mexido_tool tool/main.cpp tool/config.cpp tool/emit.cpp)

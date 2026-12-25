@@ -1,0 +1,1 @@
+<Folder xmlns="urn:example:types" hidden="false"><Name>root</Name><Folder hidden="true"><Name>a</Name><Note>n</Note><Folder><Name>b</Name></Folder></Folder><Folder><Name>c</Name></Folder><Link><Target><Name>d</Name></Target></Link></Folder>

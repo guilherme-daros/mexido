@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <deque>
 #include <exception>
 #include <filesystem>
 #include <format>
@@ -179,8 +180,9 @@ int generate(std::span<char* const> args) {
 
     const auto config = mexido::generator::read_config(config_file);
     mexido::generator::emitter emitter(config.units);
+    std::deque<mexido::schema::schema_set> all_schemas;  // the emitter refers to their types
     for (const auto& target : config.targets) {
-        mexido::schema::schema_set schemas(locate(target.file, folders), folders, config.opaque);
+        auto& schemas = all_schemas.emplace_back(locate(target.file, folders), folders, config.opaque);
         const auto& uri = schemas.target_namespace();
         emitter.add(schemas, select(target.messages, schemas.globals() | std::views::keys, uri),
                     select(target.fragments, schemas.declared() | std::views::keys, uri));

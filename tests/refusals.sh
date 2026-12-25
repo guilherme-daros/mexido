@@ -34,25 +34,23 @@ simple() { content "$1" "<xs:sequence><xs:element name='a' type='S'/></xs:sequen
 
 printf 'namespace urn:t t t.hpp\nschema t.xsd\nmessage M\n' >t.conf
 
-simple "unsupported facet pattern" "<xs:restriction base='xs:string'><xs:pattern value='a+'/></xs:restriction>"
-simple "unsupported <list>" "<xs:list itemType='xs:int'/>"
-simple "unsupported built-in type xs:dateTime" "<xs:restriction base='xs:dateTime'/>"
-simple "only string enumerations" "<xs:restriction base='xs:int'><xs:enumeration value='1'/></xs:restriction>"
+simple "xs:QName" "<xs:restriction base='xs:QName'/>"
 simple "allows no value" "<xs:restriction base='xs:int'><xs:minInclusive value='2'/><xs:maxInclusive value='1'/></xs:restriction>"
 simple "not a whole number" "<xs:restriction base='xs:int'><xs:minInclusive value='1.5'/></xs:restriction>"
 simple "clash in C++" "<xs:restriction base='xs:string'><xs:enumeration value='a-b'/><xs:enumeration value='a.b'/></xs:restriction>"
-content "unsupported <all>" "<xs:all><xs:element name='a' type='xs:int'/></xs:all>"
 content "repeated groups" "<xs:sequence maxOccurs='2'><xs:element name='a' type='xs:int'/></xs:sequence>"
 content "ambiguous content model" "<xs:sequence><xs:element name='a' type='xs:int' minOccurs='0'/><xs:element name='a' type='xs:int'/></xs:sequence>"
-content "nillable/default/fixed" "<xs:sequence><xs:element name='a' type='xs:int' nillable='true'/></xs:sequence>"
+content "anyAttribute" "<xs:anyAttribute/>"
+content "nillable but has required attributes" "<xs:sequence><xs:element name='a' nillable='true' type='R'/></xs:sequence>" \
+    "<xs:complexType name='R'><xs:attribute name='r' type='xs:int' use='required'/></xs:complexType>"
+content "contains itself and is nillable" "<xs:sequence><xs:element name='a' type='R'/></xs:sequence>" \
+    "<xs:complexType name='R'><xs:sequence><xs:element name='r' type='R' minOccurs='0' nillable='true'/></xs:sequence></xs:complexType>"
 content "no such type" "<xs:sequence><xs:element name='a' type='Missing'/></xs:sequence>"
 content "no such global element" "<xs:sequence><xs:element ref='missing'/></xs:sequence>"
 content "unknown prefix" "<xs:sequence><xs:element name='a' type='q:a'/></xs:sequence>"
-content "recursive types" "<xs:sequence><xs:element name='a' type='R'/></xs:sequence>" \
-    "<xs:complexType name='R'><xs:sequence><xs:element name='r' type='R' minOccurs='0'/></xs:sequence></xs:complexType>"
-content "unsupported attribute declaration" "<xs:attribute name='a' type='xs:int' default='1'/>"
 content "same C++ name" "<xs:sequence><xs:element name='aB' type='xs:int'/><xs:element name='a_b' type='xs:int'/></xs:sequence>"
-schema "unsupported top-level <include>" "<xs:include schemaLocation='o.xsd'/>"
+schema "o.xsd" "<xs:include schemaLocation='o.xsd'/>"
+schema "redefine" "<xs:redefine schemaLocation='o.xsd'/>"
 schema "cannot find imported schema" "<xs:import namespace='urn:o' schemaLocation='o.xsd'/>"
 schema "defined twice" "<xs:element name='M' type='xs:int'/><xs:element name='M' type='xs:int'/>"
 schema "must have a complex type" "<xs:element name='M' type='xs:int'/>"

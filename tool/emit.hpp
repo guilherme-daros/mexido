@@ -7,7 +7,6 @@
 // - if it has messages, two sources that instantiate the engine, so users never compile it.
 
 #include <map>
-#include <memory>
 #include <set>
 #include <string>
 #include <string_view>
@@ -30,7 +29,7 @@ public:
     explicit emitter(std::vector<unit> units);
 
     /// Adds what is wanted from one schema set: complete documents, and elements that are encoded
-    /// on their own. The names are elements of its target namespace.
+    /// on their own. The names are elements of its target namespace. `schemas` must outlive this.
     void add(schema::schema_set& schemas, const std::vector<std::string>& messages,
              const std::vector<std::string>& fragments);
 
@@ -52,6 +51,7 @@ private:
     struct value {
         std::string type;
         std::string codec;
+        bool recursive = false;
     };
     struct function {
         std::string signature;
@@ -64,8 +64,11 @@ private:
     void claim(const schema::qname& name);
 
     value describe(const schema::type_ref& type, const std::string& user);
+    value describe_integer(const schema::simple_type& type) const;
+    value nillable(value v, const schema::type_ref& type) const;
     void enumeration(const schema::simple_type& type);
-    void structure(const std::shared_ptr<const schema::complex_type>& type);
+    bool structure(const schema::complex_type& type);
+    void forward(const schema::complex_type& type, const std::string& user);
     std::string table(const schema::grammar& g, const std::vector<std::string>& fields,
                       const std::vector<std::string>& names, const std::map<int, std::size_t>& numbers) const;
     void dump_grammar(const schema::grammar& g);
@@ -79,7 +82,9 @@ private:
     std::vector<unit> units_;
     std::map<std::string, body> bodies_;  // by XML namespace
     std::map<schema::qname, schema::simple_type> enumerations_;
-    std::map<schema::qname, std::shared_ptr<const schema::complex_type>> structures_;
+    std::map<schema::qname, const schema::complex_type*> structures_;
+    std::set<const schema::complex_type*> open_;    // being written: whatever they contain comes first
+    std::set<const schema::complex_type*> forward_;  // already declared, because they contain themselves
     std::string dump_;
 };
 

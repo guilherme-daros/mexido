@@ -7,6 +7,9 @@
 #include <charconv>
 #include <cstdint>
 #include <expected>
+#include <limits>
+#include <memory>
+#include <span>
 #include <string_view>
 #include <type_traits>
 #include <variant>
@@ -25,11 +28,13 @@ enum class json_errc : std::uint8_t {
     bad_value,      // a number that does not fit, or malformed hex or base64
     arena_full,     // the caller's arena is too small
     trailing_data,  // something follows the message
+    too_deep,       // an element that contains itself does so more than max_nesting times
 };
 
 constexpr std::string_view to_string(json_errc e) {
-    constexpr std::array<std::string_view, 8> names{"none",    "syntax",    "unknown_name", "duplicate",
-                                                    "missing", "bad_value", "arena_full",   "trailing_data"};
+    constexpr std::array<std::string_view, 9> names{"none",       "syntax",        "unknown_name",
+                                                    "duplicate",  "missing",       "bad_value",
+                                                    "arena_full", "trailing_data", "too_deep"};
     const auto i = static_cast<std::size_t>(e);
     return i < names.size() ? names[i] : "?";
 }
@@ -47,6 +52,7 @@ public:
     json_reader(std::string_view text, arena& storage) : memory(storage), text_(text) {}
 
     arena& memory;
+    unsigned depth = 0;  // of types that contain themselves
 
     bool ok() const { return failure_.code == json_errc::none; }
     const json_failure& error() const { return failure_; }
@@ -84,6 +90,32 @@ public:
         const bool leading_zero = at_ - digits > 1 && text_[digits] == '0';
         const bool fraction = at_ < text_.size() && std::string_view(".eE").contains(text_[at_]);
         if (at_ == digits || leading_zero || fraction) fail(json_errc::syntax);
+        return ok() ? text_.substr(start, at_ - start) : std::string_view{};
+    }
+
+    /// The characters of any number.
+    std::string_view real() {
+        peek();
+        const std::size_t start = at_;
+        const auto digits = [&] {
+            const std::size_t first = at_;
+            while (at_ < text_.size() && text_[at_] >= '0' && text_[at_] <= '9') ++at_;
+            if (at_ == first) fail(json_errc::syntax);
+            return at_ - first;
+        };
+        const auto next_is = [&](std::string_view any) {
+            const bool found = at_ < text_.size() && any.contains(text_[at_]);
+            if (found) ++at_;
+            return found;
+        };
+        next_is("-");
+        const std::size_t whole = at_;
+        if (digits() > 1 && text_[whole] == '0') fail(json_errc::syntax);
+        if (next_is(".")) digits();
+        if (next_is("eE")) {
+            next_is("+-");
+            digits();
+        }
         return ok() ? text_.substr(start, at_ - start) : std::string_view{};
     }
 
@@ -225,10 +257,158 @@ inline big_integer json_big_integer_value(json_reader& r) {
     return {{block + first, capacity - first}, negative && first != capacity};
 }
 
+/// Consumes decimal digits, at most as many as fit into 64 bits.
+inline bool json_digits(std::string_view& text, std::uint64_t& out) {
+    const auto end = std::from_chars(text.data(), text.data() + text.size(), out);
+    if (end.ec != std::errc{}) return false;
+    text.remove_prefix(static_cast<std::size_t>(end.ptr - text.data()));
+    return true;
+}
+
+inline decimal json_decimal_value(json_reader& r) {
+    std::string_view text = r.real();
+    decimal out{.negative = text.starts_with('-')};
+    if (out.negative) text.remove_prefix(1);
+    bool good = json_digits(text, out.whole);
+    if (good && text.starts_with('.')) {
+        text.remove_prefix(1);
+        const std::size_t before = text.size();
+        good = json_digits(text, out.fraction) && before - text.size() <= 19;
+        out.fraction_digits = static_cast<std::uint8_t>(before - text.size());
+    }
+    if (!good || !text.empty()) r.fail(json_errc::bad_value);
+    return out;
+}
+
+inline floating json_floating_value(json_reader& r) {
+    if (r.peek() == '"') {
+        const std::string_view name = r.string();
+        if (name == "INF") return floating::infinity();
+        if (name == "-INF") return floating::negative_infinity();
+        if (name != "NaN") r.fail(json_errc::bad_value);
+        return floating::nan();
+    }
+    std::string_view text = r.real();
+    const bool negative = text.starts_with('-');
+    if (negative) text.remove_prefix(1);
+    constexpr auto limit = static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max());
+    std::uint64_t mantissa = 0;
+    std::int64_t exponent = 0;
+    bool good = true, after_point = false;
+    for (; !text.empty() && text[0] != 'e' && text[0] != 'E'; text.remove_prefix(1)) {
+        if (text[0] == '.') {
+            after_point = true;
+            continue;
+        }
+        const auto digit = static_cast<std::uint64_t>(text[0] - '0');
+        good = good && mantissa <= (limit - digit) / 10;
+        mantissa = good ? mantissa * 10 + digit : 0;
+        exponent -= after_point;
+    }
+    if (!text.empty()) {
+        text.remove_prefix(text.size() > 1 && text[1] == '+' ? 2 : 1);
+        std::int64_t written = 0;
+        good = std::from_chars(text.data(), text.data() + text.size(), written).ec == std::errc{} && good;
+        good = good && written >= -100'000 && written <= 100'000;
+        exponent += good ? written : 0;
+    }
+    if (!good || exponent <= floating::special || exponent > 16383) r.fail(json_errc::bad_value);
+    if (!r.ok()) return {};
+    const auto value = static_cast<std::int64_t>(mantissa);
+    return {negative ? -value : value, static_cast<std::int16_t>(exponent)};
+}
+
+/// Reads what append_date writes. The encoder checks the ranges.
+inline date_time json_date_value(json_reader& r, date_form form) {
+    const bool time = form == date_form::date_time || form == date_form::time;
+    const bool year = form == date_form::date_time || form == date_form::date || form == date_form::year ||
+                      form == date_form::year_month;
+    const bool month = form != date_form::time && form != date_form::year && form != date_form::day;
+    const bool day = form == date_form::date_time || form == date_form::date || form == date_form::month_day ||
+                     form == date_form::day;
+    std::string_view text = r.string();
+    bool good = true;
+    const auto skip = [&](std::string_view expected) {
+        good = good && text.starts_with(expected);
+        if (good) text.remove_prefix(expected.size());
+    };
+    const auto two = [&]() -> std::uint8_t {
+        good = good && text.size() >= 2 && text[0] >= '0' && text[0] <= '9' && text[1] >= '0' && text[1] <= '9';
+        if (!good) return 0;
+        const int value = (text[0] - '0') * 10 + (text[1] - '0');
+        text.remove_prefix(2);
+        return static_cast<std::uint8_t>(value);
+    };
+    date_time out;
+    if (year) {
+        const bool negative = text.starts_with('-');
+        if (negative) text.remove_prefix(1);
+        std::uint64_t value = 0;
+        const std::size_t before = text.size();
+        good = json_digits(text, value) && before - text.size() >= 4 && value <= 999'999'999;
+        out.year = good ? static_cast<std::int32_t>(value) * (negative ? -1 : 1) : 0;
+    }
+    if (month) {
+        skip(year ? "-" : "--");
+        out.month = two();
+    }
+    if (day) {
+        skip(month ? "-" : "---");
+        out.day = two();
+    }
+    if (time) {
+        if (day) skip("T");
+        out.hour = two();
+        skip(":");
+        out.minute = two();
+        skip(":");
+        out.second = two();
+        if (good && text.starts_with('.')) {
+            text.remove_prefix(1);
+            std::uint64_t value = 0;
+            const std::size_t before = text.size();
+            good = json_digits(text, value) && before - text.size() <= 9;
+            for (std::size_t i = before - text.size(); good && i < 9; ++i) value *= 10;
+            out.nanosecond = good ? static_cast<std::uint32_t>(value) : 0;
+        }
+    }
+    if (good && text == "Z") {
+        out.zone = 0;
+    } else if (good && !text.empty()) {
+        const bool negative = text[0] == '-';
+        skip(negative ? "-" : "+");
+        const int hours = two();
+        skip(":");
+        const int minutes = hours * 60 + two();
+        out.zone = static_cast<std::int16_t>(negative ? -minutes : minutes);
+        good = good && text.empty();
+    }
+    if (!good) r.fail(json_errc::bad_value);
+    return out;
+}
+
+template <date_form Form>
+void json_read_value(json_reader& r, date_time& out, date_value<Form>) {
+    out = json_date_value(r, Form);
+}
+
+template <class T, class Codec, std::uint32_t Attributes>
+void json_read_value(json_reader& r, nillable<T>& out, or_nil<Codec, Attributes>);
+template <class T, class Item, std::uint32_t Min, std::uint32_t Max>
+void json_read_value(json_reader& r, std::span<const T>& out, items<Item, Min, Max>);
+
 template <class T, class Codec>
 void json_read_value(json_reader& r, T& out, Codec) {
     if constexpr (std::is_same_v<Codec, structure>) {
         json_read_struct(r, out);
+    } else if constexpr (std::is_same_v<Codec, nested>) {
+        if (++r.depth > max_nesting) r.fail(json_errc::too_deep);
+        if (r.ok()) json_read_struct(r, out);
+        --r.depth;
+    } else if constexpr (std::is_same_v<T, decimal>) {
+        out = json_decimal_value(r);
+    } else if constexpr (std::is_same_v<T, floating>) {
+        out = json_floating_value(r);
     } else if constexpr (std::is_same_v<T, bool>) {
         out = r.take_word("true");
         if (!out && !r.take_word("false")) r.fail(json_errc::syntax);
@@ -262,6 +442,31 @@ void json_read_value(json_reader& r, T& out, direct<Codec>) {
     json_read_value(r, out, Codec{});
 }
 
+template <class T, class Codec, std::uint32_t Attributes>
+void json_read_value(json_reader& r, nillable<T>& out, or_nil<Codec, Attributes>) {
+    out.reset();
+    if (!r.take_word("null")) json_read_value(r, out.emplace(), Codec{});
+}
+
+template <class T, class Codec>
+void json_read_array(json_reader& r, std::span<const T>& out, Codec) {
+    list_builder<T> all(r.memory);
+    r.expect('[');
+    if (r.take(']')) return;
+    do {
+        T item{};
+        json_read_value(r, item, Codec{});
+        if (r.ok() && !all.push(item)) r.fail(json_errc::arena_full);
+    } while (r.take(','));
+    r.expect(']');
+    out = all.view();
+}
+
+template <class T, class Item, std::uint32_t Min, std::uint32_t Max>
+void json_read_value(json_reader& r, std::span<const T>& out, items<Item, Min, Max>) {
+    json_read_array(r, out, Item{});
+}
+
 template <std::size_t I, class T>
 void json_read_field(json_reader& r, T& out) {
     using F = typename grammar<T>::fields::template at<I>;
@@ -271,17 +476,14 @@ void json_read_field(json_reader& r, T& out) {
         json_read_value(r, member, typename F::codec{});
     } else if constexpr (std::is_same_v<typename F::shape, optional>) {
         json_read_value(r, member.emplace(), typename F::codec{});
+    } else if constexpr (std::is_same_v<typename F::shape, pointer>) {
+        void* place = r.memory.allocate(sizeof(value_type), alignof(value_type));
+        if (place == nullptr) return r.fail(json_errc::arena_full);
+        auto* item = std::construct_at(static_cast<value_type*>(place));
+        json_read_value(r, *item, typename F::codec{});
+        member = item;
     } else {
-        list_builder<value_type> items(r.memory);
-        r.expect('[');
-        if (r.take(']')) return;
-        do {
-            value_type item{};
-            json_read_value(r, item, typename F::codec{});
-            if (r.ok() && !items.push(item)) r.fail(json_errc::arena_full);
-        } while (r.take(','));
-        r.expect(']');
-        member = items.view();
+        json_read_array(r, member, typename F::codec{});
     }
 }
 

@@ -131,7 +131,7 @@ int main(int argc, char** argv) {
     refused("internal DTD", loan("A", "0", "0", "", "<!DOCTYPE Loan [<!ENTITY a 'b'>]>"));
     refused("zero byte", loan(std::string_view("A\0B", 3), "0", "0"));
     refused("unexpected attribute 'a'", loan("A", "0", "0", " a=\"\""));
-    refused("xsi:type is not supported", loan("A", "0", "0", " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:type=\"b\""));
+    refused("xsi:type names the unknown type 'b'", loan("A", "0", "0", " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:type=\"b\""));
     refused("only allows text", loan("<p:b/>", "0", "0"));
     refused("'Name' in the namespace 'urn:example:library' is not allowed here, expected Name",
             "<Loan xmlns=\"urn:example:library\"><Reader><Name>A</Name></Reader></Loan>");
@@ -149,9 +149,9 @@ int main(int argc, char** argv) {
     refused("unexpected text 'hello'", catalogue("shelf='1'", "hello" + tape));
     refused("Medium: is abstract", catalogue("shelf='1'", "<Medium/>"));
     refused("not one of the enumeration values", catalogue("shelf='1'", tape + "<Condition>old</Condition>"));
-    refused("the length 3 is not between 4 and 4", catalogue("shelf='1'", tape + "<Condition>new</Condition><Barcode>001122</Barcode>"));
+    refused("is of length 3, which is not between 4 and 4", catalogue("shelf='1'", tape + "<Condition>new</Condition><Barcode>001122</Barcode>"));
     refused("is not hex", catalogue("shelf='1'", tape + "<Condition>new</Condition><Barcode>0011223g</Barcode>"));
-    refused("the length 0 is not between 1 and 40", catalogue("shelf='1'", "<Tape><Title/></Tape>"));
+    refused("is of length 0, which is not between 1 and 40", catalogue("shelf='1'", "<Tape><Title/></Tape>"));
     refused("expected Side", catalogue("shelf='1'", "<Tape><Title>x</Title><Side>a</Side></Tape>"));
     refused("two attributes", catalogue("shelf='1' shelf='1'", tape));
 

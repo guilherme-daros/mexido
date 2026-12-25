@@ -36,7 +36,7 @@ config read_config(const std::filesystem::path& file) {
         if (directive == "namespace") {
             if (words.size() != 3) fail("expected: namespace <XML namespace> <C++ namespace> <header>");
             if (!words[2].ends_with(".hpp")) fail("the header must end in .hpp");
-            out.units.push_back({words[0], words[1], words[2]});
+            out.units.push_back({words[0] == "-" ? "" : words[0], words[1], words[2]});
         } else if (directive == "opaque") {
             if (words.size() < 2) fail("expected: opaque <XML namespace> <element>...");
             for (std::size_t i = 1; i < words.size(); ++i) out.opaque.insert({words[0], words[i]});

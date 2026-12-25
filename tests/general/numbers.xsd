@@ -1,0 +1,32 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:t" targetNamespace="urn:t" elementFormDefault="qualified">
+  <xs:element name="dec" type="xs:decimal"/>
+  <xs:element name="dbl" type="xs:double"/>
+  <xs:element name="flt" type="xs:float"/>
+  <xs:element name="int" type="xs:integer"/>
+  <xs:element name="nonneg" type="xs:nonNegativeInteger"/>
+  <xs:element name="pos" type="xs:positiveInteger"/>
+  <xs:element name="neg" type="xs:negativeInteger"/>
+  <xs:element name="nonpos" type="xs:nonPositiveInteger"/>
+  <xs:simpleType name="smallT"><xs:restriction base="xs:integer"><xs:minInclusive value="-5"/><xs:maxExclusive value="5"/></xs:restriction></xs:simpleType>
+  <xs:element name="small" type="smallT"/>
+  <xs:simpleType name="wideT"><xs:restriction base="xs:integer"><xs:minInclusive value="0"/><xs:maxInclusive value="4095"/></xs:restriction></xs:simpleType>
+  <xs:element name="wide" type="wideT"/>
+  <xs:simpleType name="widerT"><xs:restriction base="xs:integer"><xs:minInclusive value="0"/><xs:maxInclusive value="4096"/></xs:restriction></xs:simpleType>
+  <xs:element name="wider" type="widerT"/>
+  <xs:simpleType name="aboveT"><xs:restriction base="xs:integer"><xs:minExclusive value="-1"/></xs:restriction></xs:simpleType>
+  <xs:element name="above" type="aboveT"/>
+  <xs:simpleType name="oneT"><xs:restriction base="xs:integer"><xs:minInclusive value="7"/><xs:maxInclusive value="7"/></xs:restriction></xs:simpleType>
+  <xs:element name="one" type="oneT"/>
+  <xs:simpleType name="digitsT"><xs:restriction base="xs:integer"><xs:totalDigits value="3"/></xs:restriction></xs:simpleType>
+  <xs:element name="digits" type="digitsT"/>
+  <xs:simpleType name="intEnumT"><xs:restriction base="xs:int"><xs:enumeration value="10"/><xs:enumeration value="20"/><xs:enumeration value="030"/></xs:restriction></xs:simpleType>
+  <xs:element name="intEnum" type="intEnumT"/>
+  <xs:simpleType name="decEnumT"><xs:restriction base="xs:decimal"><xs:enumeration value="1.5"/><xs:enumeration value="2"/><xs:enumeration value="3.0"/></xs:restriction></xs:simpleType>
+  <xs:element name="decEnum" type="decEnumT"/>
+  <xs:simpleType name="dblEnumT"><xs:restriction base="xs:double"><xs:enumeration value="1.5"/><xs:enumeration value="1E3"/><xs:enumeration value="INF"/></xs:restriction></xs:simpleType>
+  <xs:element name="dblEnum" type="dblEnumT"/>
+  <xs:simpleType name="boolPatT"><xs:restriction base="xs:boolean"><xs:pattern value="true|false|0|1"/></xs:restriction></xs:simpleType>
+  <xs:element name="boolPat" type="boolPatT"/>
+  <xs:simpleType name="moneyT"><xs:restriction base="xs:decimal"><xs:fractionDigits value="2"/><xs:minInclusive value="0"/></xs:restriction></xs:simpleType>
+  <xs:element name="money" type="moneyT"/>
+</xs:schema>

@@ -1,0 +1,42 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:t" targetNamespace="urn:t" elementFormDefault="qualified">
+  <xs:element name="normalizedString" type="xs:normalizedString"/>
+  <xs:element name="token" type="xs:token"/>
+  <xs:element name="language" type="xs:language"/>
+  <xs:element name="Name" type="xs:Name"/>
+  <xs:element name="NCName" type="xs:NCName"/>
+  <xs:element name="NMTOKEN" type="xs:NMTOKEN"/>
+  <xs:element name="ID" type="xs:ID"/>
+  <xs:element name="IDREF" type="xs:IDREF"/>
+  <xs:element name="ENTITY" type="xs:ENTITY"/>
+  <xs:element name="NMTOKENS" type="xs:NMTOKENS"/>
+  <xs:element name="IDREFS" type="xs:IDREFS"/>
+  <xs:element name="anySimpleType" type="xs:anySimpleType"/>
+  <xs:simpleType name="pinT"><xs:restriction base="xs:string"><xs:pattern value="[0-9]{4}"/></xs:restriction></xs:simpleType>
+  <xs:element name="pin" type="pinT"/>
+  <xs:simpleType name="abcT"><xs:restriction base="xs:string"><xs:pattern value="a|b|c"/></xs:restriction></xs:simpleType>
+  <xs:element name="abc" type="abcT"/>
+  <xs:simpleType name="twoT"><xs:restriction base="xs:string"><xs:pattern value="[A-C]+"/><xs:pattern value="x\-y"/></xs:restriction></xs:simpleType>
+  <xs:element name="two" type="twoT"/>
+  <xs:simpleType name="wordT"><xs:restriction base="xs:string"><xs:pattern value="\w+"/></xs:restriction></xs:simpleType>
+  <xs:element name="word" type="wordT"/>
+  <xs:simpleType name="spaceT"><xs:restriction base="xs:string"><xs:pattern value="[a-z\s]*"/></xs:restriction></xs:simpleType>
+  <xs:element name="space" type="spaceT"/>
+  <xs:simpleType name="notAT"><xs:restriction base="xs:string"><xs:pattern value="[^a]*"/></xs:restriction></xs:simpleType>
+  <xs:element name="notA" type="notAT"/>
+  <xs:simpleType name="dotT"><xs:restriction base="xs:string"><xs:pattern value="a.b"/></xs:restriction></xs:simpleType>
+  <xs:element name="dot" type="dotT"/>
+  <xs:simpleType name="subtractT"><xs:restriction base="xs:string"><xs:pattern value="[a-z-[aeiou]]+"/></xs:restriction></xs:simpleType>
+  <xs:element name="subtract" type="subtractT"/>
+  <xs:simpleType name="nestedT"><xs:restriction base="xs:token"><xs:pattern value="(ab|c(d|e)?)*[\n\t\.\\]{0,3}"/></xs:restriction></xs:simpleType>
+  <xs:element name="nested" type="nestedT"/>
+  <xs:simpleType name="digitsEscT"><xs:restriction base="xs:string"><xs:pattern value="\d+"/></xs:restriction></xs:simpleType>
+  <xs:element name="digitsEsc" type="digitsEscT"/>
+  <xs:simpleType name="derivedT"><xs:restriction base="pinT"><xs:maxLength value="4"/></xs:restriction></xs:simpleType>
+  <xs:element name="derived" type="derivedT"/>
+  <xs:simpleType name="overT"><xs:restriction base="pinT"><xs:pattern value="[0-1]*"/></xs:restriction></xs:simpleType>
+  <xs:element name="over" type="overT"/>
+  <xs:simpleType name="patEnumT"><xs:restriction base="xs:string"><xs:pattern value="[a-z]*"/><xs:enumeration value="x"/><xs:enumeration value="y"/><xs:enumeration value="z"/></xs:restriction></xs:simpleType>
+  <xs:element name="patEnum" type="patEnumT"/>
+  <xs:simpleType name="nameClsT"><xs:restriction base="xs:string"><xs:pattern value="[a-c.*+-]+"/></xs:restriction></xs:simpleType>
+  <xs:element name="nameCls" type="nameClsT"/>
+</xs:schema>

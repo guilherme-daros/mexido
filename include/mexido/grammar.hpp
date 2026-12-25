@@ -21,7 +21,9 @@ namespace mexido {
 // --- how a value is encoded --------------------------------------------------
 
 struct structure {};  // a nested complex type
+struct nested {};     // the same, for a type that may contain itself
 struct boolean {};
+struct patterned_boolean {};  // with a pattern, EXI tells "1" from "true"; we write the latter
 
 template <std::uint32_t Count, unsigned Bits>
 struct enumeration {};
@@ -38,10 +40,39 @@ struct integer {};
 
 /// xs:integer, held in a big_integer.
 struct unbounded_integer {};
+/// xs:nonNegativeInteger or xs:positiveInteger, likewise.
+template <std::uint32_t Min>
+struct unbounded_uinteger {};
+
+struct decimal_number {};
+struct floating_number {};
+
+/// Which parts a date_time has.
+enum class date_form : std::uint8_t { date_time, date, time, year, year_month, month, month_day, day };
+template <date_form Form>
+struct date_value {};
 
 /// Lengths count Unicode characters, not bytes.
 template <std::uint32_t MinLength, std::uint32_t MaxLength>
 struct string {};
+
+/// Characters in the order of their code points. Written as a literal.
+template <std::size_t Size>
+struct characters {
+    consteval characters(const char16_t (&text)[Size]) {  // NOLINT: implicit on purpose
+        for (std::size_t i = 0; i < Size; ++i) list[i] = text[i];
+    }
+    constexpr std::span<const char16_t> view() const { return {list, Size - 1}; }
+    char16_t list[Size]{};
+};
+
+/// A string whose pattern only allows a few characters, which take fewer bits then.
+template <std::uint32_t MinLength, std::uint32_t MaxLength, characters Allowed>
+struct restricted_string {};
+
+/// xs:list: std::span<const T>.
+template <class Item, std::uint32_t MinLength, std::uint32_t MaxLength>
+struct items {};
 
 /// xs:hexBinary and xs:base64Binary are the same in EXI and differ only as text.
 enum class text : std::uint8_t { hex, base64 };
@@ -56,11 +87,16 @@ struct binary {
 template <class Codec>
 struct direct {};
 
+/// An element that may be nillable. `Attributes` is how many its type has.
+template <class Codec, std::uint32_t Attributes>
+struct or_nil {};
+
 // --- how often an element appears --------------------------------------------
 
 struct required {};  // T
 struct optional {};  // std::optional<T>
 struct list {};      // std::span<const T>
+struct pointer {};   // const T*, or null if absent: for a type that contains itself
 
 template <auto Member, class Shape, class Codec>
 struct field {
@@ -112,6 +148,8 @@ template <class T>
 struct element_of<std::optional<T>> { using type = T; };
 template <class T>
 struct element_of<std::span<const T>> { using type = T; };
+template <class T>
+struct element_of<const T*> { using type = T; };
 
 /// The C++ type of a single occurrence of field F in T.
 template <class T, class F>

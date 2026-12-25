@@ -1,0 +1,15 @@
+<ints xmlns="urn:t">1 2 3</ints>
+<ints xmlns="urn:t"> 4 </ints>
+<ints xmlns="urn:t">-5	6</ints>
+<few xmlns="urn:t">1 2</few>
+<colors xmlns="urn:t">blue red</colors>
+<colors xmlns="urn:t">green</colors>
+<bools xmlns="urn:t">true 0 1</bools>
+<listEnum xmlns="urn:t">1 2</listEnum>
+<listEnum xmlns="urn:t">3</listEnum>
+<either xmlns="urn:t">5</either>
+<either xmlns="urn:t">red</either>
+<eitherEnum xmlns="urn:t">red</eitherEnum>
+<unions xmlns="urn:t">5 red</unions>
+<withAttribute xmlns="urn:t" a="1 2" b="red"/>
+<ints xmlns="urn:t"/>

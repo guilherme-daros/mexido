@@ -1,0 +1,14 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:t" targetNamespace="urn:t" elementFormDefault="qualified">
+  <xs:simpleType name="ints"><xs:list itemType="xs:int"/></xs:simpleType>
+  <xs:element name="ints" type="ints"/>
+  <xs:element name="few"><xs:simpleType><xs:restriction base="ints"><xs:maxLength value="3"/></xs:restriction></xs:simpleType></xs:element>
+  <xs:simpleType name="color"><xs:restriction base="xs:string"><xs:enumeration value="red"/><xs:enumeration value="green"/><xs:enumeration value="blue"/></xs:restriction></xs:simpleType>
+  <xs:element name="colors"><xs:simpleType><xs:list itemType="color"/></xs:simpleType></xs:element>
+  <xs:element name="bools"><xs:simpleType><xs:list><xs:simpleType><xs:restriction base="xs:boolean"/></xs:simpleType></xs:list></xs:simpleType></xs:element>
+  <xs:element name="listEnum"><xs:simpleType><xs:restriction base="ints"><xs:enumeration value="1 2"/><xs:enumeration value="3"/></xs:restriction></xs:simpleType></xs:element>
+  <xs:simpleType name="either"><xs:union memberTypes="xs:int color"/></xs:simpleType>
+  <xs:element name="either" type="either"/>
+  <xs:element name="eitherEnum"><xs:simpleType><xs:restriction base="either"><xs:enumeration value="1"/><xs:enumeration value="red"/></xs:restriction></xs:simpleType></xs:element>
+  <xs:element name="unions"><xs:simpleType><xs:list itemType="either"/></xs:simpleType></xs:element>
+  <xs:element name="withAttribute"><xs:complexType><xs:attribute name="a" type="ints"/><xs:attribute name="b" type="either"/></xs:complexType></xs:element>
+</xs:schema>

@@ -1,0 +1,21 @@
+<base xmlns="urn:t" m="true"><e>1</e></base>
+<base xmlns="urn:t" xmlns:t="urn:t" b="v" z="1" t:global="7" m="0"><e>1</e></base>
+<derived xmlns="urn:t" d="5" m="1"><e>1</e><f>2</f></derived>
+<derived xmlns="urn:t" m="1"><e>1</e><f>2</f></derived>
+<less xmlns="urn:t" d="5" m="1" b="u"><e>1</e><f>2</f></less>
+<text xmlns="urn:t" unit="V">1.5</text>
+<text2 xmlns="urn:t" unit="V" abc="q">1.5</text2>
+<str xmlns="urn:t" xmlns:t="urn:t" t:q="1">x</str>
+<str xmlns="urn:t"/>
+<str2 xmlns="urn:t">l</str2>
+<empty xmlns="urn:t"/>
+<any xmlns="urn:t"/>
+<any xmlns="urn:t" k="1" zz="2"/>
+<any xmlns="urn:t" aa="1" k="1" kk="new" p="2" zz="3"/>
+<any xmlns="urn:t" aa="1" bb="2" aaa="3"/>
+<any xmlns="urn:t" xmlns:o="urn:o" xmlns:t="urn:t" o:x="1" t:global="4" o:y="2"/>
+<anyOther xmlns="urn:t" k="3" xmlns:o="urn:o" o:a="1" o:zz="2"><e>1</e></anyOther>
+<anyOther xmlns="urn:t" k="3" xmlns:o="urn:o" o:a="1"/>
+<anyListed xmlns="urn:t" k="3" xmlns:a="urn:a" xmlns:z="urn:z" xmlns:t="urn:t" a:k="1" z:p="2" t:global="5" local="q"/>
+<defaulted xmlns="urn:t"/>
+<fixed xmlns="urn:t">3</fixed>

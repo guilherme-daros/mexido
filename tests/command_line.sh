@@ -21,3 +21,10 @@ grep -qx "catalogue.xml	$(cat a.hex)" "$library/exificient.tsv"
 [[ $(wc -l <pretty.xml) -gt 30 ]]
 "$mexido" encode "$xsd" pretty.xml | cmp - a.exi
 "$mexido" encode "$xsd" "$library/item.xml" --fragment | "$mexido" decode --fragment "$xsd" - | grep -q '^<Item '
+
+# A schema without namespace.
+echo '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"><xs:element name="M"><xs:complexType><xs:sequence>
+    <xs:element name="a" type="xs:int"/></xs:sequence></xs:complexType></xs:element></xs:schema>' >plain.xsd
+printf 'namespace - plain plain.hpp\nschema plain.xsd\nmessage M\n' >plain.conf
+"$mexido" generate plain.conf --out plain
+grep -q '^struct M {' plain/include/plain.hpp

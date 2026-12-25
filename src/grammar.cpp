@@ -8,6 +8,10 @@
 namespace mexido::schema {
 namespace {
 
+bool is_opaque(const particle& p) {
+    return p.what == particle::form::element ? !p.type : std::ranges::all_of(p.items, is_opaque);
+}
+
 struct builder {
     struct reach {
         bool nullable;
@@ -21,13 +25,29 @@ struct builder {
     reach visit(const particle& p) {
         if (p.what == particle::form::element) {
             if (p.max == 0) return {true, {}, {}};
+            if (p.any && p.any->what == namespaces::form::listed) return listed(p);
             const int index = static_cast<int>(out.elements.size());
             out.elements.push_back(p);
             follow.emplace_back();
             return {p.min == 0, {index}, {index}};
         }
+        // Repeating changes the grammar only after the first item, which cannot be passed when
+        // nothing in the group can be read or written.
+        if (p.max == 0) return {true, {}, {}};
+        if (p.max > 1 && !is_opaque(p)) {
+            throw unsupported_error(out.type->name.local + ": repeated groups are not supported in message classes");
+        }
         reach all{true, {}, {}};
-        if (p.what == particle::form::choice) {
+        if (p.what == particle::form::all) {  // in any order, and EXI does not count them
+            for (const auto& item : p.items) {
+                const auto r = visit(item);
+                all.first.insert(r.first.begin(), r.first.end());
+                all.last.insert(r.last.begin(), r.last.end());
+            }
+            for (const int index : all.last) {
+                follow[static_cast<std::size_t>(index)].insert(all.first.begin(), all.first.end());
+            }
+        } else if (p.what == particle::form::choice) {
             all.nullable = p.items.empty();
             for (const auto& item : p.items) {
                 const auto r = visit(item);
@@ -51,6 +71,13 @@ struct builder {
         return all;
     }
 
+    /// A wildcard with a list of namespaces has an event code for each.
+    reach listed(const particle& p) {
+        particle all{.what = particle::form::choice, .min = p.min, .max = p.max};
+        for (const auto& uri : p.any->uris) all.items.push_back({.name = {uri, wildcard.local}, .why = p.why});
+        return visit(all);
+    }
+
     const particle& element(int index) const { return out.elements[static_cast<std::size_t>(index)]; }
 
     /// The number of the state with these symbols. Schema order equals element index order.
@@ -63,7 +90,7 @@ struct builder {
         }
         // SE(qname) comes before SE(*), then EE, then untyped CH.
         grammar::state key(next.begin(), next.end());
-        std::ranges::stable_partition(key, [&](int i) { return element(i).name != wildcard; });
+        std::ranges::stable_partition(key, [&](int i) { return element(i).name.local != wildcard.local; });
         // Text belongs to the content, which starts after the last required attribute.
         const bool in_attributes =
             std::ranges::any_of(next, [&](int i) { return element(i).attribute && element(i).min > 0; });
@@ -91,11 +118,16 @@ std::optional<unsigned> offset_bits(const simple_type& integer) {
     return code_width(static_cast<std::uint64_t>(size));
 }
 
-grammar build(std::shared_ptr<const complex_type> type) {
+grammar build(const complex_type& type) {
+    if (type.any_attribute) {
+        throw unsupported_error(type.name.local + ": <anyAttribute> is not supported in message classes");
+    }
     builder b;
-    b.out.type = type;
-    particle whole{.what = particle::form::sequence, .items = type->attributes};
-    whole.items.push_back(type->content);
+    b.out.type = &type;
+    particle whole;
+    whole.what = particle::form::sequence;
+    whole.items = type.attributes;
+    whole.items.push_back(type.content);
     const auto all = b.visit(whole);
 
     b.state(all.first, all.nullable);

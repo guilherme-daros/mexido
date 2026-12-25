@@ -1,0 +1,162 @@
+// Every schema construct that EXIficient has an opinion on. tests/general/NAME.txt holds one
+// document per line for the schema NAME.xsd, exificient.tsv the bytes; see exificient/encode.sh.
+// usage: general_test <folder tests/general>
+
+#include <algorithm>
+#include <cstddef>
+#include <fstream>
+#include <map>
+#include <memory>
+#include <print>
+#include <sstream>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "check.hpp"
+#include "xml_promises.hpp"
+
+using mexido::content;
+
+namespace {
+
+std::vector<std::string> lines_of(const std::string& file) {
+    std::ifstream in(file);
+    std::vector<std::string> out;
+    for (std::string line; std::getline(in, line);) out.push_back(line);
+    return out;
+}
+
+struct schema_case {
+    std::unique_ptr<mexido::xml_codec> codec;
+    std::vector<std::string> documents;
+    std::size_t seen = 0;
+};
+
+/// Documents that break the schema NAME.xsd in one way each. X stands for the xsi namespace.
+constexpr std::pair<const char*, const char*> refused[]{
+    {"numbers", "<dec>1e3</dec>"},
+    {"numbers", "<dbl>1,5</dbl>"},
+    {"numbers", "<nonneg>-1</nonneg>"},
+    {"numbers", "<pos>0</pos>"},
+    {"numbers", "<small>5</small>"},
+    {"numbers", "<digits>1000</digits>"},
+    {"numbers", "<intEnum>40</intEnum>"},
+    {"numbers", "<decEnum>2.5</decEnum>"},
+    {"times", "<date>2023-02-29</date>"},
+    {"times", "<date>2024-02-30</date>"},
+    {"times", "<dateTime>2024-02-28</dateTime>"},
+    {"times", "<time>24:00:01</time>"},
+    {"times", "<time>12:60:00</time>"},
+    {"times", "<date>2024-01-01+14:01</date>"},
+    {"times", "<gMonth>--13</gMonth>"},
+    {"times", "<dateEnum>2027-01-01</dateEnum>"},
+    {"lists", "<ints>1 x</ints>"},
+    {"lists", "<few>1 2 3 4</few>"},
+    {"lists", "<colors>red pink</colors>"},
+    {"lists", "<either>pink</either>"},
+    {"lists", "<listEnum>2 1</listEnum>"},
+    {"nil", "<n xsi:nil='true' X>1</n>"},
+    {"nil", "<c xsi:nil='true' X/>"},
+    {"nil", "<c b='1'><e xsi:nil='true' X/></c>"},
+    {"nil", "<n xsi:nil='maybe' X/>"},
+    {"xsitype", "<shape><id>1</id></shape>"},
+    {"xsitype", "<shape xsi:type='Triangle' X><id>1</id></shape>"},
+    {"xsitype", "<number xsi:type='xs:string' xmlns:xs='http://www.w3.org/2001/XMLSchema' X>1</number>"},
+    {"xsitype", "<number xsi:type='Circle' X><id>1</id><r>1</r></number>"},
+    {"attributes", "<base><e>1</e></base>"},
+    {"attributes", "<less z='1' m='1' d='1'><e>1</e><f>1</f></less>"},
+    {"attributes", "<str2>m</str2>"},
+    {"attributes", "<anyOther k='1' x='1'/>"},
+    {"attributes", "<fixed>4</fixed>"},
+    {"attributes", "<empty>text</empty>"},
+    {"groups", "<bounded><a>1</a></bounded>"},
+    {"groups", "<bounded><a>1</a><a>1</a><a>1</a><a>1</a></bounded>"},
+    {"groups", "<four><a>1</a></four>"},
+    {"groups", "<nested><x>1</x><a>1</a></nested>"},
+    {"groups", "<all><a>1</a></all>"},
+    {"groups", "<all><a>1</a><c>1</c><a>1</a></all>"},
+    {"groups", "<none><a>1</a><b>1</b></none>"},
+    {"groups", "<tree><tree/><tree/><tree/></tree>"},
+    {"wildcards", "<other><a>1</a><known>1</known><b>1</b></other>"},
+    {"wildcards", "<any><known>x</known></any>"},
+    {"wildcards", "<mixedReq k='1'>only text</mixedReq>"},
+};
+
+/// Bytes that a fuzzer found. They must be refused with a document_error.
+struct {
+    const char* schema;
+    const char* bytes;
+    content what;
+} constexpr damaged[]{
+    {"strings", "80300415bd0080", content::document},  // a list item with a space in it
+    {"attributes", "8043", content::fragment},         // an element that is declared with several types
+};
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    if (argc != 2) return 2;
+    const std::string folder = argv[1];
+    std::map<std::string, schema_case> schemas;
+    std::size_t total = 0;
+    for (const auto& line : lines_of(folder + "/exificient.tsv")) {
+        std::istringstream in(line);
+        std::string name, number, expected;
+        std::getline(in, name, '\t');
+        std::getline(in, number, '\t');
+        std::getline(in, expected);
+        auto& s = schemas[name];
+        if (!s.codec) {
+            s.codec = std::make_unique<mexido::xml_codec>(folder + "/" + name + ".xsd");
+            s.documents = lines_of(folder + "/" + name + ".txt");
+        }
+        ++s.seen;
+        ++total;
+        auto xml = s.documents.at(std::stoul(number) - 1);
+        const bool fragment = xml.starts_with("fragment:");
+        if (fragment) xml.erase(0, 9);
+        const auto what = fragment ? content::fragment : content::document;
+        std::string got, back;
+        try {
+            const auto exi = s.codec->encode(xml, what);
+            got = to_hex(exi);
+            back = s.codec->decode(exi, what);
+            if (s.codec->encode(back, what) != exi) got = "after decoding: " + to_hex(s.codec->encode(back, what));
+            if (!check_promises(*s.codec, exi, false, what)) got = "broken promise";
+        } catch (const std::exception& e) {
+            got += std::string(" error: ") + e.what();
+        }
+        if (got == expected) continue;
+        ++failures;
+        std::println("{} {}: {}\n  expected {}\n  got      {}\n  decoded  {}", name, number, xml, expected, got, back);
+    }
+    for (const auto& [name, s] : schemas) {
+        if (s.seen != s.documents.size()) std::println("{}: {} documents, {} results", name, s.documents.size(), s.seen);
+        CHECK(s.seen == s.documents.size());
+    }
+    CHECK(total > 200);
+    for (const auto& [name, document] : refused) {
+        std::string xml = document;
+        if (const auto x = xml.find(" X"); x != xml.npos) {
+            xml.replace(x, 2, " xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'");
+        }
+        xml.insert(xml.find_first_of(" />"), " xmlns='urn:t'");
+        try {
+            const auto exi = schemas.at(name).codec->encode(xml);
+            ++failures;
+            std::println("{}: {}\n  should be refused, but gives {}", name, xml, to_hex(exi));
+        } catch (const mexido::document_error&) {
+        }
+    }
+    for (const auto& [name, bytes, what] : damaged) {
+        try {
+            const auto xml = schemas.at(name).codec->decode(from_hex(bytes), what);
+            ++failures;
+            std::println("{}: {}\n  should be refused, but gives {}", name, bytes, xml);
+        } catch (const mexido::document_error&) {
+        }
+    }
+    std::println("{} documents", total);
+    return failures != 0;
+}

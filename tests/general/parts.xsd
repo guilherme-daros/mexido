@@ -1,0 +1,7 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:t" targetNamespace="urn:t" elementFormDefault="qualified" xmlns:o="urn:other">
+  <xs:include schemaLocation="parts_common.xsd"/>
+  <xs:include schemaLocation="parts_more.xsd"/>
+  <xs:import namespace="urn:other" schemaLocation="parts_other.xsd"/>
+  <xs:element name="local" type="Local"/>
+  <xs:element name="both"><xs:complexType><xs:sequence><xs:element ref="level"/><xs:element ref="o:pair"/></xs:sequence></xs:complexType></xs:element>
+</xs:schema>

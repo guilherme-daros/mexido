@@ -1,6 +1,7 @@
 #pragma once
 
-// Turns content models into EXI grammars (EXI 1.0, section 8.5.4).
+// Turns content models into EXI grammars (EXI 1.0, section 8.5.4), as tables for generated classes.
+// automaton.hpp does the same for documents of any schema.
 //
 // A grammar is a set of states. Each state lists its first-level productions in event code
 // order. In non-strict EXI every state also reserves one more first-level code, which
@@ -13,13 +14,12 @@
 // EXI 8.5.4.1.3.2, which places the attribute uses before the content model.
 //
 // Wildcards and mixed text take up event codes, in the order of EXI 8.5.4.3, but are not
-// followed any further: the codec rejects them.
+// followed any further: the codec rejects them. Repeated groups are refused.
 
 #include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <map>
-#include <memory>
 #include <optional>
 #include <vector>
 
@@ -52,7 +52,7 @@ struct occurs {
 struct grammar {
     using state = std::vector<int>;
 
-    std::shared_ptr<const complex_type> type;
+    const complex_type* type;
     std::vector<particle> elements;
     std::vector<occurs> occurrences;  // one per element
     std::vector<state> states;
@@ -60,7 +60,7 @@ struct grammar {
     static unsigned width(const state& s) { return code_width(s.size() + 1); }
 };
 
-grammar build(std::shared_ptr<const complex_type> type);
+grammar build(const complex_type& type);
 
 /// The event codes that start a stream, and for fragments the one that ends it.
 struct roots {

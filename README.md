@@ -15,7 +15,7 @@ Both give the same bytes.
 | | |
 |---|---|
 | XML ⇄ EXI with an XSD loaded at run time | works, for the [XSD features below](#schemas) |
-| Message classes from an XSD | works, for the same features |
+| Message classes from an XSD | works, for [most of the same](#schemas) |
 | Other EXI options: strict, byte-aligned, string tables, schemaless, compression | planned |
 
 [examples/bare_metal](examples/bare_metal) runs message classes on emulated microcontrollers.
@@ -82,6 +82,8 @@ message Loan Catalogue          # complete documents; *Req is every element that
 fragment Item                   # elements encoded on their own, as signatures need
 ```
 
+Write `-` for the XML namespace of a schema without one.
+
 ```bash
 build/mexido generate library.conf --out generated
 ```
@@ -114,7 +116,7 @@ are never used. [examples/bare_metal](examples/bare_metal) measures this on Cort
 | Firmware | Flash | Stack to encode / decode | Decoding buffer |
 |---|---|---|---|
 | The library example, both directions, Cortex-M0 | 10 KB | 0.5 / 0.6 KB | 52 bytes |
-| A DC charging session of ISO 15118-20, both directions, Cortex-M4 | 62 KB | 0.4 / 1.8 KB | 3.2 KB |
+| A DC charging session of ISO 15118-20, both directions, Cortex-M4 | 61 KB | 0.4 / 1.8 KB | 3.2 KB |
 
 That includes the test program. Neither has a heap: the firmware would not link if anything
 allocated memory.
@@ -124,14 +126,24 @@ allocated memory.
 What mexido does not understand it refuses, because a guess would produce wrong bytes. The generator
 refuses the schema. `encode` and `decode` only refuse documents that use such an element.
 
-| Works | Refused so far |
-|---|---|
-| `sequence`, `choice`, `any` (keeps its event code; messages with one are rejected) | `all`, `group`, repeated groups, `attributeGroup`, `anyAttribute` |
-| Extension, abstract types, substitution groups | Complex restriction, `xsi:type`, repeated substitution groups, recursive types |
-| Attributes, text with attributes | `nillable`, default and fixed values |
-| Strings, integers, `boolean`, `anyURI`, binary types | Decimals, floats, dates, `QName`, lists, unions |
-| Lengths, `minInclusive`, `maxInclusive`, string enumerations | `pattern`, other facets, other enumerations |
-| `import` | `include`, `redefine` |
+| | XML at run time | Message classes |
+|---|---|---|
+| `sequence`, `choice`, `all`, `group`, `attributeGroup`, `import`, `include` | yes | yes |
+| Extension, restriction, substitution groups, types that contain themselves | yes | yes |
+| Attributes, text with attributes, default and fixed values | yes | yes; defaults are only a comment |
+| All data types except `QName` and `NOTATION`, with lists, unions and enumerations | yes | yes |
+| Limits: lengths, ranges and digits of numbers, enumerations, members of a union | enforced | only lengths, ranges of integers, and enumerations |
+| Size of numbers | unlimited | decimals have up to 19 digits on each side of the point; integers are 64 bits wide, or unlimited if the schema sets no limit |
+| `nillable` | yes | yes, unless the type has required attributes or contains itself |
+| Groups that repeat as a whole (`maxOccurs` above 1 on a `sequence`, `choice` or `group`) | yes | no |
+| `any`, mixed text | yes | messages that use them are rejected |
+| `anyAttribute`, `xsi:type`, elements of an abstract type | yes | no |
+| Simple types as the root element | yes | no |
+| `QName`, `NOTATION`, `redefine`, XSD 1.1, fragments that are declared with several types | no | no |
+
+Some rules of a schema have no influence on the bytes and are **not checked**: whether a string matches
+its `pattern`, ranges of dates, `key`, `unique` and `ID`, and whether elements in an `any` are declared.
+Classes also do not check that every required element of an `all` is there.
 
 ## Layout
 
@@ -141,9 +153,12 @@ refuses the schema. `encode` and `decode` only refuse documents that use such an
 | `include/mexido/json.hpp`, `json_parse.hpp` | Messages to JSON and back, for logs and tests |
 | `include/mexido/xml.hpp`, `src/xml.cpp` | XML to EXI and back |
 | `src/xsd.cpp` | XSD to resolved types |
-| `src/grammar.cpp` | Types to EXI grammars |
+| `src/automaton.cpp` | Types to EXI grammars, step by step while a document is read |
+| `src/values.cpp`, `src/pattern.cpp` | Values between text and bits; the characters that a pattern allows |
+| `src/grammar.cpp` | Types to complete EXI grammars, for message classes |
 | `tool/emit.cpp` | Grammars to C++ |
-| `tests/library` | A schema with every supported construct, and what EXIficient makes of its documents |
+| `tests/library` | Schemas for message classes, and what EXIficient makes of their documents |
+| `tests/general` | The same for XML at run time, with every supported construct |
 | `examples/v2g` | ISO 15118-20 |
 | `examples/bare_metal` | Firmware for emulated Cortex-M boards |
 
@@ -155,6 +170,11 @@ refuses the schema. `encode` and `decode` only refuse documents that use such an
   decoder also accepts the other legal form.
 - **Schema limits are enforced both ways**: lengths, ranges and occurrence counts.
 - **`xs:integer`** has no size limit, so it is a `big_integer`: big-endian bytes and a sign.
+- **Decimals, floats and dates** are structs with whole numbers in them (`mexido::decimal`, `floating`,
+  `date_time`), so a device needs no floating point support. The first two have a `to_double()`.
+- **`nillable` elements** are a `mexido::nillable<T>`, which is empty for `xsi:nil="true"`.
+- **Types that contain themselves** are decoded up to 16 levels deep (`mexido::max_nesting`) in message
+  classes, because every level takes stack, and up to 256 at run time.
 - **Attributes** are ordinary struct members, placed first.
 - **Choices and substitution groups** are one `std::optional` member per alternative. Setting none
   or several where the schema wants one fails with `invalid_content`.

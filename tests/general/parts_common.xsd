@@ -1,0 +1,6 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <!-- No target namespace: takes that of whoever includes it. -->
+  <xs:simpleType name="Percent"><xs:restriction base="xs:integer"><xs:minInclusive value="0"/><xs:maxInclusive value="100"/></xs:restriction></xs:simpleType>
+  <xs:complexType name="Level"><xs:sequence><xs:element name="p" type="Percent"/></xs:sequence></xs:complexType>
+  <xs:element name="level" type="Level"/>
+</xs:schema>

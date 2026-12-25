@@ -1,0 +1,10 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:t" targetNamespace="urn:t" elementFormDefault="qualified">
+  <xs:element name="known" type="xs:int"/>
+  <xs:element name="any"><xs:complexType><xs:sequence><xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/></xs:sequence></xs:complexType></xs:element>
+  <xs:element name="other"><xs:complexType><xs:sequence><xs:element name="a" type="xs:int"/><xs:any namespace="##other" processContents="skip"/><xs:element name="b" type="xs:int"/></xs:sequence></xs:complexType></xs:element>
+  <xs:element name="listed"><xs:complexType><xs:sequence><xs:element name="a" type="xs:int" minOccurs="0"/><xs:any namespace="urn:z ##targetNamespace urn:a ##local" processContents="lax" minOccurs="0" maxOccurs="3"/></xs:sequence></xs:complexType></xs:element>
+  <xs:element name="mixed"><xs:complexType mixed="true"><xs:sequence><xs:element name="i" type="xs:string" minOccurs="0" maxOccurs="unbounded"/></xs:sequence><xs:attribute name="k" type="xs:int"/></xs:complexType></xs:element>
+  <xs:element name="mixedReq"><xs:complexType mixed="true"><xs:sequence><xs:element name="i" type="xs:string"/></xs:sequence><xs:attribute name="k" type="xs:int" use="required"/></xs:complexType></xs:element>
+  <xs:complexType name="Mx" mixed="true"><xs:sequence><xs:element name="i" type="xs:string"/></xs:sequence></xs:complexType>
+  <xs:element name="mixedMore"><xs:complexType mixed="true"><xs:complexContent><xs:extension base="Mx"><xs:sequence><xs:element name="j" type="xs:int"/></xs:sequence></xs:extension></xs:complexContent></xs:complexType></xs:element>
+</xs:schema>

@@ -90,6 +90,15 @@ public:
         return value;
     }
 
+    /// Consumes the next bits if they have this value.
+    constexpr bool skip(std::uint32_t value, unsigned count) {
+        if (!ok() || count > remaining()) return false;
+        const std::size_t start = position_;
+        if (bits(count) == value) return true;
+        position_ = start;
+        return false;
+    }
+
     constexpr std::uint64_t uinteger() {
         std::uint64_t value = 0;
         for (unsigned shift = 0; ok(); shift += 7) {

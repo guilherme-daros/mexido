@@ -1,0 +1,4 @@
+<level xmlns="urn:t"><p>50</p></level>
+<local xmlns="urn:t"><unqualified xmlns="">1</unqualified><qualified>2</qualified></local>
+<both xmlns="urn:t"><level><p>1</p></level><pair xmlns="urn:other"><level><p>2</p></level></pair></both>
+<level xmlns="urn:other"><p>99</p></level>

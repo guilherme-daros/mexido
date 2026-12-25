@@ -80,7 +80,12 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
                                        {{xs, "date"}, as(1)}, {{xs, "boolean"}, as(4)}};
         }
     }
-    codec.set_options(options);
+    try {
+        codec.set_options(options);
+    } catch (const mexido::schema_error&) {  // damaged XML has names that are none
+        options.self_contained_elements.clear();
+        codec.set_options(options);
+    }
     if (options.compression && !(data[0] & 1) && !input.empty()) {
         std::vector<std::uint8_t> packed{input[0]};
         // As one stream, although it might need more: for more than 100 values in a block.

@@ -1,4 +1,4 @@
-#include "deflate.hpp"
+#include "compression/deflate.hpp"
 
 #include <algorithm>
 #include <array>

@@ -1,6 +1,6 @@
 #pragma once
 
-// Reads the JSON that json.hpp writes. Members may come in any order. Schema limits are not
+// Reads the JSON that write.hpp writes. Members may come in any order. Schema limits are not
 // checked here: the encoder does that. Strings, binary values and lists point into the arena.
 
 #include <array>
@@ -14,8 +14,8 @@
 #include <type_traits>
 #include <variant>
 
-#include "mexido/arena.hpp"
-#include "mexido/grammar.hpp"
+#include "mexido/engine/arena.hpp"
+#include "mexido/engine/grammar.hpp"
 
 namespace mexido {
 

@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-#include "deflate.hpp"
+#include "compression/deflate.hpp"
 #include "xml_promises.hpp"
 
 namespace {

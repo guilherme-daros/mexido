@@ -15,13 +15,13 @@
 #include <utility>
 #include <vector>
 
-#include "automaton.hpp"
-#include "grammar.hpp"
-#include "mexido/xml.hpp"
-#include "names.hpp"
-#include "strings.hpp"
-#include "values.hpp"
-#include "xsd.hpp"
+#include "mexido/xml/codec.hpp"
+#include "schema/automaton.hpp"
+#include "schema/grammar.hpp"
+#include "schema/xsd.hpp"
+#include "values/names.hpp"
+#include "values/strings.hpp"
+#include "values/values.hpp"
 
 namespace mexido {
 

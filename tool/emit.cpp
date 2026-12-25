@@ -9,7 +9,7 @@
 #include <ranges>
 #include <utility>
 
-#include "codec_state.hpp"
+#include "codec/codec_state.hpp"
 
 namespace mexido::generator {
 namespace {
@@ -574,22 +574,22 @@ std::map<std::string, std::string> emitter::files() const {
         header = banner + "#pragma once\n\n";
         if (roots) {
             header += "#include <expected>\n#include <variant>\n\n";
-            header += include("mexido/arena.hpp") + include("mexido/error.hpp");
+            header += include("mexido/engine/arena.hpp") + include("mexido/engine/error.hpp");
         }
-        header += include("mexido/types.hpp");
+        header += include("mexido/engine/types.hpp");
         for (const auto& other : b.includes) header += include(other);
         header += std::format("\nnamespace {} {{\n\n{}\n\n}}  // namespace {}\n",
                               u.cpp_namespace, join(types, "\n\n"), u.cpp_namespace);
 
         auto& tables = out["include/" + grammar_header];
-        tables = banner + "#pragma once\n\n" + include("mexido/grammar.hpp") + include(u.header);
+        tables = banner + "#pragma once\n\n" + include("mexido/engine/grammar.hpp") + include(u.header);
         for (const auto& other : b.includes) tables += include(without_extension(other) + "_grammar.hpp");
         tables += "\n" + join(b.grammars, "\n\n") + "\n";
 
         if (!roots) continue;
         const auto source = [&](std::string_view verb, const std::vector<function>& functions, std::string_view args) {
             auto& text = out[std::format("src/{}_{}.cpp", stem, verb)];
-            text = banner + include("mexido/codec.hpp") + include(grammar_header);
+            text = banner + include("mexido/engine/codec.hpp") + include(grammar_header);
             text += std::format("\nnamespace {} {{\n", u.cpp_namespace);
             for (const auto& f : functions) {
                 text += std::format("\n{} {{\n    return mexido::{}<{}>({});\n}}\n", f.signature, verb, f.schema, args);

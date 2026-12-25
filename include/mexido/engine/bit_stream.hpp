@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <span>
 
-#include "mexido/error.hpp"
+#include "mexido/engine/error.hpp"
 
 namespace mexido {
 

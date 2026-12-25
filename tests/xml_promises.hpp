@@ -12,7 +12,7 @@
 
 #include <pugixml.hpp>
 
-#include "mexido/xml.hpp"
+#include "mexido/xml/codec.hpp"
 
 inline bool tells_options(std::span<const std::uint8_t> exi) {
     if (exi.size() > 4 && exi[0] == '$') exi = exi.subspan(4);

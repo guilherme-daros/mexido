@@ -1,11 +1,11 @@
-#include "automaton.hpp"
+#include "schema/automaton.hpp"
 
 #include <algorithm>
 #include <limits>
 #include <set>
 #include <utility>
 
-#include "grammar.hpp"
+#include "schema/grammar.hpp"
 
 namespace mexido::schema {
 namespace {

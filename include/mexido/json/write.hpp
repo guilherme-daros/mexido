@@ -10,7 +10,7 @@
 #include <type_traits>
 #include <variant>
 
-#include "mexido/grammar.hpp"
+#include "mexido/engine/grammar.hpp"
 
 namespace mexido {
 

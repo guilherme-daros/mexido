@@ -9,7 +9,7 @@
 #include <string>
 
 #include "check.hpp"
-#include "mexido/xml.hpp"
+#include "mexido/xml/codec.hpp"
 
 int main(int argc, char** argv) {
     if (argc < 3) return 2;

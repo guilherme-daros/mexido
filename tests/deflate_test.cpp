@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "check.hpp"
-#include "deflate.hpp"
+#include "compression/deflate.hpp"
 
 namespace {
 

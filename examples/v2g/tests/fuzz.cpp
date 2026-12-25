@@ -13,8 +13,8 @@
 #include <string>
 
 #include "library.hpp"
-#include "mexido/json.hpp"
-#include "mexido/json_parse.hpp"
+#include "mexido/json/parse.hpp"
+#include "mexido/json/write.hpp"
 #include "v2g/iso20/ac_grammar.hpp"
 #include "v2g/iso20/common_messages_grammar.hpp"
 #include "v2g/iso20/dc_grammar.hpp"

@@ -12,10 +12,10 @@
 #include <utility>
 #include <vector>
 
-#include "grammar.hpp"
-#include "mexido/codec.hpp"
-#include "text.hpp"
-#include "xsd.hpp"
+#include "mexido/engine/codec.hpp"
+#include "schema/grammar.hpp"
+#include "schema/xsd.hpp"
+#include "values/text.hpp"
 
 namespace mexido {
 

@@ -13,7 +13,7 @@
 #include <vector>
 
 #include "check.hpp"
-#include "deflate.hpp"
+#include "compression/deflate.hpp"
 #include "xml_promises.hpp"
 
 using mexido::content;

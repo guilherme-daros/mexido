@@ -2,7 +2,7 @@
 // XML namespace: http://www.w3.org/2000/09/xmldsig#
 #pragma once
 
-#include "mexido/grammar.hpp"
+#include "mexido/engine/grammar.hpp"
 #include "v2g/xmldsig.hpp"
 
 template <>

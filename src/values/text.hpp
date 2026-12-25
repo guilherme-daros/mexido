@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-#include "mexido/codec.hpp"
+#include "mexido/engine/codec.hpp"
 
 namespace mexido {
 

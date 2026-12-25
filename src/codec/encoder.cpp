@@ -3,8 +3,8 @@
 #include <charconv>
 #include <format>
 
-#include "channels.hpp"
-#include "codec_state.hpp"
+#include "codec/codec_state.hpp"
+#include "compression/channels.hpp"
 
 namespace mexido {
 namespace {
@@ -550,7 +550,7 @@ private:
             const auto& known = *g.at(at).productions[*code].of;
             const auto& of = known.type ? known : p;
             const bool is_valid = accepts_empty(of);
-            if (is_valid && take_other(other::end)) {  // Canonical EXI 4.3.1, as in codec.hpp
+            if (is_valid && take_other(other::end)) {  // Canonical EXI 4.3.1, as in engine/codec.hpp
                 keep_spaces_ = spaces_outside;
                 return;
             }

@@ -3,9 +3,9 @@
 #include <format>
 #include <ranges>
 
-#include "channels.hpp"
-#include "codec_state.hpp"
-#include "deflate.hpp"
+#include "codec/codec_state.hpp"
+#include "compression/channels.hpp"
+#include "compression/deflate.hpp"
 
 namespace mexido {
 namespace {

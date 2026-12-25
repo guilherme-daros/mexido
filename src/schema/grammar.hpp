@@ -23,7 +23,7 @@
 #include <optional>
 #include <vector>
 
-#include "xsd.hpp"
+#include "schema/xsd.hpp"
 
 namespace mexido::schema {
 

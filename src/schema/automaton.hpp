@@ -6,7 +6,7 @@
 // the content model, each with the number of occurrences so far, and states are only made when a
 // document gets there. That covers every nesting of repeated groups without the copies.
 //
-// Generated classes use the tables of grammar.hpp instead, which are smaller but cannot express
+// Generated classes use the tables of schema/grammar.hpp instead, which are smaller but cannot express
 // repeated groups. Both must give the same event codes.
 
 #include <compare>
@@ -17,7 +17,7 @@
 #include <string>
 #include <vector>
 
-#include "xsd.hpp"
+#include "schema/xsd.hpp"
 
 namespace mexido::schema {
 

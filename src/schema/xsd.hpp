@@ -18,7 +18,7 @@
 
 #include <pugixml.hpp>
 
-#include "mexido/xml.hpp"
+#include "mexido/xml/codec.hpp"
 
 namespace mexido::schema {
 

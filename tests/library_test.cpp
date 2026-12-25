@@ -12,7 +12,7 @@
 #include "check.hpp"
 #include "library.hpp"
 #include "library_grammar.hpp"
-#include "mexido/json.hpp"
+#include "mexido/json/write.hpp"
 
 using namespace library;
 

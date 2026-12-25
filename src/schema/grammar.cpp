@@ -1,4 +1,4 @@
-#include "grammar.hpp"
+#include "schema/grammar.hpp"
 
 #include <algorithm>
 #include <ranges>

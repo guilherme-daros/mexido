@@ -7,9 +7,9 @@
 #include <string>
 #include <string_view>
 
-#include "mexido/codec.hpp"
-#include "strings.hpp"
-#include "xsd.hpp"
+#include "mexido/engine/codec.hpp"
+#include "schema/xsd.hpp"
+#include "values/strings.hpp"
 
 namespace mexido::values {
 

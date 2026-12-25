@@ -6,8 +6,8 @@
 #include <string_view>
 #include <utility>
 
-#include "mexido/codec.hpp"
-#include "xsd.hpp"
+#include "mexido/engine/codec.hpp"
+#include "schema/xsd.hpp"
 
 namespace mexido::schema {
 namespace {

@@ -12,9 +12,9 @@
 #include <string_view>
 #include <vector>
 
-#include "grammar.hpp"
-#include "mexido/xml.hpp"
-#include "xsd.hpp"
+#include "mexido/xml/codec.hpp"
+#include "schema/grammar.hpp"
+#include "schema/xsd.hpp"
 
 namespace mexido::generator {
 

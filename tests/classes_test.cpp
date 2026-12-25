@@ -12,8 +12,8 @@
 #include <vector>
 
 #include "check.hpp"
-#include "mexido/json.hpp"
-#include "mexido/xml.hpp"
+#include "mexido/json/write.hpp"
+#include "mexido/xml/codec.hpp"
 #include "strict.hpp"
 #include "strict_grammar.hpp"
 #include "types.hpp"

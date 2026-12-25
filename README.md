@@ -52,7 +52,7 @@ build/mexido decode tests/library/library.xsd loan.exi
 handles one element on its own. In C++, link the CMake target `mexido_xml`:
 
 ```cpp
-#include "mexido/xml.hpp"
+#include "mexido/xml/codec.hpp"
 
 mexido::xml_codec codec("library.xsd");
 std::vector<std::uint8_t> exi = codec.encode(xml);
@@ -152,7 +152,7 @@ auto message = library::decode(input, arena);  // expected<variant<...>, failure
 Messages do not own memory. When encoding, strings and lists must outlive the call. When decoding,
 they point into the arena, so it must outlive the message.
 
-To encode at compile time, include `mexido/codec.hpp` and the matching `*_grammar.hpp`, and call
+To encode at compile time, include `mexido/engine/codec.hpp` and the matching `*_grammar.hpp`, and call
 `mexido::encode<library::schema>`.
 
 ### On a microcontroller
@@ -197,16 +197,13 @@ Classes also do not check that every required element of an `all` is there.
 
 | Path | Contents |
 |---|---|
-| `include/mexido/codec.hpp` | The engine for message classes, and how every kind of value is encoded |
-| `include/mexido/json.hpp`, `json_parse.hpp` | Messages to JSON and back, for logs and tests |
-| `include/mexido/xml.hpp`, `src/xml.cpp` | XML to EXI and back: the interface, and the header of a stream |
-| `src/encoder.cpp`, `src/decoder.cpp` | The body of a stream |
-| `src/channels.hpp`, `src/deflate.cpp` | Compression: which values go together, and DEFLATE |
-| `src/strings.hpp`, `src/names.hpp` | String tables for values and for names |
-| `src/xsd.cpp` | XSD to resolved types |
-| `src/automaton.cpp` | Types to EXI grammars, step by step while a document is read |
-| `src/values.cpp`, `src/pattern.cpp` | Values between text and bits; the characters that a pattern allows |
-| `src/grammar.cpp` | Types to complete EXI grammars, for message classes |
+| `include/mexido/engine` | All that a device needs: the engine for message classes, and the types they are made of |
+| `include/mexido/json` | Messages to JSON and back, for logs and tests |
+| `include/mexido/xml` | XML to EXI and back with a schema at run time, for computers |
+| `src/schema` | XSD to resolved types (`xsd`); types to EXI grammars, step by step for documents (`automaton`) or complete for message classes (`grammar`); characters that a `pattern` allows |
+| `src/values` | Values between text and bits; string tables for values (`strings`) and for names (`names`) |
+| `src/compression` | DEFLATE, and which values go together (`channels`) |
+| `src/codec` | A whole stream: its header (`xml`) and its body (`encoder`, `decoder`) |
 | `tool/emit.cpp` | Grammars to C++ |
 | `tests/library` | Schemas for message classes, and what EXIficient makes of their documents |
 | `tests/general` | The same for XML at run time, with every supported construct |

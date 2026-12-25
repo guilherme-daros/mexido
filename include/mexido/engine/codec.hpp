@@ -16,10 +16,10 @@
 #include <utility>
 #include <variant>
 
-#include "mexido/arena.hpp"
-#include "mexido/bit_stream.hpp"
-#include "mexido/error.hpp"
-#include "mexido/grammar.hpp"
+#include "mexido/engine/arena.hpp"
+#include "mexido/engine/bit_stream.hpp"
+#include "mexido/engine/error.hpp"
+#include "mexido/engine/grammar.hpp"
 
 namespace mexido {
 

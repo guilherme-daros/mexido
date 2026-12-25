@@ -1,4 +1,4 @@
-#include "values.hpp"
+#include "values/values.hpp"
 
 #include <algorithm>
 #include <array>
@@ -10,9 +10,9 @@
 #include <utility>
 #include <vector>
 
-#include "grammar.hpp"
-#include "mexido/json.hpp"
-#include "text.hpp"
+#include "mexido/json/write.hpp"
+#include "schema/grammar.hpp"
+#include "values/text.hpp"
 
 namespace mexido::values {
 namespace {

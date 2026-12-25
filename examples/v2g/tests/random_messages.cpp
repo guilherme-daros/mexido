@@ -5,8 +5,8 @@
 #include <vector>
 
 #include "check.hpp"
+#include "mexido/json/write.hpp"
 #include "random_message.hpp"
-#include "mexido/json.hpp"
 
 using namespace v2g;
 

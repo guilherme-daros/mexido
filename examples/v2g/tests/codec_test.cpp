@@ -6,10 +6,10 @@
 #include <vector>
 
 #include "check.hpp"
+#include "mexido/engine/codec.hpp"
+#include "mexido/json/parse.hpp"
+#include "mexido/json/write.hpp"
 #include "random_message.hpp"
-#include "mexido/codec.hpp"
-#include "mexido/json.hpp"
-#include "mexido/json_parse.hpp"
 
 using namespace v2g;
 using mexido::errc;

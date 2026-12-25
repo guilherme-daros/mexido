@@ -5,9 +5,9 @@
 #include <map>
 
 #include "check.hpp"
+#include "mexido/engine/codec.hpp"
 #include "random_message.hpp"
 #include "session.hpp"
-#include "mexido/codec.hpp"
 #include "v2gtp.hpp"
 
 using namespace v2g;

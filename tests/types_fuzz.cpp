@@ -8,8 +8,8 @@
 #include <cstdlib>
 #include <string>
 
-#include "mexido/json.hpp"
-#include "mexido/json_parse.hpp"
+#include "mexido/json/parse.hpp"
+#include "mexido/json/write.hpp"
 #include "types.hpp"
 #include "types_grammar.hpp"
 

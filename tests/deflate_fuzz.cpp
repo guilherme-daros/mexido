@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cstdlib>
 
-#include "deflate.hpp"
+#include "compression/deflate.hpp"
 
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
     const std::span in(data, size);

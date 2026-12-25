@@ -23,8 +23,8 @@
 
 #include "config.hpp"
 #include "emit.hpp"
-#include "mexido/xml.hpp"
-#include "xsd.hpp"
+#include "mexido/xml/codec.hpp"
+#include "schema/xsd.hpp"
 
 namespace {
 

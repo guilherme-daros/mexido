@@ -1,12 +1,12 @@
 // The header of a stream (EXI 5), and the public interface.
 
-#include "mexido/xml.hpp"
+#include "mexido/xml/codec.hpp"
 
 #include <charconv>
 #include <format>
 
-#include "codec_state.hpp"
-#include "deflate.hpp"
+#include "codec/codec_state.hpp"
+#include "compression/deflate.hpp"
 
 namespace mexido {
 namespace {

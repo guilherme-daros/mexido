@@ -17,7 +17,7 @@
 #include <vector>
 
 #include "emit.hpp"
-#include "xsd.hpp"
+#include "schema/xsd.hpp"
 
 namespace mexido::generator {
 

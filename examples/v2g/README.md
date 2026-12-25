@@ -34,7 +34,7 @@ auto message = common::decode(input, arena);  // expected<variant<...>, failure>
 ```
 
 The engine is compiled once, inside the library. To encode at compile time, include
-`mexido/codec.hpp` and the matching `*_grammar.hpp`, and call `mexido::encode<schema>`.
+`mexido/engine/codec.hpp` and the matching `*_grammar.hpp`, and call `mexido::encode<schema>`.
 
 Messages do not own memory. When encoding, strings and lists must outlive the call. When decoding,
 they point into the arena, so it must outlive the message.

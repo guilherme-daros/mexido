@@ -346,7 +346,7 @@ bool emitter::structure(const schema::complex_type& type) {
         const auto of_text = [&] {
             auto text = representations_.instead_of(*e.type.simple).value_or(*e.type.simple);
             // Empty text would be written as a missing event, which the engine cannot express.
-            if (!options_.strict) text.min_length = std::max(text.min_length, 1u);
+            if (!options_.strict && !text.is_enumeration()) text.min_length = std::max(text.min_length, 1u);
             return describe_simple(text, xml_name.uri);
         };
         auto v = e.text ? of_text() : describe(e.type, xml_name.uri);

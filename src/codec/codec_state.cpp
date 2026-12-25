@@ -41,7 +41,7 @@ std::optional<std::size_t> find(const automaton::state& s, const complex_type& t
 }
 
 bool accepts_empty(const particle& p) {
-    return p.default_value || values::normalized(*p.type.simple, "").has_value();
+    return p.default_value || p.may_have_default || values::normalized(*p.type.simple, "").has_value();
 }
 
 bool has_fixed_value(const particle& p, std::string_view text) {

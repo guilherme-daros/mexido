@@ -89,6 +89,7 @@ std::string read_unsigned(bit_reader& r) {
         }
         for (; carry != 0; carry /= 10) digits += static_cast<char>('0' + carry % 10);
     }
+    check_size(digits);
     if (digits.empty()) digits = "0";
     std::ranges::reverse(digits);
     return digits;
@@ -732,6 +733,9 @@ void write_plain(bit_writer& w, const simple_type& type, std::string_view text, 
 /// What a value of `from` is as text of another type. Only numbers with an exponent look different.
 std::string text_for(const simple_type& to, const simple_type& from, const std::string& text) {
     const bool is_whole = to.base == kind::integer, has_exponent = from.base == kind::floating;
+    if (from.base == kind::boolean && (is_whole || to.base == kind::decimal || to.base == kind::floating)) {
+        return text == "true" ? "1" : "0";
+    }
     if (!has_exponent || (!is_whole && to.base != kind::decimal)) return text;
     const auto f = read_floating(text);
     if (!f || f->exponent == floating::special) refuse("'{}' is not {}", text, description(to));

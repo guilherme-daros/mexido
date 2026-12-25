@@ -483,6 +483,7 @@ particle schema_set::fragment_element(const qname& name) {
     if (!std::ranges::all_of(nodes, same_value)) {  // nobody knows which of them applies
         out.default_value.reset();
         out.fixed = false;
+        out.may_have_default = true;
     }
     out.min = out.max = 1;
     return out;
@@ -650,6 +651,11 @@ void schema_set::complete(complex_type& t) {
     } catch (const unsupported_error& e) {
         if (!lenient_) throw;
         t.why = e.what();
+    } catch (const schema_error& e) {  // whoever still uses it must not take it for complete
+        t.why = e.what();
+        in_progress_.erase(node);
+        done_.insert(&t);
+        throw;
     }
     in_progress_.erase(node);
     done_.insert(&t);

@@ -62,6 +62,14 @@ types=$library/types.xsd
 grep -q "'0420' cannot be written as a whole number" message.txt
 "$mexido" encode "$types" "$library/values.xml" --represent xs:decimal=string --header --out mapped.exi
 "$mexido" decode "$types" mapped.exi | grep -q '<Price>-1234.0500</Price>'
+# A map for a type that is broken does not make it usable.
+echo '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:m="urn:m" targetNamespace="urn:t" xmlns="urn:t">
+    <xs:import namespace="urn:m"/><xs:element name="a" type="T"/><xs:element name="b" type="xs:int"/>
+    <xs:complexType name="T"><xs:sequence><xs:element ref="m:y"/></xs:sequence></xs:complexType></xs:schema>' >broken.xsd
+echo '<a xmlns="urn:t"/>' >broken.xml
+! "$mexido" encode broken.xsd broken.xml --represent '{urn:t}T=string' --hex 2>message.txt
+! "$mexido" encode broken.xsd broken.xml --hex 2>message.txt
+grep -q "no such global element" message.txt
 ! "$mexido" encode none notes.xml --keep nothing 2>message.txt
 grep -q "cannot keep 'nothing'" message.txt
 ! "$mexido" encode none notes.xml --strict --keep comments --hex 2>message.txt

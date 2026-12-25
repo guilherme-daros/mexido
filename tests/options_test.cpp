@@ -303,6 +303,21 @@ void check_representations(mexido::xml_codec& maps, mexido::xml_codec& none) {
         CHECK(std::string(e.what()).contains("exponent"));
     }
 
+    check_same(maps, "represent=xs:boolean=integer", all("<boolean>true</boolean><boolean>false</boolean>"));
+    check_same(maps, "represent=xs:boolean=double", all("<boolean>true</boolean><boolean>false</boolean>"));
+    maps.set_options(options_of("bytes"));
+    auto digits_5001 = maps.encode(all("<integer>1</integer>"));  // ends with the sign, 1 and EE twice
+    const auto one = std::ranges::find(digits_5001.rbegin(), digits_5001.rend(), std::uint8_t{1}).base() - 1;
+    std::vector<std::uint8_t> many(2373, 0xff);
+    many.back() = 0x7f;
+    digits_5001.insert(digits_5001.erase(one), many.begin(), many.end());
+    try {
+        maps.decode(digits_5001);
+        CHECK(false);
+    } catch (const mexido::document_error& e) {
+        CHECK(std::string(e.what()).contains("5000 digits"));
+    }
+
     // Only what can be written is read: the bytes 00 are the number 0, which has too few digits to be
     // written as bytes.
     maps.set_options(options_of("bytes represent=xs:integer=hexBinary"));
@@ -526,6 +541,10 @@ int main(int argc, char** argv) {
     for (const auto* const name : {"v", "w"}) {  // the default values are those of the place
         const auto options = std::string("contained=") + name;
         check_same(codec_for("defaults"), options, "<d><p><v>1</v><w>3</w></p><q><v>2</v><w/></q></d>");
+        const auto exi = codec_for("defaults").encode("<d><p><v>1</v><w>3</w></p><q><v>2</v><w/></q></d>");
+        const auto found = codec_for("defaults").self_contained_elements(exi);
+        CHECK(found.size() == 2 && codec_for("defaults").decode_element(exi, found.back().begin) ==
+                                       (*name == 'v' ? "<v>2</v>" : "<w/>"));
         check_refused(codec_for("defaults"), options, "<d><p><v>2</v><w>3</w></p><q><v>2</v><w/></q></d>", "fixed value '1'");
     }
     std::println("{} documents, {} failures", total, failures);

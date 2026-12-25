@@ -49,6 +49,13 @@ content "no such type" "<xs:sequence><xs:element name='a' type='Missing'/></xs:s
 content "no such global element" "<xs:sequence><xs:element ref='missing'/></xs:sequence>"
 content "unknown prefix" "<xs:sequence><xs:element name='a' type='q:a'/></xs:sequence>"
 content "same C++ name" "<xs:sequence><xs:element name='aB' type='xs:int'/><xs:element name='a_b' type='xs:int'/></xs:sequence>"
+# An enumeration as text next to attributes, and on its own, is one type.
+echo "<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema' xmlns='urn:t' targetNamespace='urn:t' elementFormDefault='qualified'>
+    <xs:simpleType name='E'><xs:restriction base='xs:string'><xs:enumeration value='a'/></xs:restriction></xs:simpleType>
+    <xs:element name='M'><xs:complexType><xs:sequence><xs:element name='p' type='E'/><xs:element name='q'><xs:complexType>
+    <xs:simpleContent><xs:extension base='E'><xs:attribute name='k' type='E'/></xs:extension></xs:simpleContent>
+    </xs:complexType></xs:element></xs:sequence></xs:complexType></xs:element></xs:schema>" >t.xsd
+"$mexido" generate t.conf --out both
 schema "o.xsd" "<xs:include schemaLocation='o.xsd'/>"
 schema "redefine" "<xs:redefine schemaLocation='o.xsd'/>"
 schema "cannot find imported schema" "<xs:import namespace='urn:o' schemaLocation='o.xsd'/>"

@@ -49,6 +49,9 @@ constexpr std::string_view usage =
     "and the options of EXI, which must be the same on both sides unless there is a --header:\n"
     "  --strict         smaller, but only for what the schema declares\n"
     "  --byte-aligned   every number takes whole bytes\n"
+    "  --compress       group similar values and apply DEFLATE; for large or many alike elements\n"
+    "  --pre-compress   only group them, and leave DEFLATE to someone else\n"
+    "  --block-size <n> how many values to group at a time; default: 1000000\n"
     "  --keep <list>    any of comments,pis,dtd,prefixes,lexical (values exactly as they were)\n"
     "  --strings        refer to strings that occurred before by a number\n"
     "  --string-capacity <n>, --string-length <n>    but only the last n, or up to n characters\n"
@@ -109,6 +112,12 @@ bool read_exi_option(std::string_view arg, auto next, mexido::exi_options& out) 
         out.strict = true;
     } else if (arg == "--byte-aligned") {
         out.byte_aligned = true;
+    } else if (arg == "--compress") {
+        out.compression = true;
+    } else if (arg == "--pre-compress") {
+        out.pre_compression = true;
+    } else if (arg == "--block-size") {
+        out.block_size = number(next().string());
     } else if (arg == "--strings") {
         out.value_partition_capacity = mexido::exi_options::unlimited;
     } else if (arg == "--string-capacity") {

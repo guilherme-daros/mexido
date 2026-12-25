@@ -17,7 +17,7 @@ strict	attributes	16	800b00440900575726e3a6f02780331a009e40ccb0
 strict	attributes	17	80280575726e3a6f0261033100c8037a7a03324010
 strict	attributes	18	80280575726e3a6f0261033100e0
 strict	attributes	19	8016011028019026b033100cd8dec6c2d806e2c09c00cca0
-strict	attributes	20	error: org.xml.sax.SAXException: endElement=defaulted com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@c5dc4a2, [Schema-Informed=/tests/general/attributes.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
+strict	attributes	20	error: org.xml.sax.SAXException: endElement=defaulted com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@5aac4250, [Schema-Informed=/tests/general/attributes.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
 strict	attributes	21	80700c
 strict	groups	1	80800300
 strict	groups	2	80800280400c011016
@@ -1203,6 +1203,1211 @@ prefixes comments pis dtd strings	xsitype	8	8011280623a0500240100200
 prefixes comments pis dtd strings	xsitype	9	8011280500
 prefixes comments pis dtd strings	xsitype	10	80112805833a32bc3a20
 prefixes comments pis dtd strings	xsitype	11	8011280410271033134018050040ac2dcc81066f74686572476409e0902610144200d0332140
+pre strings	attributes	1	80030201000000010001
+pre strings	attributes	2	800300000000000000000100070000010001
+pre strings	attributes	3	800501010100000000000000050100010002
+pre strings	attributes	4	800503010000000000000100010002
+pre strings	attributes	5	800800000100000000000000008501000182
+pre strings	attributes	6	800b0000000356000105
+pre strings	attributes	7	800c0000000003710356000105
+pre strings	attributes	8	800900000000010378
+pre strings	attributes	9	80090200
+pre strings	attributes	10	800a010001
+pre strings	attributes	11	800600
+pre strings	attributes	12	800003
+pre strings	attributes	13	8000000101037a7a0200010332
+pre strings	attributes	14	80000201036161000101036b6b000001037a7a0103310001056e657700020333
+pre strings	attributes	15	80000201036161020104616161020103626203033103330332
+pre strings	attributes	16	80000206001102000575726e3a6f02780208027903000403310332
+pre strings	attributes	17	800201000575726e3a6f0261000008037a7a010000000331000303320001
+pre strings	attributes	18	800201000575726e3a6f0261000203310003
+pre strings	attributes	19	80010300110001026b00066c6f63616c0302700400050003033103710332
+pre strings	attributes	20	80040100
+pre strings	attributes	21	800700000003
+pre strings	groups	1	8010000000020001
+pre strings	groups	2	80100000000100000000000000000100000100010003000400020005
+pre strings	groups	3	80030000000000000200010002
+pre strings	groups	4	8003000000010000010000000000010000000000000000010001000200030001000100090004
+pre strings	groups	5	800403
+pre strings	groups	6	800401000000000002000002000002000000000003000100010001000100020003
+pre strings	groups	7	80060000000100000200010002
+pre strings	groups	8	8006000000000000010000010000000001000200030004
+pre strings	groups	9	800b00000000000000000003000100010001
+pre strings	groups	10	800b0000000100000000000100000000000000000000000000000000010001000100010001000100010002
+pre strings	groups	11	800f02
+pre strings	groups	12	800f000000010000010000000000010001000300010002
+pre strings	groups	13	800000000001000002000003000100020003
+pre strings	groups	14	80000200000000000300010002
+pre strings	groups	15	800102
+pre strings	groups	16	80010100000000000200010001
+pre strings	groups	17	800d000000000001
+pre strings	groups	18	8005000000000001
+pre strings	groups	19	80090000000000000000000000000000000000010001000200030004
+pre strings	groups	20	800a0100000000000200010001
+pre strings	groups	21	800e000000010001
+pre strings	groups	22	800c000000000001000001000000000000010000010101000100030372037303740375
+pre strings	groups	23	801100000101000100
+pre strings	groups	24	8008020000010000000000038100020003
+pre strings	groups	25	800d00001b0378
+pre strings	groups	26	801800001b0005
+pre strings	lists	1	8005000003000100020003
+pre strings	lists	2	80050000010004
+pre strings	lists	3	800500000201040006
+pre strings	lists	4	800400000200010002
+pre strings	lists	5	80010000020200
+pre strings	lists	6	800100000101
+pre strings	lists	7	8000000003010001
+pre strings	lists	8	800600000200010002
+pre strings	lists	9	80060000010003
+pre strings	lists	10	800200000335
+pre strings	lists	11	8002000005726564
+pre strings	lists	12	8003000005726564
+pre strings	lists	13	8007000002033505726564
+pre strings	lists	14	8008000000020001000205726564
+pre strings	lists	15	80050100
+pre strings	nil	1	800100000005
+pre strings	nil	2	800101020100
+pre strings	nil	3	800101020100
+pre strings	nil	4	800100000005
+pre strings	nil	5	800002020101000002
+pre strings	nil	6	800002020100000000010002
+pre strings	nil	7	8000000000000001000100020001
+pre strings	nil	8	80000100000000010201000000020001
+pre strings	nil	9	8000010000000001000000020001
+pre strings	nil	10	800204010102
+pre strings	nil	11	800204010101000001
+pre strings	nil	12	8002020000000004
+pre strings	nil	13	800304010100010271010331
+pre strings	numbers	1	80040000000000
+pre strings	numbers	2	80040000000105
+pre strings	numbers	3	80040000010105
+pre strings	numbers	4	80040000000000
+pre strings	numbers	5	80040000000746
+pre strings	numbers	6	80040000000005
+pre strings	numbers	7	80040000000000
+pre strings	numbers	8	8004000000d295fcf1e49df8b9c3edbfc8ee3180808080aaf985b9eddcbef0b128
+pre strings	numbers	9	8002000000000000
+pre strings	numbers	10	8002000000010000
+pre strings	numbers	11	8002000000010000
+pre strings	numbers	12	80020000000f0100
+pre strings	numbers	13	80020000010e0100
+pre strings	numbers	14	8002000000010102
+pre strings	numbers	15	8002000000010002
+pre strings	numbers	16	80020000000f0002
+pre strings	numbers	17	80020000000f0002
+pre strings	numbers	18	8002000000010106
+pre strings	numbers	19	80020000017c0008
+pre strings	numbers	20	80020000000101ff7f
+pre strings	numbers	21	80020000010001ff7f
+pre strings	numbers	22	80020000000001ff7f
+pre strings	numbers	23	8002000000000000
+pre strings	numbers	24	8002000000ffffffffffffffff7f0000
+pre strings	numbers	25	8002000000010100
+pre strings	numbers	26	8002000000010100
+pre strings	numbers	27	8002000000cec2f1050104
+pre strings	numbers	28	80070000000f0100
+pre strings	numbers	29	80070000000101ff7f
+pre strings	numbers	30	8007000000cbf59c10001f
+pre strings	numbers	31	800800000000
+pre strings	numbers	32	800800000100
+pre strings	numbers	33	8008000000d295fcf1e49df8b9c3edbfc8ee31
+pre strings	numbers	34	8008000001d195fcf1e49df8b9c3edbfc8ee31
+pre strings	numbers	35	800800000005
+pre strings	numbers	36	800c000000
+pre strings	numbers	37	800c0000ac02
+pre strings	numbers	38	800c0000ffffffb3afa9f8e382da54
+pre strings	numbers	39	800f000001
+pre strings	numbers	40	800f0000ac02
+pre strings	numbers	41	800b00000100
+pre strings	numbers	42	800b000001ab02
+pre strings	numbers	43	800d00000000
+pre strings	numbers	44	800d000001ab02
+pre strings	numbers	45	8010000000
+pre strings	numbers	46	8010000009
+pre strings	numbers	47	801100000000
+pre strings	numbers	48	80110000ff0f
+pre strings	numbers	49	8012000000
+pre strings	numbers	50	801200008020
+pre strings	numbers	51	8000000000
+pre strings	numbers	52	80000000f403
+pre strings	numbers	53	800e0000
+pre strings	numbers	54	80060000000c
+pre strings	numbers	55	8006000001e607
+pre strings	numbers	56	8009000000
+pre strings	numbers	57	8009000001
+pre strings	numbers	58	8009000002
+pre strings	numbers	59	8005000000
+pre strings	numbers	60	8005000001
+pre strings	numbers	61	8005000002
+pre strings	numbers	62	8003000000
+pre strings	numbers	63	8003000001
+pre strings	numbers	64	8003000002
+pre strings	numbers	65	8001000002
+pre strings	numbers	66	8001000000
+pre strings	numbers	67	8001000001
+pre strings	numbers	68	8001000003
+pre strings	numbers	69	800a0000000c2b
+pre strings	parts	1	80020000000032
+pre strings	parts	2	80030000000000000000010002
+pre strings	parts	3	8000000000000000000000000001000102
+pre strings	parts	4	80010000000063
+pre strings	plain	1	8000000000000100010001
+pre strings	plain	2	800001000000000575726e3a62026200000001
+pre strings	plain	3	8000020101000001000001000575726e3a620262000000000000010002
+pre strings	plain	4	80000000040001
+pre strings	strings	1	8010000008206120206220
+pre strings	strings	2	8017000005612062
+pre strings	strings	3	800d00000770742d4252
+pre strings	strings	4	8007000005613a62
+pre strings	strings	5	80040000046162
+pre strings	strings	6	80050000042d61
+pre strings	strings	7	800100000369
+pre strings	strings	8	800200000369
+pre strings	strings	9	800000000365
+pre strings	strings	10	8006000003036103620363
+pre strings	strings	11	8006000001056f6e65
+pre strings	strings	12	800300000203610362
+pre strings	strings	13	8009000005782031
+pre strings	strings	14	801400000600040200
+pre strings	strings	15	800800000301
+pre strings	strings	16	8018000005010203
+pre strings	strings	17	8018000005040005
+pre strings	strings	18	801900000468e901
+pre strings	strings	19	8015000005040305
+pre strings	strings	20	80110000046263
+pre strings	strings	21	800c000005615862
+pre strings	strings	22	8016000005121314
+pre strings	strings	23	800f000008040506070203
+pre strings	strings	24	800b0000043432
+pre strings	strings	25	800a00000601020304
+pre strings	strings	26	80120000040001
+pre strings	strings	27	8013000001
+pre strings	strings	28	800e0000070403000102
+pre strings	times	1	8002000000185d00fa7e010000
+pre strings	times	2	8002000001009f0100000000018003
+pre strings	times	3	800200000000210000c000013400
+pre strings	times	4	8002000001fb0f6f0000c000016401de04
+pre strings	times	5	800200000018de0000a0000105016203
+pre strings	times	6	800200000018de0000a00000018003
+pre strings	times	7	8000000000185d0000
+pre strings	times	8	8000000000185d00018003
+pre strings	times	9	80000000011ef400010004
+pre strings	times	10	8000000000185d0001a202
+pre strings	times	11	800900000000000000
+pre strings	times	12	80090000fb7e0101e707018003
+pre strings	times	13	800900008fc7000000
+pre strings	times	14	8009000083100000018001
+pre strings	times	15	80070000001800
+pre strings	times	16	800700000100018003
+pre strings	times	17	8007000001d00f00
+pre strings	times	18	800800000018400000
+pre strings	times	19	8008000001008001014002
+pre strings	times	20	80050000400000
+pre strings	times	21	800500008001018003
+pre strings	times	22	800600005d0000
+pre strings	times	23	800600009f0101c003
+pre strings	times	24	80040000010000
+pre strings	times	25	800400001f00018003
+pre strings	times	26	8003000012503159324d3344543448354d362e3753
+pre strings	times	27	8001000001
+pre strings	times	28	8001000002
+pre strings	wildcards	1	800001
+pre strings	wildcards	2	8000000600060000010005
+pre strings	wildcards	3	80000006000600000006046e6577000006000600000100050006
+pre strings	wildcards	4	800000000575726e3a7502750300000800000001037400
+pre strings	wildcards	5	800000000575726e3a75027501010261010101026202030100080276000201010103000100000300060006000003000800000201030000080000040208000101020103010331000332033303740377010001010007
+pre strings	wildcards	6	80000001027502010001000100000001
+pre strings	wildcards	7	800000010275010102610100000100010102010102630100010001000100010001010103310003320100
+pre strings	wildcards	8	80000001027501030000010000010001010001067472756500
+pre strings	wildcards	9	8000000102750103000104001d0000000100010004001d0000000100010103000100050006037a
+pre strings	wildcards	10	8000000602780300010768656c6c6f
+pre strings	wildcards	11	800600000000000575726e3a710271010100010300000000000001033103320003
+pre strings	wildcards	12	8002000000020278000002780003027800000001
+pre strings	wildcards	13	80020200060000040001
+pre strings	wildcards	14	800302
+pre strings	wildcards	15	800303010768656c6c6f
+pre strings	wildcards	16	80030002000000020000000100010361036303620364
+pre strings	wildcards	17	80030300000000000002010520612005207a2003620363
+pre strings	wildcards	18	800303010320
+pre strings	wildcards	19	8003010000010362
+pre strings	wildcards	20	8005000100000001000001036103630362
+pre strings	wildcards	21	80040100000001000000010003610363036403620001
+pre strings	wildcards	22	800303010861623c633e64
+pre strings	xsitype	1	80030101050000000000000000000001000205
+pre strings	xsitype	2	800100010105000200000000000000000001010500000000000000000001000000000000000000040001000100030002000205000100
+pre strings	xsitype	3	800100010105000201000000000000010101050000010201000000010002
+pre strings	xsitype	4	8004010104001d00000005
+pre strings	xsitype	5	8004010104001200000018210000000000018003
+pre strings	xsitype	6	800400000335
+pre strings	xsitype	7	8002010104002a000005
+pre strings	xsitype	8	800004000500020100000000000000010002
+pre strings	xsitype	9	800002
+pre strings	xsitype	10	800003010674657874
+pre strings	xsitype	11	800000010271010500060000020001066f7468657202010278010102610100010001000301000101033100050005616e6401000332
+pre strict block=1	attributes	1	8003020101000001
+pre strict block=1	attributes	2	80030001000007000001000001
+pre strict block=1	attributes	3	8005010005010101000001000002
+pre strict block=1	attributes	4	8005030101000001000002
+pre strict block=1	attributes	5	800800000101000001
+pre strict block=1	attributes	6	800b000356
+pre strict block=1	attributes	7	800c000371
+pre strict block=1	attributes	8	8009000001
+pre strict block=1	attributes	9	80090102
+pre strict block=1	attributes	10	800a0101
+pre strict block=1	attributes	11	8006
+pre strict block=1	attributes	12	800003
+pre strict block=1	attributes	13	80000000010101037a7a033202
+pre strict block=1	attributes	14	8000020103616103310000010101036b6b056e65770000020001037a7a033301
+pre strict block=1	attributes	15	80000201036161033102010461616103330201036262033203
+pre strict block=1	attributes	16	800002060011000402000575726e3a6f0278033102080279033203
+pre strict block=1	attributes	17	800201000575726e3a6f026103310000030008037a7a033201000001
+pre strict block=1	attributes	18	800201000575726e3a6f0261033100000302
+pre strict block=1	attributes	19	8001030011000500000301026b033100066c6f63616c0371030270033204
+pre strict block=1	attributes	20	error: org.xml.sax.SAXException: endElement=defaulted com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@4cfcac13, [Schema-Informed=/tests/general/attributes.xsd][PRE_COMPRESSION][STRICT][blockSize=1][valuePartitionCapacity=0]
+pre strict block=1	attributes	21	8007000003
+pre strict block=1	groups	1	801000000102
+pre strict block=1	groups	2	80100000010100000200000003000000040100000501
+pre strict block=1	groups	3	80030000010000000202
+pre strict block=1	groups	4	8003000001010000010100000100000201000009000000030000000401
+pre strict block=1	groups	5	800403
+pre strict block=1	groups	6	800401000001000000010200000102000002020000030000000103
+pre strict block=1	groups	7	8006000000010100000202
+pre strict block=1	groups	8	800600000001000000020100000301000004
+pre strict block=1	groups	9	800b0000010000000100000103
+pre strict block=1	groups	10	800b00000101000001000001010000010000010000000100000100000002
+pre strict block=1	groups	11	800f02
+pre strict block=1	groups	12	800f0000000101000001010000020000000301
+pre strict block=1	groups	13	800000000001010000020200000303
+pre strict block=1	groups	14	8000020000010000000203
+pre strict block=1	groups	15	800102
+pre strict block=1	groups	16	8001010000010000000102
+pre strict block=1	groups	17	800d000001
+pre strict block=1	groups	18	8005000001
+pre strict block=1	groups	19	8009000001000001000000020000000300000004
+pre strict block=1	groups	20	800a010000010000000102
+pre strict block=1	groups	21	800e00000101
+pre strict block=1	groups	22	800c000001000372000100037301000000030003740001000375010101
+pre strict block=1	groups	23	8011000001010001
+pre strict block=1	groups	24	80080281010000020000000303
+pre strict block=1	groups	25	800d0003781b
+pre strict block=1	groups	26	80180000051b
+pre strict block=1	lists	1	800503000100020003
+pre strict block=1	lists	2	8005010004
+pre strict block=1	lists	3	80050201040006
+pre strict block=1	lists	4	80040200010002
+pre strict block=1	lists	5	8001020200
+pre strict block=1	lists	6	80010101
+pre strict block=1	lists	7	800003010001
+pre strict block=1	lists	8	80060200010002
+pre strict block=1	lists	9	8006010003
+pre strict block=1	lists	10	8002000335
+pre strict block=1	lists	11	80020005726564
+pre strict block=1	lists	12	80030005726564
+pre strict block=1	lists	13	800702033505726564
+pre strict block=1	lists	14	80080002000100020005726564
+pre strict block=1	lists	15	800500
+pre strict block=1	nil	1	8001000005
+pre strict block=1	nil	2	8001010101
+pre strict block=1	nil	3	8001010101
+pre strict block=1	nil	4	8001000005
+pre strict block=1	nil	5	80000201010002
+pre strict block=1	nil	6	80000201000001
+pre strict block=1	nil	7	800000000100000101
+pre strict block=1	nil	8	800001000200000100010101
+pre strict block=1	nil	9	8000010002000001000002
+pre strict block=1	nil	10	8002040102
+pre strict block=1	nil	11	80020401010001
+pre strict block=1	nil	12	800202000004
+pre strict block=1	nil	13	8003040100010271033101
+pre strict block=1	numbers	1	800400000000
+pre strict block=1	numbers	2	800400000105
+pre strict block=1	numbers	3	800400010105
+pre strict block=1	numbers	4	800400000000
+pre strict block=1	numbers	5	800400000746
+pre strict block=1	numbers	6	800400000005
+pre strict block=1	numbers	7	800400000000
+pre strict block=1	numbers	8	80040000d295fcf1e49df8b9c3edbfc8ee3180808080aaf985b9eddcbef0b128
+pre strict block=1	numbers	9	80020000000000
+pre strict block=1	numbers	10	80020000010000
+pre strict block=1	numbers	11	80020000010000
+pre strict block=1	numbers	12	800200000f0100
+pre strict block=1	numbers	13	800200010e0100
+pre strict block=1	numbers	14	80020000010102
+pre strict block=1	numbers	15	80020000010002
+pre strict block=1	numbers	16	800200000f0002
+pre strict block=1	numbers	17	800200000f0002
+pre strict block=1	numbers	18	80020000010106
+pre strict block=1	numbers	19	800200017c0008
+pre strict block=1	numbers	20	800200000101ff7f
+pre strict block=1	numbers	21	800200010001ff7f
+pre strict block=1	numbers	22	800200000001ff7f
+pre strict block=1	numbers	23	80020000000000
+pre strict block=1	numbers	24	80020000ffffffffffffffff7f0000
+pre strict block=1	numbers	25	80020000010100
+pre strict block=1	numbers	26	80020000010100
+pre strict block=1	numbers	27	80020000cec2f1050104
+pre strict block=1	numbers	28	8007000f0100
+pre strict block=1	numbers	29	8007000101ff7f
+pre strict block=1	numbers	30	800700cbf59c10001f
+pre strict block=1	numbers	31	8008000000
+pre strict block=1	numbers	32	8008000100
+pre strict block=1	numbers	33	80080000d295fcf1e49df8b9c3edbfc8ee31
+pre strict block=1	numbers	34	80080001d195fcf1e49df8b9c3edbfc8ee31
+pre strict block=1	numbers	35	8008000005
+pre strict block=1	numbers	36	800c0000
+pre strict block=1	numbers	37	800c00ac02
+pre strict block=1	numbers	38	800c00ffffffb3afa9f8e382da54
+pre strict block=1	numbers	39	800f01
+pre strict block=1	numbers	40	800fac02
+pre strict block=1	numbers	41	800b0100
+pre strict block=1	numbers	42	800b01ab02
+pre strict block=1	numbers	43	800d000000
+pre strict block=1	numbers	44	800d0001ab02
+pre strict block=1	numbers	45	801000
+pre strict block=1	numbers	46	801009
+pre strict block=1	numbers	47	80110000
+pre strict block=1	numbers	48	8011ff0f
+pre strict block=1	numbers	49	801200
+pre strict block=1	numbers	50	80128020
+pre strict block=1	numbers	51	800000
+pre strict block=1	numbers	52	8000f403
+pre strict block=1	numbers	53	800e
+pre strict block=1	numbers	54	8006000c
+pre strict block=1	numbers	55	800601e607
+pre strict block=1	numbers	56	800900
+pre strict block=1	numbers	57	800901
+pre strict block=1	numbers	58	800902
+pre strict block=1	numbers	59	800500
+pre strict block=1	numbers	60	800501
+pre strict block=1	numbers	61	800502
+pre strict block=1	numbers	62	800300
+pre strict block=1	numbers	63	800301
+pre strict block=1	numbers	64	800302
+pre strict block=1	numbers	65	800102
+pre strict block=1	numbers	66	800100
+pre strict block=1	numbers	67	800101
+pre strict block=1	numbers	68	800103
+pre strict block=1	numbers	69	800a000c2b
+pre strict block=1	parts	1	800232
+pre strict block=1	parts	2	8003000001000002
+pre strict block=1	parts	3	80000101
+pre strict block=1	parts	4	800163
+pre strict block=1	plain	1	800000000100000101
+pre strict block=1	plain	2	80000100000100000575726e3a62026200
+pre strict block=1	plain	3	8000020100000100000101000575726e3a62026200000002
+pre strict block=1	plain	4	800000000104
+pre strict block=1	strings	1	80100008206120206220
+pre strict block=1	strings	2	80170005612062
+pre strict block=1	strings	3	800d0770742d4252
+pre strict block=1	strings	4	80070005613a62
+pre strict block=1	strings	5	800400046162
+pre strict block=1	strings	6	8005042d61
+pre strict block=1	strings	7	80010369
+pre strict block=1	strings	8	80020369
+pre strict block=1	strings	9	80000365
+pre strict block=1	strings	10	800603036103620363
+pre strict block=1	strings	11	800601056f6e65
+pre strict block=1	strings	12	80030203610362
+pre strict block=1	strings	13	80090005782031
+pre strict block=1	strings	14	8014000600040200
+pre strict block=1	strings	15	80080301
+pre strict block=1	strings	16	801805010203
+pre strict block=1	strings	17	801805040005
+pre strict block=1	strings	18	80190468e901
+pre strict block=1	strings	19	801505040305
+pre strict block=1	strings	20	8011046263
+pre strict block=1	strings	21	800c05615862
+pre strict block=1	strings	22	801605121314
+pre strict block=1	strings	23	800f08040506070203
+pre strict block=1	strings	24	800b043432
+pre strict block=1	strings	25	800a0601020304
+pre strict block=1	strings	26	8012040001
+pre strict block=1	strings	27	801301
+pre strict block=1	strings	28	800e070403000102
+pre strict block=1	times	1	800200185d00fa7e010000
+pre strict block=1	times	2	800201009f0100000000018003
+pre strict block=1	times	3	80020000210000c000013400
+pre strict block=1	times	4	800201fb0f6f0000c000016401de04
+pre strict block=1	times	5	80020018de0000a0000105016203
+pre strict block=1	times	6	80020018de0000a00000018003
+pre strict block=1	times	7	80000000185d0000
+pre strict block=1	times	8	80000000185d00018003
+pre strict block=1	times	9	800000011ef400010004
+pre strict block=1	times	10	80000000185d0001a202
+pre strict block=1	times	11	80090000000000
+pre strict block=1	times	12	8009fb7e0101e707018003
+pre strict block=1	times	13	80098fc7000000
+pre strict block=1	times	14	800983100000018001
+pre strict block=1	times	15	8007001800
+pre strict block=1	times	16	80070100018003
+pre strict block=1	times	17	800701d00f00
+pre strict block=1	times	18	80080018400000
+pre strict block=1	times	19	800801008001014002
+pre strict block=1	times	20	8005400000
+pre strict block=1	times	21	80058001018003
+pre strict block=1	times	22	80065d0000
+pre strict block=1	times	23	80069f0101c003
+pre strict block=1	times	24	8004010000
+pre strict block=1	times	25	80041f00018003
+pre strict block=1	times	26	800312503159324d3344543448354d362e3753
+pre strict block=1	times	27	800101
+pre strict block=1	times	28	800102
+pre strict block=1	wildcards	1	800001
+pre strict block=1	wildcards	2	80000006000600000501
+pre strict block=1	wildcards	3	8000000600060000050006046e6577000006000600000601
+pre strict block=1	wildcards	4	800000000575726e3a750275030374000008000003740001
+pre strict block=1	wildcards	5	800000000575726e3a75027501010261033101010102620332020303740100080276000201037701010303310001000332000300060006000007030008000002033101033303000008000004020800010102010301
+pre strict block=1	wildcards	6	80000001027502010001000100000001
+pre strict block=1	wildcards	7	80000001027501010261033101000001000101033102010102630332010001000100033101000100010101
+pre strict block=1	wildcards	8	8000000102750103000006747275650100000100010106747275650001
+pre strict block=1	wildcards	9	8000000102750103000104001d0005000100010004001d0006000100010103037a0001
+pre strict block=1	wildcards	10	800000060278030768656c6c6f0001
+pre strict block=1	wildcards	11	8006000001000575726e3a71027101010003310103033200000003
+pre strict block=1	wildcards	12	800200000001020278000002780003027800
+pre strict block=1	wildcards	13	800202000600000104
+pre strict block=1	wildcards	14	800302
+pre strict block=1	wildcards	15	8003030768656c6c6f01
+pre strict block=1	wildcards	16	8003000001020361000003620203630000036401
+pre strict block=1	wildcards	17	8003030520612000000362000003630205207a2001
+pre strict block=1	wildcards	18	800303032001
+pre strict block=1	wildcards	19	80030100036201
+pre strict block=1	wildcards	20	800500010103610000036201036300
+pre strict block=1	wildcards	21	8004010361000003620103630000000101036400
+pre strict block=1	wildcards	22	8003030861623c633e6401
+pre strict block=1	xsitype	1	80030105000000000100000205
+pre strict block=1	xsitype	2	800101050002000004000001000002000105000000000100000205010000000300000100
+pre strict block=1	xsitype	3	error: org.xml.sax.SAXException: startElement: plain com.siemens.ct.exi.core.exceptions.EXIException: TypeCast Circle not encodable!
+pre strict block=1	xsitype	4	80040104001d0005
+pre strict block=1	xsitype	5	8004010400120018210000000000018003
+pre strict block=1	xsitype	6	8004000335
+pre strict block=1	xsitype	7	80020104002a05
+pre strict block=1	xsitype	8	80000405000201000001000002
+pre strict block=1	xsitype	9	800002
+pre strict block=1	xsitype	10	800003067465787401
+pre strict block=1	xsitype	11	800000010271033101050006000005000205616e640001066f746865720201027801010261033101000100010003010332000101
+pre prefixes comments strings lexical block=3	attributes	1	80030305060001020100000000060c0a0d070307
+pre prefixes comments strings lexical block=3	attributes	2	8003030506000103050600017400000001000376030d03040000000000000003070103
+pre prefixes comments strings lexical block=3	attributes	3	8005040506000101010100030b030501010000000000000308
+pre prefixes comments strings lexical block=3	attributes	4	800504050600010301000000000305010308000000
+pre prefixes comments strings lexical block=3	attributes	5	800802050600010000010375030b0305000000000000000001020308
+pre prefixes comments strings lexical block=3	attributes	6	800b01050600010000000003560508060c
+pre prefixes comments strings lexical block=3	attributes	7	800c0205060001000000037103560508060c0000
+pre prefixes comments strings lexical block=3	attributes	8	8009020506000102050600017400000100000003070378
+pre prefixes comments strings lexical block=3	attributes	9	80090205060001020000
+pre prefixes comments strings lexical block=3	attributes	10	800a0205060001010000036c
+pre prefixes comments strings lexical block=3	attributes	11	800601040600010000
+pre prefixes comments strings lexical block=3	attributes	12	800004040600010300
+pre prefixes comments strings lexical block=3	attributes	13	80000404060001000101037a7a020003070332
+pre prefixes comments strings lexical block=3	attributes	14	800004040600010201036161000101036b6b033101056e6577000001037a7a010003080333
+pre prefixes comments strings lexical block=3	attributes	15	80000404060001020103616102010461616102010362620331033303320300
+pre prefixes comments strings lexical block=3	attributes	16	800004040600010404000575726e3a6f016f000404060001740002060011010208027802080279030a033103320300
+pre prefixes comments strings lexical block=3	attributes	17	800202050600010205000575726e3a6f016f0001080261000008037a7a03310309033201000000000100
+pre prefixes comments strings lexical block=3	attributes	18	800202050600010205000575726e3a6f016f000108026100020003310309
+pre prefixes comments strings lexical block=3	attributes	19	80010604060001060405016100060407017a0006040600017400030011010001026b030b0309033100066c6f63616c030270040003710332
+pre prefixes comments strings lexical block=3	attributes	20	80040105060001010000
+pre prefixes comments strings lexical block=3	attributes	21	800701050600010000000309
+pre prefixes comments strings lexical block=3	groups	1	8010010505000100000002000307
+pre prefixes comments strings lexical block=3	groups	2	801001050500010000000100000000030703090308000000000100000100030a030b
+pre prefixes comments strings lexical block=3	groups	3	80030105050001000000000000020003070308
+pre prefixes comments strings lexical block=3	groups	4	8003010505000100000001000001000307010100000000010000000003080309030f000000000100030a
+pre prefixes comments strings lexical block=3	groups	5	800404040500010300
+pre prefixes comments strings lexical block=3	groups	6	80040404050001010000000000020003070101000200000200000000030803090100000300
+pre prefixes comments strings lexical block=3	groups	7	80060205050001000000010000020003070308
+pre prefixes comments strings lexical block=3	groups	8	800602050500010000000000000100030703080309000100000000030a
+pre prefixes comments strings lexical block=3	groups	9	800b0105050001000000000000000003070101000300
+pre prefixes comments strings lexical block=3	groups	10	800b0105050001000000010000000003070101000100000000000000010101000000000000000000010308
+pre prefixes comments strings lexical block=3	groups	11	800f03040500010200
+pre prefixes comments strings lexical block=3	groups	12	800f0304050001000000010000010003070103080000000001000309
+pre prefixes comments strings lexical block=3	groups	13	800004040500010000000100000200030703080309000300
+pre prefixes comments strings lexical block=3	groups	14	80000404050001020000000000030003070308
+pre prefixes comments strings lexical block=3	groups	15	800103040500010200
+pre prefixes comments strings lexical block=3	groups	16	800103040500010100000000000200030701
+pre prefixes comments strings lexical block=3	groups	17	800d010505000100000000000307
+pre prefixes comments strings lexical block=3	groups	18	8005010505000100000000000307
+pre prefixes comments strings lexical block=3	groups	19	80090105050001000000000000000003070103080000000000000000000309030a
+pre prefixes comments strings lexical block=3	groups	20	800a03040500010100000000000200030701
+pre prefixes comments strings lexical block=3	groups	21	800e010505000100000001000307
+pre prefixes comments strings lexical block=3	groups	22	800c020505000100000000000100030703720373000100000000000001000309037403750001010100
+pre prefixes comments strings lexical block=3	groups	23	801102040500010000010100010000
+pre prefixes comments strings lexical block=3	groups	24	800804040500010200000100000000030703080309000300
+pre prefixes comments strings lexical block=3	groups	25	800d010505000100001b0378
+pre prefixes comments strings lexical block=3	groups	26	8018010505000100001b030b
+pre prefixes comments strings lexical block=3	lists	1	80050105050001000000070703080309
+pre prefixes comments strings lexical block=3	lists	2	8005010505000100000005030a03
+pre prefixes comments strings lexical block=3	lists	3	8005010505000100000006050b000c
+pre prefixes comments strings lexical block=3	lists	4	8004010505000100000005070308
+pre prefixes comments strings lexical block=3	lists	5	800101050500010000000a626c756520726564
+pre prefixes comments strings lexical block=3	lists	6	8001010505000100000007677265656e
+pre prefixes comments strings lexical block=3	lists	7	800001050500010000000a0c0a0d0703040305
+pre prefixes comments strings lexical block=3	lists	8	8006010505000100000005070308
+pre prefixes comments strings lexical block=3	lists	9	800601050500010000000309
+pre prefixes comments strings lexical block=3	lists	10	800201050500010000000335
+pre prefixes comments strings lexical block=3	lists	11	8002010505000100000005726564
+pre prefixes comments strings lexical block=3	lists	12	8003010505000100000005726564
+pre prefixes comments strings lexical block=3	lists	13	80070105050001000000073520726564
+pre prefixes comments strings lexical block=3	lists	14	80080304050001000000000507030805726564
+pre prefixes comments strings lexical block=3	lists	15	80050105050001010000
+pre prefixes comments strings lexical block=3	nil	1	80010105050001000000030b
+pre prefixes comments strings lexical block=3	nil	2	8001010505000101050301000102060c0a0d070000
+pre prefixes comments strings lexical block=3	nil	3	800101050500010105030100010203050000
+pre prefixes comments strings lexical block=3	nil	4	8001010505000101050301000102070806090b07000000030b
+pre prefixes comments strings lexical block=3	nil	5	8000020505000102050301000202060c0a0d070100000308
+pre prefixes comments strings lexical block=3	nil	6	8000020505000102050301000202060c0a0d070000000003070308
+pre prefixes comments strings lexical block=3	nil	7	8000020505000102050301000202070806090b0700000000030703080101000100
+pre prefixes comments strings lexical block=3	nil	8	80000205050001020503010001000000000102060c0a0d0700000003080307
+pre prefixes comments strings lexical block=3	nil	9	80000205050001020503010001000000000100000003080307
+pre prefixes comments strings lexical block=3	nil	10	8002040405000104040301000401060c0a0d070200
+pre prefixes comments strings lexical block=3	nil	11	8002040405000104040301000401060c0a0d070100000307
+pre prefixes comments strings lexical block=3	nil	12	800204040500010404030100040103040200000000030a
+pre prefixes comments strings lexical block=3	nil	13	8003040405000104040301000401060c0a0d070001027101000331
+pre prefixes comments strings lexical block=3	numbers	1	800401050500010000000307
+pre prefixes comments strings lexical block=3	numbers	2	800401050500010000000508060c
+pre prefixes comments strings lexical block=3	numbers	3	80040105050001000000060508060c
+pre prefixes comments strings lexical block=3	numbers	4	800401050500010000000605070607
+pre prefixes comments strings lexical block=3	numbers	5	800401050500010000000a07070e06070e0707
+pre prefixes comments strings lexical block=3	numbers	6	8004010505000100000004060c
+pre prefixes comments strings lexical block=3	numbers	7	80040105050001000000040507
+pre prefixes comments strings lexical block=3	numbers	8	800401050500010000003f08090a0b0c0d0e0f100708090a0b0c0d0e0f100708090a0b0c0d0e0f100706070707070707070707070707070707070707070707070707070707070708
+pre prefixes comments strings lexical block=3	numbers	9	800201050500010000000307
+pre prefixes comments strings lexical block=3	numbers	10	800201050500010000000308
+pre prefixes comments strings lexical block=3	numbers	11	8002010505000100000005080607
+pre prefixes comments strings lexical block=3	numbers	12	800201050500010000000608060c07
+pre prefixes comments strings lexical block=3	numbers	13	80020105050001000000060508060c
+pre prefixes comments strings lexical block=3	numbers	14	80020105050001000000070706070708
+pre prefixes comments strings lexical block=3	numbers	15	8002010505000100000005080707
+pre prefixes comments strings lexical block=3	numbers	16	8002010505000100000006080c0707
+pre prefixes comments strings lexical block=3	numbers	17	800201050500010000000708060c110a
+pre prefixes comments strings lexical block=3	numbers	18	80020105050001000000060811050e
+pre prefixes comments strings lexical block=3	numbers	19	800201050500010000000b050806090c16040807
+pre prefixes comments strings lexical block=3	numbers	20	8002010505000100000005131412
+pre prefixes comments strings lexical block=3	numbers	21	800201050500010000000605131412
+pre prefixes comments strings lexical block=3	numbers	22	8002010505000100000005141514
+pre prefixes comments strings lexical block=3	numbers	23	80020105050001000000040507
+pre prefixes comments strings lexical block=3	numbers	24	80020105050001000000151009090a0a0e09070a0d0f0c0b0e0e0c0f070e
+pre prefixes comments strings lexical block=3	numbers	25	8002010505000100000005070608
+pre prefixes comments strings lexical block=3	numbers	26	80020105050001000000070707060807
+pre prefixes comments strings lexical block=3	numbers	27	800201050500010000000e08090a0b0c060d0e0f110509
+pre prefixes comments strings lexical block=3	numbers	28	800701050500010000000508060c
+pre prefixes comments strings lexical block=3	numbers	29	8007010505000100000005131412
+pre prefixes comments strings lexical block=3	numbers	30	800701050500010000000e0a060b07090f090a0c110a0f
+pre prefixes comments strings lexical block=3	numbers	31	800801050500010000000306
+pre prefixes comments strings lexical block=3	numbers	32	80080105050001000000040507
+pre prefixes comments strings lexical block=3	numbers	33	80080105050001000000200708090a0b0c0d0e0f060708090a0b0c0d0e0f060708090a0b0c0d0e0f06
+pre prefixes comments strings lexical block=3	numbers	34	8008010505000100000021050708090a0b0c0d0e0f060708090a0b0c0d0e0f060708090a0b0c0d0e0f06
+pre prefixes comments strings lexical block=3	numbers	35	8008010505000100000004040b
+pre prefixes comments strings lexical block=3	numbers	36	800c01050500010000000306
+pre prefixes comments strings lexical block=3	numbers	37	800c010505000100000005090606
+pre prefixes comments strings lexical block=3	numbers	38	800c0105050001000000190f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f
+pre prefixes comments strings lexical block=3	numbers	39	800f01050500010000000307
+pre prefixes comments strings lexical block=3	numbers	40	800f010505000100000005090606
+pre prefixes comments strings lexical block=3	numbers	41	800b0105050001000000040507
+pre prefixes comments strings lexical block=3	numbers	42	800b01050500010000000605090606
+pre prefixes comments strings lexical block=3	numbers	43	800d01050500010000000306
+pre prefixes comments strings lexical block=3	numbers	44	800d01050500010000000605090606
+pre prefixes comments strings lexical block=3	numbers	45	8010010505000100000004050b
+pre prefixes comments strings lexical block=3	numbers	46	80100105050001000000030a
+pre prefixes comments strings lexical block=3	numbers	47	801101050500010000000306
+pre prefixes comments strings lexical block=3	numbers	48	80110105050001000000060a060f0b
+pre prefixes comments strings lexical block=3	numbers	49	801201050500010000000306
+pre prefixes comments strings lexical block=3	numbers	50	80120105050001000000060a060f0c
+pre prefixes comments strings lexical block=3	numbers	51	800001050500010000000306
+pre prefixes comments strings lexical block=3	numbers	52	80000105050001000000050b0606
+pre prefixes comments strings lexical block=3	numbers	53	800e0105050001000000030d
+pre prefixes comments strings lexical block=3	numbers	54	80060105050001000000040708
+pre prefixes comments strings lexical block=3	numbers	55	8006010505000100000006050f0f0f
+pre prefixes comments strings lexical block=3	numbers	56	80090105050001000000040706
+pre prefixes comments strings lexical block=3	numbers	57	8009010505000100000005060806
+pre prefixes comments strings lexical block=3	numbers	58	80090105050001000000040906
+pre prefixes comments strings lexical block=3	numbers	59	800501050500010000000508060c
+pre prefixes comments strings lexical block=3	numbers	60	8005010505000100000005090607
+pre prefixes comments strings lexical block=3	numbers	61	80050105050001000000030a
+pre prefixes comments strings lexical block=3	numbers	62	800301050500010000000508060c
+pre prefixes comments strings lexical block=3	numbers	63	800301050500010000000608070707
+pre prefixes comments strings lexical block=3	numbers	64	8003010505000100000005131412
+pre prefixes comments strings lexical block=3	numbers	65	80010105050001000000060c0a0d07
+pre prefixes comments strings lexical block=3	numbers	66	80010105050001000000070806090b07
+pre prefixes comments strings lexical block=3	numbers	67	800101050500010000000304
+pre prefixes comments strings lexical block=3	numbers	68	800101050500010000000305
+pre prefixes comments strings lexical block=3	numbers	69	800a0105050001000000070809060a0b
+pre prefixes comments strings lexical block=3	parts	1	800201050600010000000000040b06
+pre prefixes comments strings lexical block=3	parts	2	800301050600010001050101010000000000000003070308
+pre prefixes comments strings lexical block=3	parts	3	800001050600010000000000000105050001000000000001000003070308
+pre prefixes comments strings lexical block=3	parts	4	800101050500010000000000040f0f
+pre prefixes comments strings lexical block=3	plain	1	8000000000000100030701
+pre prefixes comments strings lexical block=3	plain	2	800001000000000575726e3a620262020500010000000307
+pre prefixes comments strings lexical block=3	plain	3	800002050301000201064d6f726501000001000575726e3a6202620205000100000000000003070308
+pre prefixes comments strings lexical block=3	plain	4	80000000040307
+pre prefixes comments strings lexical block=3	strings	1	8010010505000100000008206120206220
+pre prefixes comments strings lexical block=3	strings	2	8017010505000100000005612062
+pre prefixes comments strings lexical block=3	strings	3	800d01050500010000000770742d4252
+pre prefixes comments strings lexical block=3	strings	4	8007010505000100000005613a62
+pre prefixes comments strings lexical block=3	strings	5	80040105050001000000046162
+pre prefixes comments strings lexical block=3	strings	6	80050105050001000000042d61
+pre prefixes comments strings lexical block=3	strings	7	800101050500010000000369
+pre prefixes comments strings lexical block=3	strings	8	800201050500010000000369
+pre prefixes comments strings lexical block=3	strings	9	800001050500010000000365
+pre prefixes comments strings lexical block=3	strings	10	8006010505000100000008612062202063
+pre prefixes comments strings lexical block=3	strings	11	80060105050001000000056f6e65
+pre prefixes comments strings lexical block=3	strings	12	8003010505000100000005612062
+pre prefixes comments strings lexical block=3	strings	13	8009010505000100000005782031
+pre prefixes comments strings lexical block=3	strings	14	801401050500010000000630343230
+pre prefixes comments strings lexical block=3	strings	15	800801050500010000000362
+pre prefixes comments strings lexical block=3	strings	16	8018010505000100000005414243
+pre prefixes comments strings lexical block=3	strings	17	8018010505000100000005782d79
+pre prefixes comments strings lexical block=3	strings	18	801901050500010000000468e901
+pre prefixes comments strings lexical block=3	strings	19	8015010505000100000005612062
+pre prefixes comments strings lexical block=3	strings	20	80110105050001000000046263
+pre prefixes comments strings lexical block=3	strings	21	800c010505000100000005615862
+pre prefixes comments strings lexical block=3	strings	22	801601050500010000000578797a
+pre prefixes comments strings lexical block=3	strings	23	800f010505000100000008616263642e5c
+pre prefixes comments strings lexical block=3	strings	24	800b0105050001000000043432
+pre prefixes comments strings lexical block=3	strings	25	800a01050500010000000631323334
+pre prefixes comments strings lexical block=3	strings	26	80120105050001000000043031
+pre prefixes comments strings lexical block=3	strings	27	801301050500010000000379
+pre prefixes comments strings lexical block=3	strings	28	800e010505000100000007612e2a2b2d
+pre prefixes comments strings lexical block=3	times	1	80020105050001000000150907090b05070905091012090a110c10110c0f
+pre prefixes comments strings lexical block=3	times	2	800201050500010000001608101010050809050a0812070711070711070713
+pre prefixes comments strings lexical block=3	times	3	80020105050001000000190907070705070805070812080911070711070706090c07
+pre prefixes comments strings lexical block=3	times	4	80020105050001000000200507070b0b05070a05080c1208091107071107070607070804070c110a07
+pre prefixes comments strings lexical block=3	times	5	800201050500010000001f0907090b05070d050a07120807110707110707060c0707050707110a07
+pre prefixes comments strings lexical block=3	times	6	800201050500010000001b0907090b05070d050a07120807110707110707040707110707
+pre prefixes comments strings lexical block=3	times	7	800001050500010000000c0907090b050709050910
+pre prefixes comments strings lexical block=3	times	8	800001050500010000000d0907090b05070905091013
+pre prefixes comments strings lexical block=3	times	9	800001050500010000001208100d1005070e050907040709110707
+pre prefixes comments strings lexical block=3	times	10	80000105050001000000120907090b05070905091005070a110a07
+pre prefixes comments strings lexical block=3	times	11	800901050500010000000a0707110707110707
+pre prefixes comments strings lexical block=3	times	12	800901050500010000000f090a110c10110c100610101013
+pre prefixes comments strings lexical block=3	times	13	800901050500010000000c0809110a0711080c0607
+pre prefixes comments strings lexical block=3	times	14	8009010505000100000010070811070911070a05070f110707
+pre prefixes comments strings lexical block=3	times	15	80070105050001000000060907090b
+pre prefixes comments strings lexical block=3	times	16	80070105050001000000070810101013
+pre prefixes comments strings lexical block=3	times	17	80070105050001000000070507070708
+pre prefixes comments strings lexical block=3	times	18	80080105050001000000090907090b050709
+pre prefixes comments strings lexical block=3	times	19	800801050500010000000f0810101005080905070c110707
+pre prefixes comments strings lexical block=3	times	20	800501050500010000000605050709
+pre prefixes comments strings lexical block=3	times	21	80050105050001000000070505080913
+pre prefixes comments strings lexical block=3	times	22	800601050500010000000905050709050910
+pre prefixes comments strings lexical block=3	times	23	800601050500010000000f05050809050a08040708110707
+pre prefixes comments strings lexical block=3	times	24	80040105050001000000070505050708
+pre prefixes comments strings lexical block=3	times	25	80040105050001000000080505050a0813
+pre prefixes comments strings lexical block=3	times	26	8003010505000100000012503159324d3344543448354d362e3753
+pre prefixes comments strings lexical block=3	times	27	800101050500010000000c0907090c050708050708
+pre prefixes comments strings lexical block=3	times	28	800101050500010000000d0907090d05070805070813
+pre prefixes comments strings lexical block=3	wildcards	1	800002040600010100
+pre prefixes comments strings lexical block=3	wildcards	2	800002040600010006000600000100030b
+pre prefixes comments strings lexical block=3	wildcards	3	800002040600010006000600000006046e6577000006000600000100030b030c
+pre prefixes comments strings lexical block=3	wildcards	4	8000020406000100000575726e3a750275020800010400000800010208010100000100037400
+pre prefixes comments strings lexical block=3	wildcards	5	8000020406000100000575726e3a750275020800010101026101010102620204033103320374010008027600020101010400010003770100010100030006000601050601010000030008000003020801010201030d00033303000008000004020801010403080001010201030100
+pre prefixes comments strings lexical block=3	wildcards	6	8000020406000100010275020101010301000100010000000100
+pre prefixes comments strings lexical block=3	wildcards	7	80000204060001000102750201010101010261010000010001020201010101020101026303310003320100010001030201010100010001000103020101010101000100
+pre prefixes comments strings lexical block=3	wildcards	8	800002040600010204030100000102750201010101030000010000010001020201010101000100067472756500
+pre prefixes comments strings lexical block=3	wildcards	9	800002040600010204030100020404027873000001027502010101010300010878733a696e740000000100010102010101000000000001000101020101010104030b030c037a000100
+pre prefixes comments strings lexical block=3	wildcards	10	8000020406000100060278020600017701040001000768656c6c6f
+pre prefixes comments strings lexical block=3	wildcards	11	8006010506000100000000000575726e3a71027102080001010100010403070103320000000000000309
+pre prefixes comments strings lexical block=3	wildcards	12	8002060406000100000002027802050001000002780207000100030278020101010000000307
+pre prefixes comments strings lexical block=3	wildcards	13	80020604060001020006000004000307
+pre prefixes comments strings lexical block=3	wildcards	14	800304040600010200
+pre prefixes comments strings lexical block=3	wildcards	15	800304040600010301000768656c6c6f
+pre prefixes comments strings lexical block=3	wildcards	16	80030404060001000200000307036103620002000000020363032003640100
+pre prefixes comments strings lexical block=3	wildcards	17	8003040406000103000000020520612003200362000000020100036305207a20
+pre prefixes comments strings lexical block=3	wildcards	18	800304040600010301000320
+pre prefixes comments strings lexical block=3	wildcards	19	8003040406000103000000010003200362
+pre prefixes comments strings lexical block=3	wildcards	20	8005010506000100010000030703610362000100000363
+pre prefixes comments strings lexical block=3	wildcards	21	80040205060001010000000103610363036200000001000003070364
+pre prefixes comments strings lexical block=3	wildcards	22	8003040406000103030203206320020100036107623c633e64
+pre prefixes comments strings lexical block=3	xsitype	1	800301050500010105030100010108436972636c65000000000000000003070509060c
+pre prefixes comments strings lexical block=3	xsitype	2	80010105050001010503010000010108537175617265000000000000030a03070308000000010108436972636c65000000000000000100000003090509060c000000000000000102
+pre prefixes comments strings lexical block=3	xsitype	3	800101050500010105030100000101085371756172650100000000000001010108436972636c650102060c0a0d0700000003070308
+pre prefixes comments strings lexical block=3	xsitype	4	8004010505000101050301000105040278730001010878733a696e74000000030b
+pre prefixes comments strings lexical block=3	xsitype	5	8004010505000101050301000105040278730001010d78733a6461746554696d65000000160907090b05070805070812070711070711070713
+pre prefixes comments strings lexical block=3	xsitype	6	800401050500010000000335
+pre prefixes comments strings lexical block=3	xsitype	7	8002010505000101050301000105040278730001011178733a756e7369676e656442797465000000030b
+pre prefixes comments strings lexical block=3	xsitype	8	800004040500010404030100040008537175617265010000000000000003070308
+pre prefixes comments strings lexical block=3	xsitype	9	800004040500010200
+pre prefixes comments strings lexical block=3	xsitype	10	800004040500010301000674657874
+pre prefixes comments strings lexical block=3	xsitype	11	8000040405000100010271010500060000020331030c05616e640001066f7468657202010101030102780101026101000100010003010001010001000332
+compress strings	attributes	1	806366626460606064600400
+compress strings	attributes	2	806366800246067610c10800
+compress strings	attributes	3	806365646464800056460646062600
+compress strings	attributes	4	806365666400034620640200
+compress strings	attributes	5	80e3606060648082564606c62600
+compress strings	attributes	6	80e3666060600e6360640500
+compress strings	attributes	7	80e3610002e642e63006465600
+compress strings	attributes	8	80e364000246e60a00
+compress strings	attributes	9	80e364620000
+compress strings	attributes	10	80e36264600400
+compress strings	attributes	11	8063630000
+compress strings	attributes	12	8063600600
+compress strings	attributes	13	806360606464aeaa62626064360200
+compress strings	attributes	14	80636062644e4c64606464cece66606064aeaa626436646064cd4b2d676062360600
+compress strings	attributes	15	80636062644e4c646264490491cc4949cccc86ccc6cc4600
+compress strings	attributes	16	8063606263106462602d2dcab3ca67aa60e260aa646660613664360200
+compress strings	attributes	17	80636264602d2dcab3ca674a6460e060aeaa6264606060366460663662600400
+compress strings	attributes	18	80636264602d2dcab3ca674a6460623664600600
+compress strings	attributes	19	8063646610646064ca6660cbc94f4ecc61662a60616065606636642e64360200
+compress strings	attributes	20	806361640000
+compress strings	attributes	21	8063676060600600
+compress strings	groups	1	80136060606062600400
+compress strings	groups	2	80136060606064800246106264606660616062600500
+compress strings	groups	3	8063660003260646062600
+compress strings	groups	4	806366606060042306180966303230313083694e061600
+compress strings	groups	5	8063610600
+compress strings	groups	6	80636164000126180202660646286462600600
+compress strings	groups	7	80636360606064606002124c00
+compress strings	groups	8	8063630003463002114c0ccc0c2c00
+compress strings	groups	9	80e3668001660646100400
+compress strings	groups	10	80e3666060606460809348801105320100
+compress strings	groups	11	80e3670200
+compress strings	groups	12	80e36760606004233083918119889900
+compress strings	groups	13	80636060606064606062606006d24c0ccc00
+compress strings	groups	14	806360620001660646062600
+compress strings	groups	15	8063640200
+compress strings	groups	16	806364640001260646064600
+compress strings	groups	17	80e36500014600
+compress strings	groups	18	80636500014600
+compress strings	groups	19	80e36440078c40c8c4c0ccc00200
+compress strings	groups	20	80e362640001260646064600
+compress strings	groups	21	80e36360606064600400
+compress strings	groups	22	80e3610001463082b11819811433731173317309732900
+compress strings	groups	23	8013646060646460640000
+compress strings	groups	24	80e360626060640001e6460626066600
+compress strings	groups	25	80e365609066ae0000
+compress strings	groups	26	809360609066600500
+compress strings	lists	1	80636560606660646062600600
+compress strings	lists	2	806365606064600100
+compress strings	lists	3	8063656060626461600300
+compress strings	lists	4	8063616060626064600200
+compress strings	lists	5	806364606062620000
+compress strings	lists	6	8063646060640400
+compress strings	lists	7	80636060606664600400
+compress strings	lists	8	8063636060626064600200
+compress strings	lists	9	806363606064600600
+compress strings	lists	10	8063626060360500
+compress strings	lists	11	80636260602d4a4d0100
+compress strings	lists	12	80636660602d4a4d0100
+compress strings	lists	13	80636760606236652d4a4d0100
+compress strings	lists	14	80e36060606062606460622d4a4d0100
+compress strings	lists	15	806365640000
+compress strings	nil	1	8063646060600500
+compress strings	nil	2	8063646462640000
+compress strings	nil	3	8063646462640000
+compress strings	nil	4	8063646060600500
+compress strings	nil	5	8063606262646460600200
+compress strings	nil	6	806360626264000246062600
+compress strings	nil	7	806360000146206462600400
+compress strings	nil	8	806360640002462610c5c4c00800
+compress strings	nil	9	80636064000210c1c4c00800
+compress strings	nil	10	8063626164640200
+compress strings	nil	11	8063626164646460600400
+compress strings	nil	12	8063626200021600
+compress strings	nil	13	80636661646460642a6464360400
+compress strings	numbers	1	806361000100
+compress strings	numbers	2	806361606060640500
+compress strings	numbers	3	806361606064640500
+compress strings	numbers	4	806361000100
+compress strings	numbers	5	806361606060770300
+compress strings	numbers	6	80636100025600
+compress strings	numbers	7	806361000100
+compress strings	numbers	8	8063616060b834f5cfc727737fec3cfc76ff8977860d40b0ea67ebceb777f67dd8a80100
+compress strings	numbers	9	806362000300
+compress strings	numbers	10	80636260606064600000
+compress strings	numbers	11	80636260606064600000
+compress strings	numbers	12	8063626060e067640000
+compress strings	numbers	13	8063626060e463640000
+compress strings	numbers	14	80636260606064640200
+compress strings	numbers	15	80636260606064600200
+compress strings	numbers	16	8063626060e067600200
+compress strings	numbers	17	8063626060e067600200
+compress strings	numbers	18	80636260606064640300
+compress strings	numbers	19	8063626060ac61e00000
+compress strings	numbers	20	80636260606064fc5f0f00
+compress strings	numbers	21	80636260606460fc5f0f00
+compress strings	numbers	22	8063620002c6fff500
+compress strings	numbers	23	806362000300
+compress strings	numbers	24	8063626060f80f05f50c0c00
+compress strings	numbers	25	80636260606064640000
+compress strings	numbers	26	80636260606064640000
+compress strings	numbers	27	80636260603877e8232b230b00
+compress strings	numbers	28	8063676060e067640000
+compress strings	numbers	29	80636760606064fc5f0f00
+compress strings	numbers	30	806367606038fd758e00833c00
+compress strings	numbers	31	80e360000200
+compress strings	numbers	32	80e3606060640000
+compress strings	numbers	33	80e3606060b834f5cfc727737fec3cfc76ff89778600
+compress strings	numbers	34	80e3606060bc38f5cfc727737fec3cfc76ff89778600
+compress strings	numbers	35	80e3606060600500
+compress strings	numbers	36	80e36160600000
+compress strings	numbers	37	80e3616058c30400
+compress strings	numbers	38	80e36160f8ffffffe6f52b7f3c6eba150200
+compress strings	numbers	39	80e36760600400
+compress strings	numbers	40	80e3676058c30400
+compress strings	numbers	41	80e3666060640000
+compress strings	numbers	42	80e36660605ccd0400
+compress strings	numbers	43	80e365000200
+compress strings	numbers	44	80e36560605ccd0400
+compress strings	numbers	45	80136060600000
+compress strings	numbers	46	80136060e00400
+compress strings	numbers	47	801364000200
+compress strings	numbers	48	80136460f8cf0f00
+compress strings	numbers	49	80136260600000
+compress strings	numbers	50	8013626068500000
+compress strings	numbers	51	80636060600000
+compress strings	numbers	52	80636060f8c20c00
+compress strings	numbers	53	80e363600000
+compress strings	numbers	54	8063636060e00100
+compress strings	numbers	55	80636360607cc60e00
+compress strings	numbers	56	80e36460600000
+compress strings	numbers	57	80e36460600400
+compress strings	numbers	58	80e36460600200
+compress strings	numbers	59	80636560600000
+compress strings	numbers	60	80636560600400
+compress strings	numbers	61	80636560600200
+compress strings	numbers	62	80636660600000
+compress strings	numbers	63	80636660600400
+compress strings	numbers	64	80636660600200
+compress strings	numbers	65	80636460600200
+compress strings	numbers	66	80636460600000
+compress strings	numbers	67	80636460600400
+compress strings	numbers	68	80636460600600
+compress strings	numbers	69	80e3626060e0d10600
+compress strings	parts	1	80636200022300
+compress strings	parts	2	806366800246062600
+compress strings	parts	3	80636040004606462600
+compress strings	parts	4	80636400826400
+compress strings	plain	1	806360000246100400
+compress strings	plain	2	806360640002d6d2a23cab24a62420931100
+compress strings	plain	3	806360626464600023d6d2a23cab24a62406306064600200
+compress strings	plain	4	806360606061600400
+compress strings	strings	1	80136060e05048545048520000
+compress strings	strings	2	80136760604d54480200
+compress strings	strings	3	80e36560602f28d1750a0200
+compress strings	strings	4	80636760604db44a0200
+compress strings	strings	5	8063616060494c0200
+compress strings	strings	6	8063656060d14d0400
+compress strings	strings	7	8063646060ce0400
+compress strings	strings	8	8063626060ce0400
+compress strings	strings	9	80636060604e0500
+compress strings	strings	10	8063636060664e644e624e0600
+compress strings	strings	11	806363606064cdcf4b0500
+compress strings	strings	12	8063666060624e644e0200
+compress strings	strings	13	80e3646060ad50300400
+compress strings	strings	14	8013616060636061620000
+compress strings	strings	15	80e3606060660400
+compress strings	strings	16	80936060606564620600
+compress strings	strings	17	80936060606561600500
+compress strings	strings	18	8093646060c978c90800
+compress strings	strings	19	80136560606561660500
+compress strings	strings	20	8013646060494a0600
+compress strings	strings	21	80e36160604d8c480200
+compress strings	strings	22	80136360601512160100
+compress strings	strings	23	80e36760e06061656367620600
+compress strings	strings	24	80e366606031310200
+compress strings	strings	25	80e3626060636462660100
+compress strings	strings	26	801362606061600400
+compress strings	strings	27	80136660600400
+compress strings	strings	28	80e363606067616660640200
+compress strings	times	1	8063626060908865f855c7c8c00000
+compress strings	times	2	80636260606498cfc800048c0dcc00
+compress strings	times	3	8063620002450686030c8c260c00
+compress strings	times	4	8063626060fccd9fcfc07080813185f11e0b00
+compress strings	times	5	806362606090b8c7c0b08081919531891900
+compress strings	times	6	806362606090b8c7c0b0808181b1811900
+compress strings	times	7	8063606060908865600000
+compress strings	times	8	8063606060908865606c600600
+compress strings	times	9	806360606094fbc2c0c8c00200
+compress strings	times	10	8063606060908865605cc40400
+compress strings	times	11	80e364800000
+compress strings	times	12	80e36460f85dc7c8f89c9db1811900
+compress strings	times	13	80e36460e83fcec0c00000
+compress strings	times	14	80e3646068166060606c600400
+compress strings	times	15	806367606090600000
+compress strings	times	16	806367606064606c600600
+compress strings	times	17	8063676060bcc0cf0000
+compress strings	times	18	80e3606060907060600000
+compress strings	times	19	80e36060606468606474600200
+compress strings	times	20	806365607060600000
+compress strings	times	21	806365606860646c600600
+compress strings	times	22	806363608865600000
+compress strings	times	23	8063636098cfc878801900
+compress strings	times	24	806361606064600000
+compress strings	times	25	806361609067606c600600
+compress strings	times	26	80636660100a308c34f235760931f130f535d3330f0600
+compress strings	times	27	80636460600400
+compress strings	times	28	80636460600200
+compress strings	wildcards	1	8063600400
+compress strings	wildcards	2	8063606003420646065600
+compress strings	wildcards	3	80636060034206063696bcd472060887918195810d00
+compress strings	wildcards	4	80636060602d2dcab32a652a656660e060606060642e610000
+compress strings	wildcards	5	80158ac10d8540140287875fb71df5f6bbd1023c1857db1743c28409c0af9fc7bf57976a536a2f8b5637956504664c8246a4f938542367599ef1e2d5971f4531bd
+compress strings	wildcards	6	80636060642a656264004106064600
+compress strings	wildcards	7	80636060642a6564644a6464606064003280289991010e1919990d19988d181900
+compress strings	wildcards	8	80636060642a656466606004214620622b292a4d650000
+compress strings	wildcards	9	80636060642a65646660646190656060600442380b24ccc0cac0c65c0500
+compress strings	wildcards	10	8063606063aa60666064cf48cdc9c90700
+compress strings	wildcards	11	8063630001d6d2a23cab42a6424646064666b0089036643662600600
+compress strings	wildcards	12	80636260606062aa0012150ccc209a811100
+compress strings	wildcards	13	806362626063606061600400
+compress strings	wildcards	14	8063660200
+compress strings	wildcards	15	8063666664cf48cdc9c90700
+compress strings	wildcards	16	8063666062600063460646e644e664e624e61400
+compress strings	wildcards	17	80636666000326465685440556852a05e624e66400
+compress strings	wildcards	18	8063666664560000
+compress strings	wildcards	19	806366646060644e0200
+compress strings	wildcards	20	806365606460006146e644e664e62400
+compress strings	wildcards	21	8063616460608060e644e664e614e624064600
+compress strings	wildcards	22	80636666e4484cb249b64b0100
+compress strings	xsitype	1	80636664646580034606265600
+compress strings	xsitype	2	8063646064646560628001100fce86b358806c460666a03a2656200300
+compress strings	xsitype	3	8063646064646560626400034610878111cc6564600200
+compress strings	xsitype	4	80636164646190656060600500
+compress strings	xsitype	5	806361646461106260609050640001c6066600
+compress strings	xsitype	6	8063616060360500
+compress strings	xsitype	7	806362646461d06260600500
+compress strings	xsitype	8	806360616065606264800046062600
+compress strings	xsitype	9	8063600200
+compress strings	xsitype	10	80636066642b49ad280100
+compress strings	xsitype	11	80636060642a64646560636060626064cb2fc9482d626264aa6064644a646400416620c1c86cc8c0cac09a989702e41b0100
+compress strict block=2 header	attributes	1	a00300a0410063666264004200
+compress strict block=2 header	attributes	2	a00300a0410063666060646007006360606004006360600400
+compress strict block=2 header	attributes	3	a00300a041006365646460650400636460606064600200
+compress strict block=2 header	attributes	4	a00300a04100636566640042006360600200
+compress strict block=2 header	attributes	5	a00300a04100e3606068050063646064600400
+compress strict block=2 header	attributes	6	a00300a04100e366600e6360640500
+compress strict block=2 header	attributes	7	a00300a04100e361602e640e0300
+compress strict block=2 header	attributes	8	a00300a04100e364606064ae0000
+compress strict block=2 header	attributes	9	a00300a04100e364640200
+compress strict block=2 header	attributes	10	a00300a04100e362640400
+compress strict block=2 header	attributes	11	a00300a04100630300
+compress strict block=2 header	attributes	12	a00300a0410063600600
+compress strict block=2 header	attributes	13	a00300a041006360606464aeaa626064360200630200
+compress strict block=2 header	attributes	14	a00300a04100636062644e4c64603664600400636464cece6660cd4b2d67600200636064aeaa6264360600
+compress strict block=2 header	attributes	15	a00300a04100636062644e4c646264494c4c6436643606006362644e4a6266360200
+compress strict block=2 header	attributes	16	a00300a0410063606263106462602d2dcab3ca67aa60606136040063e260aa6466360200
+compress strict block=2 header	attributes	17	a00300a04100636264602d2dcab3ca674a6460366460060063e060aeaa6264603662600400
+compress strict block=2 header	attributes	18	a00300a04100636264602d2dcab3ca674a64603664600600630200
+compress strict block=2 header	attributes	19	a00300a0410063646610646060656006006364ca6660cbc94f4ecc6136642e040063662a6061360200
+compress strict block=2 header	attributes	20	error: org.xml.sax.SAXException: endElement=defaulted com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@7d3815f7, [Schema-Informed=/tests/general/attributes.xsd][COMPRESSION][STRICT][blockSize=2][valuePartitionCapacity=0]
+compress strict block=2 header	attributes	21	a00300a04100636760600600
+compress strict block=2 header	groups	1	a00300a0410013606062600400
+compress strict block=2 header	groups	2	a00300a041001360606400222600636000026606160063646064600500
+compress strict block=2 header	groups	3	a00300a041006366000246062600630200
+compress strict block=2 header	groups	4	a00300a041006366606400224600636460606064600200636400024e06660063606064600100
+compress strict block=2 header	groups	5	a00300a0410063610600
+compress strict block=2 header	groups	6	a00300a04100636164000246064600636260626060646002006362000266064600630600
+compress strict block=2 header	groups	7	a00300a041006363606004212600630200
+compress strict block=2 header	groups	8	a00300a04100636300014606260063646064606066600100
+compress strict block=2 header	groups	9	a00300a04100e366000246064600636066600400
+compress strict block=2 header	groups	10	a00300a04100e366606400224600636064606064600400636060606064600400636060606064600200
+compress strict block=2 header	groups	11	a00300a04100e3670200
+compress strict block=2 header	groups	12	a00300a04100e3676060042146006364000226066600630400
+compress strict block=2 header	groups	13	a00300a04100636060600421260063626066600600
+compress strict block=2 header	groups	14	a00300a04100636062000246062600630600
+compress strict block=2 header	groups	15	a00300a0410063640200
+compress strict block=2 header	groups	16	a00300a04100636464000246064600630200
+compress strict block=2 header	groups	17	a00300a04100e36560600400
+compress strict block=2 header	groups	18	a00300a04100636560600400
+compress strict block=2 header	groups	19	a00300a04100e364606060646004006360000226066600636060600100
+compress strict block=2 header	groups	20	a00300a04100e36264000246064600630200
+compress strict block=2 header	groups	21	a00300a04100e3636064600400
+compress strict block=2 header	groups	22	a00300a04100e361606060642e0200636064606460602e6660060063606064602e612e05006364640400
+compress strict block=2 header	groups	23	a00300a04100136460606464600400
+compress strict block=2 header	groups	24	a00300a04100e3606264686460020063606066600600
+compress strict block=2 header	groups	25	a00300a04040e3659066ae0000
+compress strict block=2 header	groups	26	a00300a0404093609066600500
+compress strict block=2 header	lists	1	a00300a0410063656660646062600600
+compress strict block=2 header	lists	2	a00300a04100636564600100
+compress strict block=2 header	lists	3	a00300a041006365626461600300
+compress strict block=2 header	lists	4	a00300a041006361626064600200
+compress strict block=2 header	lists	5	a00300a04100636462620000
+compress strict block=2 header	lists	6	a00300a041006364640400
+compress strict block=2 header	lists	7	a00300a0410063606664600400
+compress strict block=2 header	lists	8	a00300a041006363626064600200
+compress strict block=2 header	lists	9	a00300a04100636364600600
+compress strict block=2 header	lists	10	a00300a04100636260360500
+compress strict block=2 header	lists	11	a00300a041006362602d4a4d0100
+compress strict block=2 header	lists	12	a00300a041006366602d4a4d0100
+compress strict block=2 header	lists	13	a00300a0410063676236652d4a4d0100
+compress strict block=2 header	lists	14	a00300a04100e360606062606460622d4a4d0100
+compress strict block=2 header	lists	15	a00300a0410063650000
+compress strict block=2 header	nil	1	a00300a04100636460600500
+compress strict block=2 header	nil	2	a00300a04100636464640400
+compress strict block=2 header	nil	3	a00300a04100636464640400
+compress strict block=2 header	nil	4	a00300a04100636460600500
+compress strict block=2 header	nil	5	a00300a041006360626464600200
+compress strict block=2 header	nil	6	a00300a0410063606264606064600200
+compress strict block=2 header	nil	7	a00300a041006360606064600200636064600400
+compress strict block=2 header	nil	8	a00300a04100636064606062600400636064640400
+compress strict block=2 header	nil	9	a00300a041006360646060626004006360600200
+compress strict block=2 header	nil	10	a00300a04100636261640200
+compress strict block=2 header	nil	11	a00300a041006362616464600400
+compress strict block=2 header	nil	12	a00300a0410063626260600100
+compress strict block=2 header	nil	13	a00300a041006366616460642a6464360400
+compress strict block=2 header	numbers	1	a00300a041006361000200
+compress strict block=2 header	numbers	2	a00300a0410063616060640500
+compress strict block=2 header	numbers	3	a00300a0410063616064640500
+compress strict block=2 header	numbers	4	a00300a041006361000200
+compress strict block=2 header	numbers	5	a00300a0410063616060770300
+compress strict block=2 header	numbers	6	a00300a0410063616060600500
+compress strict block=2 header	numbers	7	a00300a041006361000200
+compress strict block=2 header	numbers	8	a00300a04100636160b834f5cfc727737fec3cfc76ff8977860d40b0ea67ebceb777f67dd8a80100
+compress strict block=2 header	numbers	9	a00300a041006362000100
+compress strict block=2 header	numbers	10	a00300a041006362606064600000
+compress strict block=2 header	numbers	11	a00300a041006362606064600000
+compress strict block=2 header	numbers	12	a00300a04100636260e067640000
+compress strict block=2 header	numbers	13	a00300a04100636260e463640000
+compress strict block=2 header	numbers	14	a00300a041006362606064640200
+compress strict block=2 header	numbers	15	a00300a041006362606064600200
+compress strict block=2 header	numbers	16	a00300a04100636260e067600200
+compress strict block=2 header	numbers	17	a00300a04100636260e067600200
+compress strict block=2 header	numbers	18	a00300a041006362606064640300
+compress strict block=2 header	numbers	19	a00300a04100636260ac61e00000
+compress strict block=2 header	numbers	20	a00300a041006362606064fc5f0f00
+compress strict block=2 header	numbers	21	a00300a041006362606460fc5f0f00
+compress strict block=2 header	numbers	22	a00300a041006362606060fc5f0f00
+compress strict block=2 header	numbers	23	a00300a041006362000100
+compress strict block=2 header	numbers	24	a00300a04100636260f80f05f50c0c00
+compress strict block=2 header	numbers	25	a00300a041006362606064640000
+compress strict block=2 header	numbers	26	a00300a041006362606064640000
+compress strict block=2 header	numbers	27	a00300a041006362603877e8232b230b00
+compress strict block=2 header	numbers	28	a00300a041006367e067640000
+compress strict block=2 header	numbers	29	a00300a0410063676064fc5f0f00
+compress strict block=2 header	numbers	30	a00300a04100636738fd758e00833c00
+compress strict block=2 header	numbers	31	a00300a04100e36060600000
+compress strict block=2 header	numbers	32	a00300a04100e36060640000
+compress strict block=2 header	numbers	33	a00300a04100e36060b834f5cfc727737fec3cfc76ff89778600
+compress strict block=2 header	numbers	34	a00300a04100e36060bc38f5cfc727737fec3cfc76ff89778600
+compress strict block=2 header	numbers	35	a00300a04100e36060600500
+compress strict block=2 header	numbers	36	a00300a04100e361600000
+compress strict block=2 header	numbers	37	a00300a04100e36158c30400
+compress strict block=2 header	numbers	38	a00300a04100e361f8ffffffe6f52b7f3c6eba150200
+compress strict block=2 header	numbers	39	a00300a04100e3670400
+compress strict block=2 header	numbers	40	a00300a04100e35fc30400
+compress strict block=2 header	numbers	41	a00300a04100e366640000
+compress strict block=2 header	numbers	42	a00300a04100e3665ccd0400
+compress strict block=2 header	numbers	43	a00300a04100e36560600000
+compress strict block=2 header	numbers	44	a00300a04100e365605ccd0400
+compress strict block=2 header	numbers	45	a00300a0410013600000
+compress strict block=2 header	numbers	46	a00300a0410013e00400
+compress strict block=2 header	numbers	47	a00300a041001364600000
+compress strict block=2 header	numbers	48	a00300a0410013fccf0f00
+compress strict block=2 header	numbers	49	a00300a0410013620000
+compress strict block=2 header	numbers	50	a00300a04100136a500000
+compress strict block=2 header	numbers	51	a00300a0410063600000
+compress strict block=2 header	numbers	52	a00300a0410063f8c20c00
+compress strict block=2 header	numbers	53	a00300a04100e30300
+compress strict block=2 header	numbers	54	a00300a041006363e00100
+compress strict block=2 header	numbers	55	a00300a0410063637cc60e00
+compress strict block=2 header	numbers	56	a00300a04100e3640000
+compress strict block=2 header	numbers	57	a00300a04100e3640400
+compress strict block=2 header	numbers	58	a00300a04100e3640200
+compress strict block=2 header	numbers	59	a00300a0410063650000
+compress strict block=2 header	numbers	60	a00300a0410063650400
+compress strict block=2 header	numbers	61	a00300a0410063650200
+compress strict block=2 header	numbers	62	a00300a0410063660000
+compress strict block=2 header	numbers	63	a00300a0410063660400
+compress strict block=2 header	numbers	64	a00300a0410063660200
+compress strict block=2 header	numbers	65	a00300a0410063640200
+compress strict block=2 header	numbers	66	a00300a0410063640000
+compress strict block=2 header	numbers	67	a00300a0410063640400
+compress strict block=2 header	numbers	68	a00300a0410063640600
+compress strict block=2 header	numbers	69	a00300a04100e362e0d10600
+compress strict block=2 header	parts	1	a00300a0410063320200
+compress strict block=2 header	parts	2	a00300a04100636660606064600200
+compress strict block=2 header	parts	3	a00300a041006360640200630400
+compress strict block=2 header	parts	4	a00300a04100634c0600
+compress strict block=2 header	plain	1	a00300a04100636060606064600400630400
+compress strict block=2 header	plain	2	a00300a041006360646060602d2dcab34a624a6260600400
+compress strict block=2 header	plain	3	a00300a041006360626460600442d6d2a23cab24a6240610970900
+compress strict block=2 header	plain	4	a00300a0404063606061600400
+compress strict block=2 header	strings	1	a00300a041001360e05048545048520000
+compress strict block=2 header	strings	2	a00300a041001367604d54480200
+compress strict block=2 header	strings	3	a00300a04100e3652f28d1750a0200
+compress strict block=2 header	strings	4	a00300a041006367604db44a0200
+compress strict block=2 header	strings	5	a00300a04100636160494c0200
+compress strict block=2 header	strings	6	a00300a041006365d14d0400
+compress strict block=2 header	strings	7	a00300a041006364ce0400
+compress strict block=2 header	strings	8	a00300a041006362ce0400
+compress strict block=2 header	strings	9	a00300a0410063604e0500
+compress strict block=2 header	strings	10	a00300a041006363664e644e624e0600
+compress strict block=2 header	strings	11	a00300a04100636364cdcf4b0500
+compress strict block=2 header	strings	12	a00300a041006366624e644e0200
+compress strict block=2 header	strings	13	a00300a04100e36460ad50300400
+compress strict block=2 header	strings	14	a00300a04100136160636061620000
+compress strict block=2 header	strings	15	a00300a04100e360660400
+compress strict block=2 header	strings	16	a00300a0410093606564620600
+compress strict block=2 header	strings	17	a00300a0410093606561600500
+compress strict block=2 header	strings	18	a00300a041009364c978c90800
+compress strict block=2 header	strings	19	a00300a0410013656561660500
+compress strict block=2 header	strings	20	a00300a041001364494a0600
+compress strict block=2 header	strings	21	a00300a04100e3614d8c480200
+compress strict block=2 header	strings	22	a00300a0410013631512160100
+compress strict block=2 header	strings	23	a00300a04100e3e76061656367620600
+compress strict block=2 header	strings	24	a00300a04100e36631310200
+compress strict block=2 header	strings	25	a00300a04100e362636462660100
+compress strict block=2 header	strings	26	a00300a04100136261600400
+compress strict block=2 header	strings	27	a00300a0410013660400
+compress strict block=2 header	strings	28	a00300a04100e36367616660640200
+compress strict block=2 header	times	1	a00300a041006362908865f855c7c8c00000
+compress strict block=2 header	times	2	a00300a0410063626498cfc800048c0dcc00
+compress strict block=2 header	times	3	a00300a0410063626050646038c0c068c20000
+compress strict block=2 header	times	4	a00300a041006362fccd9fcfc07080813185f11e0b00
+compress strict block=2 header	times	5	a00300a04100636290b8c7c0b08081919531891900
+compress strict block=2 header	times	6	a00300a04100636290b8c7c0b0808181b1811900
+compress strict block=2 header	times	7	a00300a04100636060908865600000
+compress strict block=2 header	times	8	a00300a04100636060908865606c600600
+compress strict block=2 header	times	9	a00300a0410063606094fbc2c0c8c00200
+compress strict block=2 header	times	10	a00300a04100636060908865605cc40400
+compress strict block=2 header	times	11	a00300a04100e364000100
+compress strict block=2 header	times	12	a00300a04100e3fc5dc7c8f89c9db1811900
+compress strict block=2 header	times	13	a00300a04100e3ec3fcec0c00000
+compress strict block=2 header	times	14	a00300a04100e36c166060606c600400
+compress strict block=2 header	times	15	a00300a04100636790600000
+compress strict block=2 header	times	16	a00300a04100636764606c600600
+compress strict block=2 header	times	17	a00300a041006367bcc0cf0000
+compress strict block=2 header	times	18	a00300a04100e360907060600000
+compress strict block=2 header	times	19	a00300a04100e3606468606474600200
+compress strict block=2 header	times	20	a00300a04100637560600000
+compress strict block=2 header	times	21	a00300a04100636d60646c600600
+compress strict block=2 header	times	22	a00300a04100638b65600000
+compress strict block=2 header	times	23	a00300a04100639bcfc878801900
+compress strict block=2 header	times	24	a00300a04100636164600000
+compress strict block=2 header	times	25	a00300a04100639167606c600600
+compress strict block=2 header	times	26	a00300a0410063160a308c34f235760931f130f535d3330f0600
+compress strict block=2 header	times	27	a00300a0410063640400
+compress strict block=2 header	times	28	a00300a0410063640200
+compress strict block=2 header	wildcards	1	a00300a0410063600400
+compress strict block=2 header	wildcards	2	a00300a04100636060034246065600
+compress strict block=2 header	wildcards	3	a00300a041006360600342063696bcd47206089b95810d00630400
+compress strict block=2 header	wildcards	4	a00300a04100636060602d2dcab32a652a656660e06060602e612e010063600400
+compress strict block=2 header	wildcards	5	a00300a04100636060602d2dcab32a652a6564644a64041249cc86cc460063626664e0602a636062642e612e070063646466606460366436020063606660034266060e060626067666430063646660e060606061e26060646462646664360600
+compress strict block=2 header	wildcards	6	a00300a04100636060642a656264004106064600
+compress strict block=2 header	wildcards	7	a00300a04100636060642a6564644a64646060646064643664360400636264644a666400416623664300636460646064640400
+compress strict block=2 header	wildcards	8	a00300a04100636060642a656466606004214646b692a2d25430010063600400
+compress strict block=2 header	wildcards	9	a00300a04100636060642a656466606461906560044210cdcac00600636064606464666064ae0200
+compress strict block=2 header	wildcards	10	a00300a0410063606063aa60666064cf48cdc9c90700
+compress strict block=2 header	wildcards	11	a00300a04100636360602d2dcab32a642a64646460606436040063646660603662600600
+compress strict block=2 header	wildcards	12	a00300a041006362606062aa0012150ccc209a1100
+compress strict block=2 header	wildcards	13	a00300a0410063626260636061600400
+compress strict block=2 header	wildcards	14	a00300a0410063660200
+compress strict block=2 header	wildcards	15	a00300a0410063666664cf48cdc9c90700
+compress strict block=2 header	wildcards	16	a00300a041006366606260644e0400636060624e624e0600636060644e0100
+compress strict block=2 header	wildcards	17	a00300a041006366666060554854604e0200636060624e6655a8520000630400
+compress strict block=2 header	wildcards	18	a00300a0410063666664560000
+compress strict block=2 header	wildcards	19	a00300a0410063666460644e0200
+compress strict block=2 header	wildcards	20	a00300a0410063656460644e0400636060644e624e0600630000
+compress strict block=2 header	wildcards	21	a00300a0410063616460604e644e0200636460604e666004006364604e0100
+compress strict block=2 header	wildcards	22	a00300a04100636666e4484cb249b64b0100
+compress strict block=2 header	xsitype	1	a00300a041006366646500014606265600
+compress strict block=2 header	xsitype	2	a00300a041006364646560626060606160040063606064650002260646006360646060606265600600636060640000
+compress strict block=2 header	xsitype	3	error: org.xml.sax.SAXException: startElement: plain com.siemens.ct.exi.core.exceptions.EXIException: TypeCast Circle not encodable!
+compress strict block=2 header	xsitype	4	a00300a04100636164619065600500
+compress strict block=2 header	xsitype	5	a00300a041006361646110629050640001c6066600
+compress strict block=2 header	xsitype	6	a00300a04100636160360500
+compress strict block=2 header	xsitype	7	a00300a0410063626461d0620500
+compress strict block=2 header	xsitype	8	a00300a041006360616560626460606064600200
+compress strict block=2 header	xsitype	9	a00300a0410063600200
+compress strict block=2 header	xsitype	10	a00300a04100636066642b49ad280100
+compress strict block=2 header	xsitype	11	a00300a04100636060642a64646560636036646065000063626064cb2fc9482d626264aa6064644a644dcc4b6136040063646004426620c1c86c0400
 default	-	2	80409840
 default	-	3	804098706746578740
 default	-	4	8040985409880cc6a04c606650
@@ -1334,3 +2539,85 @@ header strict lexical	names	140	a003008aa240
 header cookie	names	141	24455849a00300d090
 cookie	names	142	244558498012
 cookie bytes	names	143	24455849800009
+pre strings	-	145	800102610201026203000100010001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001033303380332033503370331033000040334000100000000000400010001000403360002000000020001000800060005000200060007000600070004000800080008000400020003000500060002000400000007000800070008000100080003000100080000000300060007000200030001000500000007000700050005000400040005000300050008000200060007000800080005000600060008000300010007000100000006000700060005000500010006000000080007000700020006000300030003
+compress	-	146	80ed4edb11c02008abb2900a3ed669f71fa249f4bf0bd41c091c044cf9ce293f7625e17fdf2f99dbb266dda6552be040edc0842ef040d7110b59c14c0387823d62ca4f7743eee80c051d5dec503a9aeaaa998056ccf32edde36ce646ee2ac7bdffb36fd2b1a0ae0b2147275e
+compress strings block=50	-	147	80cd4f890d804008038adc8de37bba8eee3f84853884340da540026ab7a93d102dfc2db0e1c28a032716cce2d8bf23bdce750c315646dd2564a20a6945a793707a6027989db38d5e3237f2edfe02cd8c811100200802b142db7fe25ea7a8bf0e0b50faef04772b555a68c8bc0b0c07ccaf75713b73c14c8976baa6df4e4e2350e1d5ec4b32f000
+pre strings block=101	-	148	800102610201026203000100010001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001033303380332033503370331033000040334000100000000000400010001000403360002000000020001000800060005000200060007000600070004000800080008000400020003000500060002000400000007000800070008000100080003000100080000000300060007000200030001000500000007000700050005000400040005000300050008000200060007000800080005000600060008000300010007000100000006000700060005000500010006000000080007000700020006000300030003
+pre block=1	-	149	800102610201026203033300010001000100033800000003320000000335000000033700000003310000000330000000033700000003340000000338000000033300000003330000000337000000033800000003380000000337000000033600000003320000000333000000033200000003380000000336000000033000000003310000000332000000033000000003340000000330000000033400000003370000000336000000033600000003360000000337000000033200000003350000000331000000033000000003320000000337000000033300000003340000000336000000033400000003360000000338000000033600000003350000000338000000033600000003330000000335000000033000000003340000000332000000033500000003380000000331000000033300000003340000000334000000033100000003310000000337000000033700000003310000000335000000033100000003360000000332000000033000000003340000000336000000033600000003310000000330000000033000000003360000000335000000033800000003340000000338000000033300000003300000000334000000033000000003310000000331000000033800000003300000000333000000033600000003340000000334000000033200000003300000000335000000033500000003350001
+compress capacity=5 header cookie	-	150	24455849a00305c140ed4d5b0e8230109c327e884a7cfcf04a88866882c5a43c0abd8edeff100e5cc00bb8936db6bbf330d13b32d187302bfef5bb0c0706f6f49cd9d161c351ff0131676c851d27f68871d0bca763a729e188044729269c85d3aa5fd417ed06394cc89033a83d0ae44851ea9ac9a94421a638b8a242a5949b5eaf568efc47d4a89572176ab9063cd088bf5cacf62f34b0782aa1452b3f2bad83fb02
+pre strings	-	151	8001026102010262030001000100010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010332033600010337033800010003033100030334000103330005000100050003000500030335033000010007000800010000000800070002000700070005000200080008000800070005000200050007000000070000000700070005000500010004000800000005000300060005000600070000000100040004000700070006000200000004000700060002000500060004000800030006000700000005000700040007000000010005000300050002000700010005000100010008000100000006000800020003
+compress	-	152	80ed4e8b158020080c5928018d756aff213a4e076880bcc7f13f917637698f1e42fcefd313359dc0a5094eedb040e4e460963af444b6d8c003f30308f8935871c0dbb6aa944647d7a8529ace6e553b671c5bc6d8b9ef9ccf3d577a7d6fac5beadf49ddb9af71785cff02
+compress strings block=50	-	153	80cd8f8b0d804008430bf5728ce3ff5c47f71fc2421c4248431f2404cc6f377f08abfc5b70e509e3e0a5e3c845dac51b9ab881291e9c451d510f849c4b5d33174575d237557cca4eee98102fcd8c810d00310802696bc5fd27fed3fc1095685040e9d1ba3a4a66ca6c4b010c529b3d7ed67aa8c6eb4979b44ef4878bc7c317285a388bebf90063600400
+pre strings block=101	-	154	8001026102010262030001000100010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010332033600010337033800010003033100030334000103330005000100050003000500030335033000010007000800010000000800070002000700070005000200080008000800070005000200050007000000070000000700070005000500010004000800000005000300060005000600070000000100040004000700070006000200000004000700060002000500060004000800030006000700000005000700040007000000010005000300050002000700010005000100010008000100000006000800020003
+pre block=1	-	155	8001026102010262030332000100010001000336000000033600000003370000000338000000033600000003380000000331000000033800000003340000000336000000033300000003340000000336000000033400000003380000000334000000033800000003350000000330000000033600000003350000000330000000033600000003320000000330000000033500000003370000000335000000033500000003340000000337000000033000000003300000000330000000033500000003340000000337000000033400000003350000000332000000033500000003320000000335000000033500000003340000000334000000033600000003310000000330000000033200000003340000000338000000033300000003340000000333000000033500000003320000000336000000033100000003310000000335000000033500000003330000000337000000033200000003310000000335000000033300000003370000000334000000033300000003310000000330000000033800000003330000000335000000033200000003340000000335000000033100000003350000000332000000033600000003340000000338000000033400000003370000000335000000033600000003340000000336000000033600000003300000000336000000033200000003330000000330000000033700000003380001
+compress capacity=5 header cookie	-	156	24455849a00305c140ed50410ec2300c736b4d2bd0039ad0d09086b603f7ad5dbb7e07feff085cc4037800899c268ea34435f6698d7d11e6e37ffbc90c03b3e2cea24f235761531dd1886fc00a262e68e17040cba0e8b8ab72529e545577f0cabddee31795f1cc5cb968c6b3304adf31e15c59f4b8c83b6d0e35d7c6abfa037ae90b06ed0cb8619472c45d139bd859ea8409b3304997757dc4a35eff06
+pre strings	-	157	80010261020102620300010001000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000103360338033303300337000103340001033500020331000500070002000300030001000200000003000300040007033200010005000200030001000100000003000700060008000500010004000300060002000200070001000700080002000500080003000400000003000500020005000100010000000300040006000300030008000300070003000700040003000700010001000400060008000600070006000000000005000600050002000600000007000800010003000000070008000300060004000100000003
+compress	-	158	8063644a6462644a62666004c351402c600400358ed111c02008433f5848d10afb4fd6e4d99e87909044e344c78a11a5be558fd0d4346107dbc354e212d5826ff82947e22c21bbed6fb44b7ce2b472837f5f49ebd424c355dc4d92331fb28fce56b7dbe8fe617c935fac9bf802
+compress strings block=50	-	159	80cd4fdb1180300c22604dc7f1adebe8fe4348eb1286cb5d787c90e0cde02344c7df46872ead9a7422b4797750330a1284d06ab3c58c01a9c5bc74e77b46ce8da8d6c2be7cd348b3b44aeb157a01cd8c8911002008c3aaa0b0ffc4a6ba8470e12b207d6909a1a509037797dac450435df246ebd61a0a6c8bec6b778532d87c55304b7f3c636060606064600600
+pre strings block=101	-	160	80010261020102620300010001000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000033603380333033003370001033400010335000203310005000700020003000300010002000000030003000400070332000100050002000300010001000000030007000600080005000100040003000600020002000700010007000800020005000800030004000000030005000200050001000100000003000400060003000300080003000700030007000400030007000100010004000600080006000700060000000000050006000500020006000000070008000100030000000700080003000600040001000000030001
+pre block=1	-	161	80010261020102620303360001000100010003380000000333000000033000000003370000000338000000033400000003380000000335000000033300000003310000000334000000033100000003330000000330000000033000000003380000000333000000033600000003300000000330000000033700000003310000000332000000033800000003340000000333000000033000000003380000000338000000033600000003300000000331000000033500000003320000000334000000033800000003370000000330000000033500000003330000000333000000033100000003380000000331000000033200000003330000000334000000033200000003300000000337000000033600000003300000000334000000033300000003340000000338000000033800000003360000000330000000033700000003350000000330000000033000000003320000000330000000033100000003300000000331000000033700000003300000000331000000033800000003380000000337000000033500000003320000000335000000033100000003350000000336000000033600000003340000000335000000033400000003330000000335000000033600000003310000000332000000033800000003300000000336000000033100000003320000000330000000033500000003370000000338000000033600000003300001
+compress capacity=5 header cookie	-	162	24455849a00305c14063644a6462644a62666004c351402c6004001d8ed10e82301443ab8d517cd3678ca031884e33d880fdff9779f0614b6fdbdb5bcf2e4e8e5eb471e64dda7ad04efb9555e5a2836755a0c583471d9dfffea233fc096ef20857d02338a9862bbae0ad49bcaed9385b35680dca4377a61bdea80e57c7bd4e3d0dd6bfe8ad172d9e0aea15d8fc9012f4653b80e9c0ad081f352891b2685456fa01
+pre strings	-	163	8001026102010262030001000100010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010336033003350337000200000000000300010333000403380334033100000004000003320001000200020005000600070003000700050000000700020005000700010003000800040000000100050007000700000008000100020007000100070003000600060007000100050005000400070005000700050001000500020008000700040008000400030000000600020000000200050000000700000005000400000008000000050003000800000008000800070003000300050003000800080006000400080005000200040005000600000006000400060001000600030000000400080002000400020003000800000003000400030005000100030007000000010003000400040007000400060004000400060008000800010006000800010002000800000007000700070007000600060001000200030002000100010002000200000000000300070004000300000008000500020007000600070000000700030005000600070005000200020003000600060007000200050005000700030005000200010006000800080008000200030007
+compress	-	164	8063644a6462644a62666004c351300a680218013d90510e042108433fbcd0a020deff645b1e64431c07686b61ddf5ad58a97315a9ec28def265ca8fce0611534b9da7aa5131f55288c27de4f66754aff00eafba4f3803f5c8434853adf8299ee32246ff822fb5fa4bee0d23155dd9e214bfb4daf5a5e2d27734ab5bbd1885e4ad876fc37532b1c13a7c3713f8ccb171d3e128f7bebed94befcd6686f662b33fe32d67e280d7db08b6d1dd98b7364ea5f403
+compress strings block=50	-	165	80cd4e090e8030082b748e3dc773fa1dfdff232cf313d284f422c1fc76f387b081bf0d3b671e3ce19f847143e1c59d8b7491b5ea6d172654841a2106ed744219d1b227963ac4dab8c82cfbf505cd8b8711c0300803df9484fd278e9097081c2054e097f5f072687509b567ff60844bbb48fb423ba4201efb91ba287dc789545f6694d97c7fcd8b0116004104426b58e3fe279ecf29564f0a49bfaca3d4a74215aa643a70a9dedbc1353ed0c1a7e18bf76e129d9b1c6ee09d2637a93b78cd8c810d00310802a9beb5fb4ffc275da2120d0a223d59ad0d9642492fb3b092681f533a2a6ee36c7f24fbf0b2379dd0b002579da4cddf207e63600003460666067600
+pre strings block=101	-	166	8001026102010262030001000100010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003360330033503370002000000000003000103330004033803340331000000040000033200010002000200050006000700030007000500000007000200050007000100030008000400000001000500070007000000080001000200070001000700030006000600070001000500050004000700050007000500010005000200080007000400080004000300000006000200000002000500000007000000050004000000080000000500030008000000080008000700030003000500030008000800060004000800050002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400050006000000060004000600010006000300000004000800020004000200030008000000030004000300050001000300070000000100030004000400070004000600040004000600080008000100060008000100020008000000070007000700070006000600010002000300020001000100020002000000000003000700040003000000080005000200070006000700000007000300050006000700050002000200030006000600070002000500050007000300050002000100060008000800080002000300070001
+pre block=1	-	167	8001026102010262030336000100010001000330000000033500000003370000000335000000033600000003360000000337000000033000000003330000000333000000033800000003340000000331000000033600000003330000000336000000033200000003300000000335000000033500000003380000000334000000033100000003370000000331000000033800000003360000000331000000033500000003380000000331000000033000000003370000000332000000033300000003360000000330000000033800000003310000000331000000033600000003320000000330000000033500000003310000000330000000033100000003370000000334000000033400000003310000000330000000033800000003380000000333000000033100000003380000000331000000033800000003300000000338000000033500000003320000000331000000033300000003320000000333000000033700000003360000000334000000033500000003360000000335000000033800000003360000000331000000033600000003380000000333000000033600000003320000000336000000033800000003370000000332000000033600000003320000000332000000033100000003370000000337000000033800000003370000000332000000033200000003340000000333000000033200000003380000000335000000033300000003380000000334000000033600000003340000000333000000033400000003300000000334000000033700000003360000000333000000033200000003350000000333000000033500000003370000000332000000033600000003370000000333000000033700000003380000000330000000033700000003310000000336000000033000000003370000000333000000033300000003310000000333000000033400000003330000000333000000033400000003320000000332000000033000000003340000000332000000033000000003350000000332000000033600000003310000000331000000033100000003310000000334000000033400000003300000000335000000033700000003350000000330000000033000000003350000000335000000033600000003360000000337000000033100000003330000000337000000033600000003320000000338000000033500000003310000000334000000033100000003360000000331000000033700000003380000000334000000033100000003380000000335000000033500000003370000000334000000033400000003310000000335000000033800000003380000000331000000033700000003380000000335000000033000000003340000000332000000033200000003320000000335000000033700000003310001
+compress capacity=5 header cookie	-	168	24455849a00305c14063644a6462644a62666004c351300a680218012d906d4b025110464f8d1f82c2202389340c294c0d76dd75d7ca377af39b922bf4ffff4967a33bdccbdc9933cfccbd514412d32839a65ec1516434621679a451d0e0242635c1e97faca4c99999a65533cf847389cc488b8b486973c5252d2bdae6da5146ce8dd16be98e5c4a875bbdc43d8d897e973bba7285648f3e3dc9be5c9f7b67e9ab5ee8950c78740f7860c8506658df9c29536564bf27468c65c77a6367cead49eaacb99c828c69d4674ee65b123ba6943cf3629739afcced3fd716ea2d9d6fc19295b54b274b79ab4de29d156b95d7129f66bfd4dcf0e1cf644637769bf9ae54726b666b97193bb6ec652bbef577aa55ecb583f73dd5dfac137eb44a8dc32f
+pre strings	-	169	80010261020102720101026b01010103763002020102630300000100010001020301010376310100000000030401010376320200000000040302000000000401020000000004000200000000040302000000000401020000000004000200000000040302000000000401020000000004000200000000040302000000000401020000000004000200000000040302000000000401020000000004000200000000040302000000000401020000000004000200000000040302000000000401020000000004000200000000040302000000000401020000000004000200000000040302000000000401020000000004000200000001033003310332033303340335033600000001000200030004000500060000000100020003000400050006000000010002000300040005000600000001010604323104343104333504313104313901040003043334043235047430047431047432047433047434000000010002000300040000000100020003000400000001000200030004000000010002000300040000000100020003000401090108043338010b043239010a010604343804333604323203390434360432360108043330043435000401090434370106
+compress	-	170	80d54e4b0e4231082ccc1ca8505a7dc7312edd99c6f30bbe1398b81148e613c8207a53d1a7883e4404afae29ef684daa15e599b42cb0b86b71e20439a1fd9329e83038060213eb4bb5e8c6308e4933da81281c419fdc9ddbb89d7b70c72f65a655e63503e94726e61f71e5c86f1c0723717d363a63d6d4c105eb0d
+compress strings block=50	-	171	80ad8e3b0ec3300c4345910dfab98c653b41739ca263b7c2e8f96bc34b0e106920f9200282bf1cfe05fc0380bfe43dbe6986b1cec102d6871a3efbf0e2144cb1532113839985952b371bafb8b19f5d6c99098b72a886caaa08c5ae96d4422dab15b57ae81c1c6eb8aa3cf150de71e7aeba296f83a53f6362000216062630c50ca11899a826c808844c0ccc401e03161608b332b0218940792c26a6407338594ccc19d91881ea588c4d588c4c19d9584c2c588ccd588c8c00
+pre strings block=101	-	172	80010261020102720101026b01010103763002020102630300000100010001020301010376310100000000030401010376320200000000040302000000000401020000000004000200000000040302000000000401020000000004000200000000040302000000000401020000000004000200000000040302000000000401020000000004000200000000040302000000000401020000000004000200000000040302000000000401020000000004000200000000040302000000000401020000000004000200000000040302000000000401020000000004000200000000040302000000000401020000000004000200000001033003310332033303340335033600000001000200030004000500060000000100020003000400050006000000010002000300040005000600000001010604323104343104333504313104313901040003043334043235047430047431047432047433047434000000010002000300040000000100020003000400000001000200030004000000010002000300040000000100020003000401090108043338010b043239010a010604343804333604323203390434360432360108043330043435000401090434370106
+pre block=1	-	173	80010261020102720101026b0330010101037630033602020102630304743000000100010001020331030101037631043335010004743100000003033204010103763203390200047432000000040333030432310200047433000000040334010434310200047434000000040335000434360200047430000000040336030434310200047431000000040330010433380200047432000000040331000432360200047433000000040332030433350200047434000000040333010431390200047430000000040334000434310200047431000000040335030431310200047432000000040336010432390200047433000000040330000433300200047434000000040331030431390200047430000000040332010431310200047431000000040333000434350200047432000000040334030334020004743300000004033501033602000474340000000403360004343502000474300000000403300304313102000474310000000403310104343802000474320000000403320004333502000474330000000403330304333402000474340000000403340104333602000474300000000403350004343702000474310000000403360304323502000474320000000403300104323202000474330000000403310003360200047434000001
+compress capacity=5 header cookie	-	174	24455849a00305c140d550490e0331080bd8fd4f20249d79cea8c7deaaa8ef2f99f9407b2c1cbc08d912a2878abe44f4292278574df94029b256b13c9392032eeeba3871815c50fec91454181c0d818ef19b12a51bc3d83acd683b221fd382de392ba7713a67e38cd5947dc8d62fd9ca5cc95bc6d2f7ccc7606c6c83eed81989e3bca88c5e6ee7fd1de303
+pre strings	-	175	80010261020102720101026b010101037630020201026303000001000100010203010103763101000000000304010103763202000000000403020000000004010200000000040002000000000403020000000004010200000000040002000000000403020000000004010200000000040002000000000403020000000004010200000000040002000000000403020000000004010200000000040002000000000403020000000004010200000000040002000000000403020000000004010200000000040002000000000403020000000004010200000000040002000000000403020000000004010200000000040002000000000403020000000004010200000000040002000000000403020000000004010200000000040002000000000403020000000004010200000000040002000000000403020000000103300331033203330334033503360000000100020003000400050006000000010002000300040005000600000001000200030004000500060000000100020003000400050006000000010002000300040431370103043330043135043332043235043439043331000004343300050431310433360434370474300474310474320474330474340000000100020003000400000001000200030004000000010002000300040000000100020003000400000001000200030004000000010002000300040000000100020003000401070338010a043434043232043238010403370433370004043436000104323604323401020107010c0432310433340119033901060110011b043132043432
+compress	-	176	80e588b11180400cc3223b03f16cc451d25130ff279731b00bcb4297d00b7a007f87eade8ea02bb75b44c5d97caa393dc34cfc4fb201bd8fcb0905310c030f9a82e24f9c4d5fe99fe76c0b0bef222c21c158432657283555faecb0a520063609c727b909eb988c7b9b11452ecee018c739c1c9ffd9067c2e5a26de804f7fb088d592f58685a7fc25de78e3dea2b6aac1bb653df51f
+compress strings block=50	-	177	80ad8e410e02310c03e3d8b012af69d376599e8338724315efa7552ffb009283c7562c05fe74f807f037007e930ffba219e63a67966163a8c9e193c52558627f0d9998192cac6cdc6dbee2c67176b1eb72ca7750252937955034f5a49ed543bda8d753e744d878e0a65a15a373282a1c9bea43917f6362000216062630c50ca11899682dc8c0086430036906bc2c560636dc3c1663134661664b463616633366734631166343a0c926c68c628c2c8cd22cc6e640c2c40c006366620002164608c500a198710a32b2181a324ab1989833300325807ca02488c586c4666431326331346231310200
+pre strings block=101	-	178	80010261020102720101026b0101010376300202010263030000010001000102030101037631010000000003040101037632020000000004030200000000040102000000000400020000000004030200000000040102000000000400020000000004030200000000040102000000000400020000000004030200000000040102000000000400020000000004030200000000040102000000000400020000000004030200000000040102000000000400020000000004030200000000040102000000000400020000000004030200000000040102000000000400020000000004030200000000040102000000000400020000000004030200000000040102000000000400020000000004030330033103320333033403350336000000010002000300040005000600000001000200030004000500060000000100020003000400050006000000010002000300040005043137010304333004313504333204323504343904333100000434330005043131047430047431047432047433047434000000010002000300040000000100020003000400000001000200030004000000010002000300040000000100020003000400000001000201070338010a04343404323204323801040337043337000404343604323401020107010c04323104333401170339010604333601190200000000040102000000000400020000000004030200000000040102000000000400020000000004030200000001000300040000000100020003000400060000000100020003000400010432360431320434320120043437
+pre block=1	-	179	80010261020102720101026b03300101010376300431370202010263030474300000010001000102033103010103763104313701000474310000000303320401010376320432340200047432000000040333030333020004743300000004033401033802000474340000000403350003320200047430000000040336030433300200047431000000040330010433320200047432000000040331000431370200047433000000040332030431350200047434000000040333010434340200047430000000040334000434390200047431000000040335030433320200047432000000040336010432320200047433000000040330000432310200047434000000040331030432350200047430000000040332010432380200047431000000040333000433340200047432000000040334030434390200047433000000040335010334020004743400000004033600043232020004743000000004033003043331020004743100000004033101033702000474320000000403320003390200047433000000040333030431370200047434000000040334010433370200047430000000040335000336020004743100000004033603043433020004743200000004033001033702000474330000000403310004333602000474340000000403320304343902000474300000000403330104343602000474310000000403340003370200047432000000040335030431310200047433000000040336010434340200047434000000040330000431320200047430000000040331030433360200047431000000040332010432360200047432000000040333000434320200047433000000040334030434370200047434000001
+compress capacity=5 header cookie	-	180	24455849a00305c140e588b11180400cc3223b03f16cc451d25130ff279731b00bcb4297d00b7a007f87eade8ea02bb75b44c5d97caa393dc34cfc4fb201a58edb0d83400c044d76a2b4831fdc415fd7bf6268813f7bb5ab19ed728552a54343af3f7c6e2277fc208338a88bf48ea9b42feee4a0266b67392b58c92a33dbec6332de5c4dd17963ab88869f6d37c9693f6a3ce1204af1d85c44bbdc455d1a6dd555ef69fc01
+pre strings	-	181	80010261020102720101026b01010103763002020102630300000100010001020301010376310100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000104323503380433380000043334043130043131043136043138043238043234043335043139043331043433000b04333000020434360330043439043432000c0433330432390431320431330433320008043336001200010335033304323304313403340003043231001e0434340001000203320019001e001d043237043438000c033604323600150004000c001f00030016000c03310014001f00080014000f04343704333703390115011301180115011b0125012404323000010434300113043435011201250115000401230122011c010500040115011301200434310337010700020114043339012500080117010c01250003043232011f011901110005000001160115011f011c00030120011d00050100010e011d01210006010b011401220100010501200106011001250120011a011d01190123011001250120011a011d01190123011001250120011a011d01190123011001250120011a011d01190123011001250120011a011d01190123011001250120011a011d01190123011001250120011a011d01190123011001250120011a011d01190123011001250120011a011d01190123011001250120011a011d01190123011001250120011a011d01190123011001250120011a011d01190123011001250120011a011d01190123011001250120011a011d01190123011001250120011a011d01190123011001250120011a011d01190123011001250120011a011d01190123011001250120011a011d01190123011001250120011a04743004743104743204743304743400000001000200030004000000010002000300040000000100020003000400000001000200030004000000010002000300040000000100020003000400000001000200030004000000010002000300040000000100020003000400000001000200030004000000010002000300040000000100020003000400000001000200030004000000010002000300040000000100020003000400000001000200030004000000010002000300040000000100020003000400000001000200030004000000010002000300040000000100020003000400000001000200030004000000010002000300040000000100020003000400000001000200030004
+compress	-	182	8063644a6462642a626464ca666464642e336002729399191818419089192466c8c80004cc4c108a619437ca1be5d19bc708002d50c1914531083a4841414df2d27f630bfe9dc9c1888088dcf1a13ee44635b84082075447af511b7c28a26b8ae5e13eb1d00f9d46aa900f4cb050695e1d41f1c50e41e275b4d5937edde318195b5f2179d1ea300ef28cce1ac3e15893413ba8e19d5448fea26e8cabec6b68599e9388e8925c467a7b131aee250319b19d51f0704300e32ab0d4a45d4fd3f51ce4e7bb90e99df704de76d64ed66b4be5529036e00baeff38f4adbce91c96940bcf1f6336603664366236663661366536631e913c006329316029316429316229316629316119e50e041700
+compress strings block=50	-	183	80b58ec10ec3300843017bfb9e00699a7dceb4e36e55d4ef5fa25efa03b30ff88190acf636b543d5beaa8ab3d8c40f4474d9b076ae3205bb86fc9150e008242a3634592d6c5e290f795ec4d8d0995d8459e985eef446ef1c85c339822339eaedf7965877e68e173d98c96c0246fe00bd87b11180300cc4de41d0b08c633b1cecbf18397a28f9422f99e616d973cdfeab36c9f42f5bb5bd971971102ea35c50830ae2248a1cf48bec546a27fd066360640002662608c5400f1e232390e264646331b160313461e461e004f299195880d28c0c4c38596c486c562c3c26161333460616134b4679061e460916234b0063606060666264000266060845071e906602f258185819d8800258788ce22c86c62cc6460c1c8c928cf20c8c8cac8ccc482ab1b3581899584c0c99cd19f9189818b5598c2d016364000266064630c5c4483f1e13906401b271b158185819d8904431788c8c0c028cba8c2a409a83c5c888c5c484518a518391858199c5c8904184d1888111006360640002662608c5400f1e232ba31603170303a30e902bc4c0cbc001a45980928c0c4c44b05819d8b0f11899185919441859588ccc19d519780063606060666264000266060845071e031390cdc2c0cac006e43262e331b2314a338a034579188d807c21061e249558598c4c8c2c0c5c8cec8c6a8c2c8c260c7c006364000266064630c5c4486d1e23103201d92c60363a8b95810d3b8f5199519b8187919d91879189919791914190d18881834190811f00
+pre strings block=101	-	184	80010261020102720101026b01010103763002020102630300000100010001020301010376310100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300033003310332033303340335033600000001000200030004000500060000000100020003000400050006000000010002000300040005000600000001000200030004000504323503380433380000043334043130043131043136043138043238043234043335043139043331043433000b043330047430047431047432047433047434000000010002000300040000000100020003000400000001000200030004000000010002000300040000000100020003000400000001000204343704333703390431320433330433360003043233010104323604323000010434300004043435043432010101000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300030004000000010002000300040000000100020003000400000001000200030004000000010002000300040000000100020003000400000001000200030004000000010006000000010002000300040005000600000001000200030004000500060000000100020003000400050006000000010002000300040005000600000001000200030004000204343601000434390126000c011f043239011e043133043332000801200126000101050103000300090106043438043134010c00090003000401020434310337010e0002012904333900010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010001010010012b01130101000804323204343401050128000a0000012a00030012000d000800020003000400000001000200030004000000010002000300040000000100020003000400000001000200030004000000010002000300040000000100020003000400000005000600000001000200030004000500060000000100020003000400050006000000010002000300040005000600000001000200030004000500060000000100020121012d0104000304323100140132000100020102010500140104043237012c000c010600000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000000302010000000003000100000000030201000000000300010000000003020100000000030001000000010003000400050006000000010002000300040005000600000001000200030004000500060000000100020003000400050006000000010002000301020104000a0107011501040134000e01120129000c0107010c0102010d000100020003000400000001000200030004000000010002000300040000000100020003000400000001000200030004000000010002000300040122011e0004000c013200030012000c01010011013200080011000f
+pre block=1	-	185	80010261020102720101026b033001010103763004323502020102630304743000000100010001020331030101037631043437010004743100000003033202033801000474320000000303330004333701000474330000000303340204333801000474340000000303350003390100047430000000030336020432350100047431000000030330000431320100047432000000030331020433340100047433000000030332000433330100047434000000030333020431300100047430000000030334000433360100047431000000030335020431310100047432000000030336000431320100047433000000030330020431360100047434000000030331000432330100047430000000030332020431380100047431000000030333000331010004743200000003033402043238010004743300000003033500043236010004743400000003033602043234010004743000000003033000043230010004743100000003033102043335010004743200000003033200043337010004743300000003033302043139010004743400000003033400043430010004743000000003033502043331010004743100000003033600043333010004743200000003033002043433010004743300000003033100043435010004743400000003033202043139010004743000000003033300043432010004743100000003033402043330010004743200000003033500033101000474330000000303360204333801000474340000000303300004313201000474300000000303310204343601000474310000000303320004343001000474320000000303330203300100047433000000030334000336010004743400000003033502043439010004743000000003033600043438010004743100000003033002043432010004743200000003033100043134010004743300000003033202043331010004743400000003033300043131010004743000000003033402043333010004743100000003033500043430010004743200000003033602043239010004743300000003033000043132010004743400000003033102043132010004743000000003033200043333010004743100000003033302043133010004743200000003033400033201000474330000000303350204333201000474340000000303360004343101000474300000000303300204323801000474310000000303310003370100047432000000030332020433360100047433000000030333000431380100047434000000030334020434320100047430000000030335000339010004743100000003033602033801000474320000000303300004323901000474330000000303310203350100047434000000030332000433390100047430000000030333020333010004743100000003033400033101000474320000000303350204323301000474330000000303360004333901000474340000000303300204313401000474300000000303310004333201000474310000000303320203340100047432000000030333000433310100047433000000030334020433340100047434000000030335000331010004743000000003033602043231010004743100000003033000043230010004743200000003033102043231010004743300000003033200043232010004743400000003033302043434010004743000000003033400043434010004743100000003033502033801000474320000000303360003350100047433000000030330020433380100047434000000030331000434390100047430000000030332020332010004743100000003033300043435010004743200000003033402033501000474330000000303350004343701000474340000000303360204323101000474300000000303300004313301000474310000000303310203340100047432000000030332000431320100047433000000030333020432370100047434000000030334000434340100047430000000030335020434380100047431000000030336000431340100047432000000030330020433310100047433000000030331000432300100047434000000030332020336010004743000000003033300033201000474310000000303340204323601000474320000000303350003340100047433000000030336020431320100047434000000030330000434350100047430000000030331020431300100047431000000030332000432350100047432000000030333020433310100047433000000030334000433300100047434000000030335020434340100047430000000030336000334010004743100000003033002043334010004743200000003033100043237010004743300000003033202043133010004743400000003033300043431010004743000000003033402043331010004743100000003033500043139010004743200000003033602033101000474330000000303300004323901000474340000000303310204323901000474300000000303320004343801000474310000000303330204343401000474320000000303340004323501000474330000000303350204323801000474340000000303360004313101000474300000000303300204323901000474310000000303310003320100047432000000030332020434360100047433000000030333000431360100047434000001
+compress capacity=5 header cookie	-	186	24455849a00305c14063644a6462642a626464ca666464642e336002729399191818419089192466c8c80004cc4c108a619437ca1be5d19bc70800259031924331084399415daa5c60b7499d5880fdfdef7fb10867c615c24f1288e91bb9cd90050e90e0023742af9013bc9144a53d9043aba8e50375a3a2854cc40d0698c8e86fb924f9f6e992122caf8607ed85aa63e7e153030971a134a12fc43a98616fad9d38d9029baf416c6b6fd485bcfc58ca3b97b95c7a4b04e5136fb450b353b0d76a882e170a497bfe7ebae6f44b55c59243de4efbeb0a49fb6f5444c79da7ea6c5be5695a3528863a540b317517fb9c26ec6b75dcdd6352265c5f63366036646466366636613665366306f2988d461a0f006329316029316429316229316629316160606064606260666019692c00
+pre strict	strict	187	800000010001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000101010200030000010005067472756500bbbde5b9cd72016b84bd49eb63516b0b57ce560e473856e2fb5e1e0bcee5a2d0101a7ace14cbfc0d707b30c7f26154aa3bb13f1a948cee99fa7f880facb0a22f1dde2d01350f2e095712f61b60a966f4aef5b311c39cc92c965ed33ac7ab0004000401
+compress strict	strict	188	8063606004429a0246464626066620cdc0ca5652549aca702ef2e8f6b89d571e943efeb6a133ecd84f51bf70eef7fa868b2b65249ebd5bb5974125f98ce9daf916cf34b3ab25fc3c592d4b2767155c5b9cf03e4a43d492c738ad49dbfcdd9922f31f1bcf3db198faf850a635f3db99eaeb3626fd50d9754329b79e818581851100
+compress strict block=100	strict	189	8063606004429a02464646260666208395ada4a8349561b3fcea8a3b0fb41bf2978664e6bfbdb627f1e2f70b1f04a772c619f2f94e93ff28929cd5fbfbaef086f729933d4d1ecfbcf4583dd3efe7c403fb82eecc7ffba970c7e449fc6ff76f9f51c3caeeecc31522c990f16eeb4ec15f71556cbd77d74a193c9bcfc0c2c0c20800630400
+pre block=150	strict	190	800000000001000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010101020003000000000000010005067472756500867effd685ad160fdb13547e45d3ac448f08561708f81eebefd4bd57965d254734d0b4e3e88e82e7904fa14713d2f876ea8b0fa23bf9408f8934de26be11f9e5639fb15cc4cba1198a6d13a2a2c8901243d580d328fd7566283a3f0290230004000401
+pre strict	strict	191	80000001000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000101010200030000010005067472756500dc89f7ec8994185978f956494c5befcb0448c81b5c5a9f61424b184d6dc336ddc75d0d8f35433a4a9740c4b4276203bd48f47d20b5f835a0f20ab0e2d0ed9ce24ce9c466975b9955a28867421b1dd15b3a07503ecebf8c2fede1a64a6fa5e90004000401
+compress strict	strict	192	806360600442da02464646260666200d00016c0093ff0005067472756500bfa2b7b0ae92988a5d3f71ae7f90de88e742f4ab5ae21a23d5d9951e79c3c46c26bb6d1cfc3cdcc7b90699bebdcce0be35fd4aa57000bd200047296ba4de90640f0ea0e3ba6de1ad3dc173f3479d92613c582bdc0eb3c303fa5ef28c47c7680004000401
+compress strict block=100	strict	193	806360600442da02464646260666060656b692a2d25486bb33ee4f32d45278b4449165d9d71b062baf152f4d3fa12bc55ba51d53f6e1d4c40d2f4bd267ac77d9b57561c613b9bbf393ffe4c599beb43d9db3305e78f9ffba23b29567771f2f8a9ad8b0a14d7a9d4556c1ec471161b5dfb3f37695459ebc1935ebd17e06160616006360640400
+pre block=150	strict	194	8000000000010000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000101010200030000000000000100050674727565001c28eafa095a89d6fd71c7f8b1cff75b3ad6ad49a437b24b98f44de4bffc15b1672f9b93a5d29505d8b3d8f5bd5c7f9760c538a552a3f858c9ee64d1bb361cf66754553d333cc6a1cb8c21f58da075853c6c38f4bede4b86bd5f8766727e840004000401
+pre strict	strict	195	80000001000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001010102000300000100050674727565000004000401b1af3632452a73eaaa3aa7485415fb8944bee1dbdadc83978bc64e171057dc006c436abe8316b7673c516f25f8db934c3bac5284462c284630032ac8e9e2865a012390d4570310aca7b934166cc605e3a772e1e77902b06e7550d4c831caa13a7c94310ccf0dad7264e887c36bda9d205be733914be0409d
+compress strict	strict	196	8063606004c201028c8c8c4c0ccc401a006360652b292a4d656060616061040001780087ff5673bb973e25ff22f57ed40a050bf2021df50618b0979cf1fb999c439e2dcf163a62792a51c847542a9a03fd22b9ff2bd7aac8deeeaf0ea59cf684f28369b73186f5d7f467ac1d7a18cd7bc55ca3325be782dcd7aec1dc14bac9bac88b704674640fd335cdf4f4c1dd66f2ca1d520b633146ca3b3e356d96
+compress strict block=100	strict	197	8063606004429a0356b692a2d25406c71bf7bc02f26efc5bf888af8973fda2a3b9761352b5338fd714ae2ad55f353b2feb34c38c2aaf3e95860d1953fc37e4a559bfb8d52073aa7d72dab38cf99b74cdae9fd950d9606fc713b1784358d17209ab454a17564fe1faf9e841d87706dbf0bd5ffb0ea702006360c00a18191999189881f4eb039f76ee665df1f5ef73d68faa73e2cbad22225b1768ec64606160610400
+pre block=150	strict	198	80000000000100000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001010102000300000000000001000506747275650000040004010271aa071bc25436e7b2f804ebde29372e2b67358f2aaa0e6b19e1133f6da7e39ba40762076fde41b2e3d2f1459b90277754aae0c77ba295acb05797be255ec59be9cfdc6e33b303bae11cea80fdfb62982c25f8e2ca5467864486005b6679e83c94bc623300a6e19afa16a3965bebfe9ff3af7b206712ba
+pre strict	strict	199	8000000100010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000101010200030000010005067472756500000400040125b1035b13f250a73057ba7af31f0575a348927fb2b2c04ce8dbcf1dedce0b2988d69cba3f045c30d016cad87f27de1587bc5edbb2d30a77b677c4bdb5935174ba007d50f8866346f2e254cf82c3c82f69c1366bb9b6849bc1de4eb02692a48e6362cb6d6e77bf86e57e3c3809d3109f9fb640438358f2c5857a52f52a63b506f91ed7dd3bc8a1d29ab5cd27ed632481e03a872278b28e7ea5d01926004b64733666b5562c56cae90b35a56ac3d47137172d229b645de35e2cb325f84e487973f88ecf1f7699b52358510de53879375844a16cd90c962de07feb793dcf5273883240efd10dc53a78d6542d27f20f5979a5aaf0eb952737b71f0ab7a112225b843d0d90f003d7c41980af4fb46822a499c24fc7832a6dfa2ec79c24a17e6371c9ed94494e017b58e8bed4cbe0
+compress strict	strict	200	8063606004c251403460646464626006d2006360652b292a4d6560606160610400012c01d3fe9acfc29b28a13628c5d885ed983176e8f75337c2fd6ce0980a93952546601515f4d2c6c0dc074e02c0d2e6357d5a5abf39b4b10c9eb9198efba80168c11281032a7fa4f323f4cb03c0099ae745ce7e4ede3022253b7e097ea5a0e417d37326ae39f37cc359a157b7beaa335be22baf5ab3732f42f09bed9432cb216235257b80a1675857384f64afa5792658cc057d8f9e18bee8bdaa9bace132ad6385f773e49c65bb36f33bfe5dad4c19aa1f8c01789bbd855be3414ca1ba6e9ea4d929d5773f82374608f9e084a4906a92cc27083cda2d4a52e77b8ba8db1dc97a05c08c908250b409712858406e26d504e2d1f27a2fa784b10d6c7be4f10bfeecaf55ac2cb30c80dfe1a0bf320f82493095e396e5fa2b8f971ab7db8d72af4f7af368be20070bfad990cbc08bbce81ad9
+compress strict block=100	strict	201	8063606004429a0356b692a2d25406a3d87adf059b1492269e69d9bc348f99f399eec2b977cd9ded3758443a2526bcfe393b6bd19c2d5b93f7ef749cd49b786dc7db57469aecb71f3e7fbc6deabbed02cd81b6923a1213f73f7bb398892163de8bd907ca969cd99efeb73231c749a9ede50c978ff6d7016360a03d38f87e4aa5f80fbd16b5aa03dc8f5d8e4a5afefb787b95e07c5bb6eeed3df506db553e37a91f78a4cb386fc9aa05e7dc66edeeab7f69e9bfb56e9ff6f6ccd9097edcda27ac6532ff5cddbcabf2acda8503a9f9473fa531ecdb2b2abf6eb179d6bbc4cea53b37ddbc7f3e1e006360a03d38d072eaef744ed587c64696fb7f3577e71a7ef936f90f374b42d5cddd4f7c174ede9f12dace70494f25e6f8b2e253c2222d35e2abccd526aec9f968f6a14b3d4d2430efb48a09ffd107bc3d9f8bbc763e5afeb267cf851352675e1aee71e4ee4c8fd16977ff5ed3690f0063606060646464626006d2611323185818581801
+pre block=150	strict	202	800000000001000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000050674727565000a96f967c90af16584e827e7c097aefb6fbe3b742a2d2169dd326e7a5b569f265b909b4ce7bc181460b4e6ac9bc0120cb201ccce2a59554843ba8a293459e878c634148e67e299157d8aeaec5aa15b62cd5eda3be69c517075f167145e74cf8ea89c95770d936593b8d8c0a275e6cc62b74fb319982283ed3a396e48ac616f0e8f9d6b0ac74d179caaaf59e0be85715f843f58000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffb5bddfe2c2bbae5513c1f19bc62656e51a2657967148954a9c5f91b8b621a855daa18e11f0d7eb97365b13d353f9cf963c713e75ad28c8d4824c631594ff37fa841d704829db1094849047a20b73457ffddf1e4db4eb2ddc30e87f778a6c300554b62401a3e0315a4c7d9c49c0916744641f37d37b21fd4d77e643339bde170c0c177cbf0f84033cfde13a7dcf195bcd2df1195f8100000000000000000000010101020003000000000000018879930004000401
+pre strings	-	203	8001026100
+pre strings	-	204	80010261020102620000
+pre strings	-	205	8001026101030000010201026201030000010001010106747275650001
+pre strings	+	206	80010261020102620103000104001d0000010001026301030001040027000002000100010004002700000200010b78733a737472696e670878733a696e74
+pre strings	-	207	80000102610101026b01030002033101
+pre strings	strict	208	80000000000100000000000000000102010100020501010000000001020100000102010000000000000005067472756500010004010101
+compress strings	-	209	8063644a640000
+compress strings	-	210	8063644a6462644a62600000
+compress strings	-	211	8063644a64646660606462644a023318181919d94a8a4a53191801
+compress strings	+	212	8063644a6462644a626466606461906560606460644a86f0d4191898407c061893bba2d8aab8a428332f9d03c8cacc2b0100
+compress strings	-	213	806360644a646464ca666466606236640400
+compress strings	strict	214	80636060606064800246264646062656464628074a80012b5b4951692a502d0b23232300
+pre strings lexical prefixes block=2	-	215	8001026100
+pre strings lexical prefixes block=2	-	216	80010261030102620000
+pre strings lexical prefixes block=2	-	217	800102610203010001030000010301026201030000067472756500010001010101
+pre strings lexical prefixes block=2	+	218	800102610203010002040278730003010262010300010878733a696e7400000100010263010300010b78733a737472696e6700030701000002000100010000010000020101
+pre strings lexical prefixes block=2	-	219	80000102610101026b01040331010002
+pre strings lexical prefixes block=2	strict	220	8000010505000101050301000000000100030b0674727565000000000000046f6e01010001020101010002050101010000030a010100000102010100000102010100000000010101010000
+compress block=1	-	221	8063644a640000
+compress block=1	-	222	8063644a6462644a62600000
+compress block=1	-	223	8063644a64646660602b292a4d0500636462644a62646660602b292a4d050063646064642b292a4d0500630400
+compress block=1	+	224	8063644a6462644a62646660646190656060040063606460644a6664666064615067e0a828b6cacc2b010063606260044216067506ee8a62abe292a2ccbc740063600200
+compress block=1	-	225	806360644a646464ca6636040063646636040063600200
+compress block=1	strict	226	8063606060600500636064602b292a4d0500636060600000636060602b292a4d0500636064626464606205120c2c0063602b292a4d050063606064626480100c6c2545a5a90063602b292a4d050063600000

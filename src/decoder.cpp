@@ -3,7 +3,9 @@
 #include <format>
 #include <ranges>
 
+#include "channels.hpp"
 #include "codec_state.hpp"
+#include "deflate.hpp"
 
 namespace mexido {
 namespace {
@@ -11,16 +13,87 @@ namespace {
 /// Thrown when a name without namespace must be written where there is a default namespace.
 struct default_namespace_in_the_way {};
 
+/// Compressed EXI has values behind the structure that they belong to, so the document is read twice:
+/// first just to collect the values, and then with all of them known.
+struct collected {
+    struct item {
+        std::string text{};
+        std::size_t bytes = 0;  // in the structure, for the few that are there
+    };
+    std::vector<item> values{};             // in the order of the document
+    std::vector<std::uint8_t> structure{};  // of all blocks
+};
+
+/// The parts of a compressed stream, or of one that is only prepared for it.
+class stream_reader {
+public:
+    stream_reader(std::span<const std::uint8_t> in, bool is_compressed) : in_(in), is_compressed_(is_compressed) {
+        is_compressed_ ? next() : open(in_);
+    }
+    stream_reader(const stream_reader&) = delete;
+    stream_reader& operator=(const stream_reader&) = delete;
+
+    bit_reader& reader() { return reader_; }
+    std::size_t position() const { return part_.size() - reader_.rest().size(); }
+    std::span<const std::uint8_t> since(std::size_t start) const { return part_.subspan(start, position() - start); }
+
+    /// The current part ends here. An empty one is not in the stream, so if nothing was read, what
+    /// is there belongs to the next.
+    void next() {
+        if (!is_compressed_ || !reader_.ok() || (position() == 0 && !part_.empty())) return;
+        if (reader_.remaining() > 0) return reader_.fail(errc::trailing_data);
+        buffer_.clear();
+        while (buffer_.empty() && !in_.empty()) {
+            const auto size = inflate(in_, buffer_, max_size - total_);
+            if (!size) throw document_error("the compressed data is damaged, or too large");
+            in_ = in_.subspan(*size);
+        }
+        total_ += buffer_.size();
+        open(buffer_);
+    }
+    bool at_end() const { return reader_.remaining() == 0 && (!is_compressed_ || in_.empty()); }
+
+private:
+    static constexpr std::size_t max_size = std::size_t{1} << 30;
+
+    void open(std::span<const std::uint8_t> part) {
+        part_ = part;
+        reader_ = bit_reader(part);
+        reader_.align_to_bytes();
+    }
+
+    std::span<const std::uint8_t> in_;  // what has not been decompressed
+    bool is_compressed_;
+    std::vector<std::uint8_t> buffer_{};
+    std::size_t total_ = 0;
+    std::span<const std::uint8_t> part_{};
+    bit_reader reader_{part_};
+};
+
 class decoder {
 public:
-    decoder(xml_codec::state& codec, const exi_options& options, bit_reader& r, layout form, bool use_default)
+    decoder(xml_codec::state& codec, const exi_options& options, bit_reader& r, layout form, bool use_default,
+            const collected* known = nullptr)
         : codec_(codec),
           options_(options),
           r_(r),
           names_(codec.names),
           strings_(options.value_max_length, options.value_partition_capacity, options.lexical_values),
           pretty_(form == layout::pretty),
-          use_default_(use_default && !options.prefixes) {}
+          use_default_(use_default && !options.prefixes),
+          known_(known) {}
+
+    /// Reads all blocks.
+    static collected collect(xml_codec::state& codec, const exi_options& options, stream_reader& in, content what) {
+        collected out;
+        decoder d(codec, options, in.reader(), layout::compact, false);
+        d.source_ = &in;
+        d.collected_ = &out;
+        d.run(what);
+        d.end_block();
+        if (!in.at_end()) d.fail(errc::trailing_data);
+        return out;
+    }
 
     std::string run(content what) {
         const auto& roots = codec_.roots(what);
@@ -108,6 +181,68 @@ private:
         r_.fail(code);
         check();
         std::unreachable();
+    }
+
+    // --- values
+
+    using value_type = std::shared_ptr<const schema::simple_type>;  // null for a string without type
+
+    struct pending {
+        value_type type;
+        std::size_t number;  // in collected
+    };
+
+    /// Whether values are still to come, and only the structure counts.
+    bool is_collecting() const { return collected_ != nullptr; }
+
+    std::string read_now(const value_type& type, const qname& of) {
+        strings_.use(of);
+        try {
+            auto out = type ? values::read(r_, *type, strings_) : strings_.read(r_);
+            check();
+            return out;
+        } catch (const values::invalid_value& e) {
+            fail(std::format("a value is {}", e.what()));
+        }
+    }
+
+    /// `of`: the element or attribute. `in_structure`: not grouped with other values, because it
+    /// changes the grammar. The others are empty while collecting.
+    std::string read_value(const value_type& type, const qname& of, bool in_structure = false) {
+        if (known_) {
+            const auto& [text, bytes] = known_->values[next_known_++];
+            for (std::size_t i = 0; i < bytes; ++i) r_.bits(8);
+            return text;
+        }
+        if (!is_collecting()) return read_now(type, of);
+        auto& all = collected_->values;
+        if (in_structure) {
+            const auto start = source_->position();
+            auto text = read_now(type, of);
+            all.emplace_back(text, source_->position() - start);
+            return text;
+        }
+        block_.add(of, {type, all.size()});
+        all.emplace_back();
+        if (block_.count() >= options_.block_size) end_block();
+        return "";
+    }
+
+    void end_block() {
+        const auto structure = source_->since(block_start_);
+        collected_->structure.insert(collected_->structure.end(), structure.begin(), structure.end());
+        const auto block = std::exchange(block_, {});
+        if (block.is_split()) source_->next();
+        for (const auto& stream : block.streams()) {
+            for (const auto* const channel : stream) {
+                for (const auto& v : channel->values) {
+                    collected_->values[v.number].text = read_now(v.type, channel->name);
+                }
+            }
+            source_->next();
+        }
+        check();
+        block_start_ = source_->position();
     }
 
     // --- event codes
@@ -294,9 +429,7 @@ private:
     qname type_attribute(const element& e) {
         const auto tag = attribute_name(xsi_type);
         if (options_.lexical_values) {
-            strings_.use(xsi_type);
-            const auto text = strings_.read(r_);
-            check();
+            const auto text = read_value(nullptr, xsi_type, true);
             const auto colon = text.find(':');
             const auto prefix = colon == text.npos ? "" : text.substr(0, colon);
             auto local = colon == text.npos ? text : text.substr(colon + 1);
@@ -420,19 +553,13 @@ private:
         }
     };
 
-    std::string value(const particle& p, const qname& of) {
+    std::string value(const particle& p, const qname& of, bool in_structure = false) {
         const auto& type = *p.type.simple;
         if (values::needs_prefixes(type) && !options_.prefixes) {
             fail("xs:QName and xs:NOTATION need the prefixes of the document, which the options must keep");
         }
-        strings_.use(of);
-        std::string out;
-        try {
-            out = values::read(r_, type, strings_);
-        } catch (const values::invalid_value& e) {
-            fail(std::format("a value is {}", e.what()));
-        }
-        check();
+        auto out = read_value(p.type.simple, of, in_structure);
+        if (is_collecting() && !in_structure) return out;
         if (values::needs_prefixes(type)) {
             for (auto rest = std::string_view(out); type.qualified || type.base == schema::kind::list;) {
                 const auto word = next_word(rest);
@@ -447,9 +574,7 @@ private:
     }
 
     std::string string(const qname& of) {
-        strings_.use(of);
-        auto out = strings_.read(r_);
-        check();
+        auto out = read_value(nullptr, of);
         if (!is_xml_text(out)) fail("a string contains a character that XML does not allow");
         return out;
     }
@@ -497,7 +622,7 @@ private:
                 has_nil = true;
                 auto tag = options_.prefixes ? attribute_name(xsi_nil) : "";
                 static const auto boolean = schema::schema_set().find_type({std::string(schema::xs), "boolean"});
-                const auto text = value({.type = boolean}, xsi_nil);
+                const auto text = value({.type = boolean}, xsi_nil, true);
                 nil = trimmed(text) == "true" || trimmed(text) == "1";
                 if (nil || options_.lexical_values) {
                     if (!options_.prefixes) tag = attribute_name(xsi_nil);  // only now: this declares the prefix
@@ -570,7 +695,7 @@ private:
                 case event::value: {
                     const auto& of = type_of(p);
                     out.text = value(of, e.name);
-                    if (out.text.empty() && !accepts_empty(of)) fail(errc::undeclared_content);
+                    if (out.text.empty() && !is_collecting() && !accepts_empty(of)) fail(errc::undeclared_content);
                     out.flush(false);
                     started = true;
                     break;
@@ -665,7 +790,7 @@ private:
                 auto content = string(known.name);
                 if (known.name == xsi_nil) {
                     const auto word = trimmed(content);
-                    const bool is_valid = word == "true" || word == "false" ||
+                    const bool is_valid = is_collecting() || word == "true" || word == "false" ||
                                           (options_.lexical_values && (word == "1" || word == "0"));
                     if (!is_valid || !found.empty() || std::exchange(has_nil, true)) fail(errc::invalid_content);
                     put_attribute(tag, options_.lexical_values ? content : std::string(word));
@@ -702,18 +827,35 @@ private:
     std::vector<std::pair<std::string, std::string>> bindings_{{"", ""}, {"xml", name_table::xml}};  // from the stream
     std::vector<std::size_t> scopes_{};  // how many bindings there were before each open element
     std::vector<std::string> path_{};
+
+    // For compressed EXI only.
+    const collected* known_;
+    std::size_t next_known_ = 0;
+    collected* collected_ = nullptr;
+    stream_reader* source_ = nullptr;
+    value_channels<pending> block_{};
+    std::size_t block_start_ = 0;  // in the current part
 };
 
 }  // namespace
 
 std::string decode_body(xml_codec::state& codec, const exi_options& options, content what, layout form, bit_reader& r) {
-    const auto start = r;
-    try {
-        return decoder(codec, options, r, form, true).run(what);
-    } catch (const default_namespace_in_the_way&) {
-        r = start;
-        return decoder(codec, options, r, form, false).run(what);
-    }
+    const auto run = [&](bit_reader& from, const collected* known) {
+        const auto start = from;
+        try {
+            return decoder(codec, options, from, form, true, known).run(what);
+        } catch (const default_namespace_in_the_way&) {
+            from = start;
+            return decoder(codec, options, from, form, false, known).run(what);
+        }
+    };
+    if (!has_channels(options)) return run(r, nullptr);
+    stream_reader in(r.rest(), options.compression);
+    const auto known = decoder::collect(codec, options, in, what);
+    bit_reader structure(known.structure);
+    structure.align_to_bytes();
+    r = bit_reader({});  // everything has been read
+    return run(structure, &known);
 }
 
 }  // namespace mexido

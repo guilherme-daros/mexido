@@ -272,9 +272,16 @@ struct stream_header {
 };
 stream_header header_of(const schema::schema_set& schemas, const exi_options& options, content what);
 
+/// Whether values are grouped by channel.
+inline bool has_channels(const exi_options& o) { return o.compression || o.pre_compression; }
+inline bool is_aligned(const exi_options& o) { return o.byte_aligned || has_channels(o); }
+
 /// Appends the body of a stream. Failures of `w` are left for the caller. Throws document_error.
+/// Leaves compressing to the caller too: `stream_ends` gets the size of `w` at the end of each part
+/// to compress.
 void encode_body(xml_codec::state& codec, const exi_options& options, std::string_view source,
-                 const pugi::xml_document& document, content what, bit_writer& w);
+                 const pugi::xml_document& document, content what, bit_writer& w,
+                 std::vector<std::size_t>& stream_ends);
 
 /// Reads the body of a stream. Throws document_error.
 std::string decode_body(xml_codec::state& codec, const exi_options& options, content what, layout form, bit_reader& r);

@@ -41,6 +41,7 @@ add_test(NAME command_line COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/command_line.sh"
 if(MEXIDO_FUZZ)
   add_executable(xml_fuzz xml_fuzz.cpp)
   target_link_libraries(xml_fuzz PRIVATE mexido_xml pugixml::pugixml)
+  target_include_directories(xml_fuzz PRIVATE ../src)
   target_link_options(xml_fuzz PRIVATE -fsanitize=fuzzer)
   add_executable(types_fuzz types_fuzz.cpp)
   target_link_libraries(types_fuzz PRIVATE types_messages)
@@ -53,8 +54,20 @@ target_link_libraries(general_test PRIVATE mexido_xml pugixml::pugixml)
 add_test(NAME general COMMAND general_test "${CMAKE_CURRENT_SOURCE_DIR}/general")
 
 # The options of EXI.
+add_executable(deflate_test deflate_test.cpp)
+target_include_directories(deflate_test PRIVATE ../src)
+target_link_libraries(deflate_test PRIVATE mexido_xml)
+add_test(NAME deflate COMMAND deflate_test)
+if(MEXIDO_FUZZ)
+  add_executable(deflate_fuzz deflate_fuzz.cpp)
+  target_include_directories(deflate_fuzz PRIVATE ../src)
+  target_link_libraries(deflate_fuzz PRIVATE mexido_xml)
+  target_link_options(deflate_fuzz PRIVATE -fsanitize=fuzzer)
+endif()
+
 add_executable(options_test options_test.cpp)
 target_link_libraries(options_test PRIVATE mexido_xml pugixml::pugixml)
+target_include_directories(options_test PRIVATE ../src)  # for DEFLATE
 add_test(NAME options COMMAND options_test "${CMAKE_CURRENT_SOURCE_DIR}")
 
 # Message classes with other options than those of ISO 15118.

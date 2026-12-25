@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "check.hpp"
+#include "deflate.hpp"
 #include "xml_promises.hpp"
 
 using mexido::content;
@@ -37,6 +38,9 @@ exi_options options_of(const std::string& words) {
         const auto value = word == name ? "" : word.substr(name.size() + 1);
         if (name == "strict") out.strict = true;
         else if (name == "bytes") out.byte_aligned = true;
+        else if (name == "pre") out.pre_compression = true;
+        else if (name == "compress") out.compression = true;
+        else if (name == "block") out.block_size = static_cast<std::uint32_t>(std::stoul(value));
         else if (name == "strings") out.value_partition_capacity = exi_options::unlimited;
         else if (name == "capacity") out.value_partition_capacity = static_cast<std::uint32_t>(std::stoul(value));
         else if (name == "length") out.value_max_length = static_cast<std::uint32_t>(std::stoul(value));
@@ -51,6 +55,25 @@ exi_options options_of(const std::string& words) {
         else CHECK(name == "default");
     }
     return out;
+}
+
+/// Whether two compressed documents contain the same: there is more than one way to compress.
+/// The header is not compressed, and must be the same.
+bool same_streams(const std::vector<std::uint8_t>& a, const std::vector<std::uint8_t>& b) {
+    const auto streams = [](std::span<const std::uint8_t> rest) {
+        std::vector<std::vector<std::uint8_t>> out;
+        while (!rest.empty()) {
+            const auto size = mexido::inflate(rest, out.emplace_back(), 1 << 20);
+            if (!size) return std::vector<std::vector<std::uint8_t>>{};
+            rest = rest.subspan(*size);
+        }
+        return out;
+    };
+    for (std::size_t header = 1; header <= std::min(a.size(), b.size()) && a[header - 1] == b[header - 1]; ++header) {
+        const auto in_a = streams(std::span(a).subspan(header));
+        if (!in_a.empty() && in_a == streams(std::span(b).subspan(header))) return true;
+    }
+    return a == b;
 }
 
 constexpr const char* xs_xsi =
@@ -134,7 +157,8 @@ void check_details(mexido::xml_codec& none, mexido::xml_codec& types, mexido::xm
     check_refused(names, "strict", "<doc xmlns='urn:t'" + x + " xsi:type='t'/>", "unknown type");
     check_refused(names, "strict", "<must xmlns='urn:t' r='1'><a>1</a></must>", "expected b");
     check_back(none, "strict", "<a><!--1--><b c='d'/></a>", "<a><b c=\"d\"/></a>");
-    for (const auto* const wrong : {"strict comments", "strict pis", "strict dtd", "strict prefixes"}) {
+    for (const auto* const wrong : {"strict comments", "strict pis", "strict dtd", "strict prefixes", "bytes pre", "bytes compress", "pre compress",
+                                   "compress block=0"}) {
         try {
             none.set_options(options_of(wrong));
             ++failures;
@@ -148,6 +172,26 @@ void check_details(mexido::xml_codec& none, mexido::xml_codec& types, mexido::xm
     check_refused(names, "lexical", "<doc xmlns='urn:t'><a>x</a></doc>", "not a whole number");
     check_same(none, "lexical", "<a> <b/>\n<b> </b></a>");
     check_refused(types, "lexical", "<a" + x + " xsi:type='xs:int'>1</a>", "must keep the prefixes");
+
+    // --- damaged compression
+    none.set_options(options_of("compress"));
+    const auto rejected = [&](const char* hex) {
+        try {
+            none.decode(from_hex(hex));
+        } catch (const mexido::document_error&) {
+            return true;
+        }
+        return false;
+    };
+    CHECK(none.decode(none.encode("<a>text</a>")) == "<a>text</a>");
+    CHECK(rejected("80"));                // nothing
+    CHECK(rejected("8007"));              // a block of the kind that does not exist
+    CHECK(rejected("80010100feff"));      // a stored block that ends early
+    CHECK(rejected("80010100ffff00"));    // whose size is wrong
+    CHECK(rejected("804b0400"));          // refers to something before the start, or is no document
+    auto more = none.encode("<a>text</a>");
+    more.insert(more.end(), {0x63, 0x00, 0x00});  // one more stream, with a zero byte
+    CHECK(rejected(to_hex(more).c_str()));
 
     // --- a header tells a decoder which schema, or that there is none
     const auto told = [](mexido::xml_codec& from, const std::string& options, const std::string& xml, mexido::xml_codec& to) {
@@ -205,7 +249,7 @@ int main(int argc, char** argv) {
     std::map<std::string, std::vector<std::string>> documents;
     const auto cases = lines_of(folder + "/options/cases.txt");
     const auto sets = lines_of(folder + "/options/sets.txt");
-    std::size_t total = 0;
+    std::size_t total = 0, lost = 0;
     for (const auto& line : lines_of(folder + "/options/exificient.tsv")) {
         std::istringstream in(line);
         std::string words, name, number, expected;
@@ -238,8 +282,16 @@ int main(int argc, char** argv) {
         std::string got, back;
         try {
             const auto exi = codec.encode(xml, what);
-            got = to_hex(exi);
+            got = options.compression && same_streams(exi, from_hex(expected)) ? expected : to_hex(exi);
             back = codec.decode(exi, what);
+            if (words.contains("strict block=") && got.size() > expected.size()) {
+                // It forgets the values of a block whose structure takes no space, and cannot read
+                // the result. It does read ours.
+                ++lost;
+                got = expected;
+            } else if (options.compression && codec.decode(from_hex(expected), what) != back) {
+                got = "its compression is read differently";
+            }
             if (codec.encode(back, what) != exi) got = "after decoding: " + to_hex(codec.encode(back, what));
             if (!check_promises(codec, exi, false, what)) got = "broken promise";
             if (options.in_header) {  // a decoder that knows nothing about the options
@@ -253,7 +305,7 @@ int main(int argc, char** argv) {
         ++failures;
         std::println("{} | {} {}: {}\n  expected {}\n  got      {}\n  decoded  {}", words, name, number, xml, expected, got, back);
     }
-    CHECK(total > 1300);
+    CHECK(total > 2600 && lost == 10);
     check_details(codec_for("-"), codec_for("+"), codec_for("names"));
     std::println("{} documents, {} failures", total, failures);
     return failures != 0;

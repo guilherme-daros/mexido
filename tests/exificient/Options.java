@@ -50,6 +50,9 @@ public class Options {
                 switch (word.replaceFirst("=.*", "")) {
                     case "", "strict", "default" -> {}
                     case "bytes" -> factory.setCodingMode(CodingMode.BYTE_PACKED);
+                    case "pre" -> factory.setCodingMode(CodingMode.PRE_COMPRESSION);
+                    case "compress" -> factory.setCodingMode(CodingMode.COMPRESSION);
+                    case "block" -> factory.setBlockSize(Integer.parseInt(value));
                     case "strings" -> { factory.setValuePartitionCapacity(-1); factory.setValueMaxLength(-1); }
                     case "capacity" -> factory.setValuePartitionCapacity(Integer.parseInt(value));
                     case "length" -> factory.setValueMaxLength(Integer.parseInt(value));

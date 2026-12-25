@@ -42,6 +42,12 @@ keep=(--keep comments,pis,prefixes,lexical --strings)
 [[ $(stat -c %s strict.exi) -lt $(stat -c %s a.exi) ]]
 "$mexido" decode "$xsd" strict.exi --strict | cmp - "$xml"
 "$mexido" encode types notes.xml --string-length 3 --string-capacity 10 --header --schema-id '' | "$mexido" decode "$xsd" - | grep -q same
+{ echo '<log>'; for i in {1..300}; do echo "<line n=\"$i\">same</line>"; done; echo '</log>'; } >log.xml
+"$mexido" encode none log.xml --out log.exi
+"$mexido" encode none log.xml --compress --block-size 250 --header --out small.exi
+[[ $(($(stat -c %s small.exi) * 2)) -lt $(stat -c %s log.exi) ]]
+"$mexido" decode none small.exi | cmp - <("$mexido" decode none log.exi)
+"$mexido" encode none log.xml --pre-compress | "$mexido" decode none - --pre-compress | cmp - <("$mexido" decode none log.exi)
 ! "$mexido" encode none notes.xml --keep nothing 2>message.txt
 grep -q "cannot keep 'nothing'" message.txt
 ! "$mexido" encode none notes.xml --strict --keep comments --hex 2>message.txt

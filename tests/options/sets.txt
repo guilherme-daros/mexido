@@ -3,3 +3,8 @@ bytes
 strings
 strict bytes strings lexical header
 prefixes comments pis dtd strings
+pre strings
+pre strict block=1
+pre prefixes comments strings lexical block=3
+compress strings
+compress strict block=2 header

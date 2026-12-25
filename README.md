@@ -16,8 +16,7 @@ Both give the same bytes.
 |---|---|
 | XML ⇄ EXI with an XSD loaded at run time | works, for the [XSD features below](#schemas) |
 | Message classes from an XSD | works, for [most of the same](#schemas) |
-| Other [EXI options](#exi-options): strict, byte-aligned, string tables, preserved items, no schema | work at run time; classes have strict and byte-aligned |
-| Compression | planned |
+| Other [EXI options](#exi-options): strict, byte-aligned, compressed, string tables, preserved items, no schema | work at run time; classes have strict and byte-aligned |
 
 [examples/bare_metal](examples/bare_metal) runs message classes on emulated microcontrollers.
 [examples/v2g](examples/v2g) has the ISO 15118-20 messages between electric cars and chargers, a
@@ -77,6 +76,9 @@ Both sides must use the same options, unless the header of the stream tells them
 |---|---|---|
 | `--strict` | `strict` | Shorter, but only for what the schema declares |
 | `--byte-aligned` | `byte_aligned` | Every part starts at a whole byte |
+| `--compress` | `compression` | Groups similar values and compresses them with DEFLATE |
+| `--pre-compress` | `pre_compression` | Only groups them, for a channel that compresses anyway |
+| `--block-size <n>` | `block_size` | How many values to group at a time. Less takes less memory |
 | `--keep comments,pis,dtd,prefixes,lexical` | `comments`, `processing_instructions`, `dtd`, `prefixes`, `lexical_values` | Keeps these instead of dropping them; `lexical` keeps values as they were written |
 | `--strings` | `value_partition_capacity` | Repeated strings are written once |
 | `--string-capacity <n>`, `--string-length <n>` | the same, `value_max_length` | Limits on the strings to remember |
@@ -104,7 +106,11 @@ mexido::xml_codec codec("library.xsd", {}, {.strict = true, .in_header = true});
 mexido::xml_codec any_xml(mexido::without_schema::nothing);
 ```
 
-Compression, self-contained elements and datatype representation maps are refused.
+Compression pays off for documents with many similar elements; small messages can get larger. The
+compressed bytes differ from those of EXIficient, because there is more than one way to compress, but
+each reads those of the other.
+
+Self-contained elements and datatype representation maps are refused.
 
 ## Message classes
 
@@ -195,6 +201,7 @@ Classes also do not check that every required element of an `all` is there.
 | `include/mexido/json.hpp`, `json_parse.hpp` | Messages to JSON and back, for logs and tests |
 | `include/mexido/xml.hpp`, `src/xml.cpp` | XML to EXI and back: the interface, and the header of a stream |
 | `src/encoder.cpp`, `src/decoder.cpp` | The body of a stream |
+| `src/channels.hpp`, `src/deflate.cpp` | Compression: which values go together, and DEFLATE |
 | `src/strings.hpp`, `src/names.hpp` | String tables for values and for names |
 | `src/xsd.cpp` | XSD to resolved types |
 | `src/automaton.cpp` | Types to EXI grammars, step by step while a document is read |
@@ -212,6 +219,9 @@ Classes also do not check that every required element of an `all` is there.
 - **EXI options** default to those of ISO 15118: bit-packed, non-strict, no value string table.
 - **With `--keep dtd`**, references to entities stay references. EXIficient replaces them.
 - **`NOTATION` enumerations** are written as strings, as EXI 7.2 says. EXIficient writes a number.
+- **Blocks whose structure takes no bytes**, which small blocks in strict EXI can have, keep their
+  values. EXIficient forgets those, and then cannot read its own output.
+- **DEFLATE** is implemented here rather than taken from zlib, to have no other dependency than pugixml.
 - **Empty strings** are written without a character event, as Canonical EXI 4.3.1 requires. The
   decoder also accepts the other legal form.
 - **Schema limits are enforced both ways**: lengths, ranges and occurrence counts.

@@ -3,6 +3,7 @@
 #include <charconv>
 #include <format>
 
+#include "channels.hpp"
 #include "codec_state.hpp"
 
 namespace mexido {
@@ -58,11 +59,13 @@ std::string prefix_of(std::string_view name) {
 
 class encoder {
 public:
-    encoder(xml_codec::state& codec, const exi_options& options, std::string_view source, bit_writer& w)
+    encoder(xml_codec::state& codec, const exi_options& options, std::string_view source, bit_writer& w,
+            std::vector<std::size_t>& stream_ends)
         : codec_(codec),
           options_(options),
           source_(source),
           w_(w),
+          stream_ends_(stream_ends),
           names_(codec.names),
           strings_(options.value_max_length, options.value_partition_capacity, options.lexical_values) {}
 
@@ -86,7 +89,6 @@ public:
         if (const auto code = roots.codes.find(name); code != roots.codes.end()) {
             event_code(code->second, count, others);
             if (options_.prefixes) names_.write_prefix(w_, name.uri, prefix_of(root.name()));
-            strings_.use(name);
             declared(root, codec_.root(name, what));
         } else {
             if (!roots.codes.empty()) {
@@ -105,6 +107,7 @@ public:
         }
         for (node = node.next_sibling(); node; node = node.next_sibling()) note(node, count, others);
         event_code(count - 1, count, others);
+        if (has_channels(options_)) end_block();
         if (!w_.ok() && w_.error().code != errc::output_full) fail(root, to_string(w_.error().code));
     }
 
@@ -133,6 +136,46 @@ private:
         const auto at = static_cast<std::size_t>(std::max<std::ptrdiff_t>(node.offset_debug(), 0));
         const auto line = 1 + std::ranges::count(source_.substr(0, at), '\n');
         throw document_error(std::format("line {}, in {}: {}", line, node.name(), why));
+    }
+
+    // --- values
+
+    struct pending {
+        pugi::xml_node node;
+        std::shared_ptr<const schema::simple_type> type;  // null for a string without type
+        std::string text;
+    };
+
+    /// `of`: the element or attribute.
+    void put_now(const qname& of, const pending& v) {
+        strings_.use(of);
+        if (!v.type) return strings_.write(w_, v.text);
+        try {
+            values::write(w_, *v.type, v.text, strings_);
+        } catch (const values::invalid_value& e) {
+            const std::string_view why = e.what();
+            fail(v.node, why.contains('\'') ? std::string(why) : std::format("'{}' is {}", shortened(v.text), why));
+        }
+    }
+    void put(const qname& of, pending v) {
+        if (!has_channels(options_)) return put_now(of, v);
+        block_.add(of, std::move(v));
+        if (block_.count() >= options_.block_size) end_block();
+    }
+
+    void end_block() {
+        const auto block = std::exchange(block_, {});
+        const auto end_stream = [&] { stream_ends_.push_back(w_.bytes_written()); };
+        if (block.is_split()) end_stream();
+        for (const auto& stream : block.streams()) {
+            for (const auto* const channel : stream) {
+                for (const auto& v : channel->values) {
+                    if (!w_.ok()) return;
+                    put_now(channel->name, v);
+                }
+            }
+            end_stream();
+        }
     }
 
     // --- event codes
@@ -273,7 +316,8 @@ private:
         return out;
     }
 
-    void value(pugi::xml_node node, const particle& p, const qname& of, const std::string& raw) {
+    /// `in_structure`: not grouped with other values, because it changes the grammar.
+    void value(pugi::xml_node node, const particle& p, const qname& of, const std::string& raw, bool in_structure = false) {
         const auto& type = *p.type.simple;
         if (values::needs_prefixes(type)) {
             if (!options_.prefixes) {
@@ -285,13 +329,7 @@ private:
                 resolve(node, word, false);
             }
         }
-        strings_.use(of);
-        try {
-            values::write(w_, type, raw, strings_);
-        } catch (const values::invalid_value& e) {
-            const std::string_view why = e.what();
-            fail(node, why.contains('\'') ? std::string(why) : std::format("'{}' is {}", shortened(raw), why));
-        }
+        in_structure ? put_now(of, {node, p.type.simple, raw}) : put(of, {node, p.type.simple, raw});
         if (!has_fixed_value(p, raw)) fail(node, std::format("must have the fixed value '{}'", *p.default_value));
     }
 
@@ -330,8 +368,7 @@ private:
         attribute_prefix(type);
         if (options_.lexical_values) {
             if (!options_.prefixes) fail(node, "to keep the value of xsi:type, the options must keep the prefixes too");
-            strings_.use(xsi_type);
-            strings_.write(w_, text);
+            put_now(xsi_type, {node, nullptr, text});
         } else {
             names_.write(w_, name);
             if (options_.prefixes) names_.write_prefix(w_, name.uri, prefix_of(text));
@@ -388,7 +425,7 @@ private:
                 schema::schema_set types;
                 return particle{.type = types.find_type({std::string(schema::xs), "boolean"})};
             }();
-            value(node, boolean, xsi_nil, a.nil->value);
+            value(node, boolean, xsi_nil, a.nil->value, true);
             if (nil) e = {};
         }
         auto as = p;
@@ -440,8 +477,7 @@ private:
             if (const auto known = codec_.schemas.find_attribute(a.name)) {
                 value(node, *known, a.name, a.value);
             } else {
-                strings_.use(a.name);
-                strings_.write(w_, a.value);
+                put(a.name, {node, nullptr, a.value});
             }
         }
 
@@ -490,8 +526,7 @@ private:
                 }
                 take(*code);
                 started = true;
-                strings_.use(element_name);
-                strings_.write(w_, content);
+                put(element_name, {node, nullptr, content});
                 continue;
             }
             const auto name = name_of(child);
@@ -577,8 +612,7 @@ private:
         const auto attribute_event = [&](const attribute& found, std::string_view text) {
             take({event::attribute, found.name}, other::attribute);
             attribute_prefix(found);
-            strings_.use(found.name);
-            strings_.write(w_, text);
+            put(found.name, {node, nullptr, std::string(text)});
         };
         if (a.nil) attribute_event(*a.nil, options_.lexical_values ? a.nil->value : is_true(*a.nil) ? "true" : "false");
         for (const auto& found : a.others) attribute_event(found, found.value);
@@ -589,8 +623,7 @@ private:
                 case piece::kind::text:
                     take({event::text}, other::text);
                     started = true;
-                    strings_.use(name);
-                    strings_.write(w_, content);
+                    put(name, {node, nullptr, content});
                     break;
                 case piece::kind::entity:
                     take_other(other::entity);
@@ -620,6 +653,8 @@ private:
     const exi_options& options_;
     std::string_view source_;
     bit_writer& w_;
+    std::vector<std::size_t>& stream_ends_;
+    value_channels<pending> block_{};
     names names_;
     strings strings_;
     std::map<qname, built_in> learned_{};
@@ -631,8 +666,9 @@ private:
 }  // namespace
 
 void encode_body(xml_codec::state& codec, const exi_options& options, std::string_view source,
-                 const pugi::xml_document& document, content what, bit_writer& w) {
-    encoder(codec, options, source, w).run(document, what);
+                 const pugi::xml_document& document, content what, bit_writer& w,
+                 std::vector<std::size_t>& stream_ends) {
+    encoder(codec, options, source, w, stream_ends).run(document, what);
 }
 
 }  // namespace mexido

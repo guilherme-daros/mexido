@@ -43,6 +43,12 @@ struct exi_options {
     bool strict = false;        // smaller, but only for what the schema declares
     bool byte_aligned = false;  // every number takes whole bytes
 
+    // Groups similar values and applies DEFLATE, or leaves that to someone else, such as HTTP. These
+    // two and byte_aligned exclude each other.
+    bool compression = false;
+    bool pre_compression = false;
+    std::uint32_t block_size = 1'000'000;  // values that are grouped at a time; takes memory on both sides
+
     // What else to keep of a document. Strict EXI cannot, except for lexical_values.
     bool comments = false;
     bool processing_instructions = false;

@@ -90,6 +90,9 @@ public:
 
     constexpr std::size_t remaining() const { return in_.size() * 8 - position_; }
 
+    /// The bytes that nothing has been read from yet.
+    constexpr std::span<const std::uint8_t> rest() const { return in_.subspan((position_ + 7) / 8); }
+
     /// Like that of bit_writer. The bits that get skipped may have any value.
     constexpr void align_to_bytes() {
         position_ = (position_ + 7) / 8 * 8;

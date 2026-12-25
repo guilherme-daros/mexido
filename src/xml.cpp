@@ -6,6 +6,7 @@
 #include <format>
 
 #include "codec_state.hpp"
+#include "deflate.hpp"
 
 namespace mexido {
 namespace {
@@ -102,20 +103,27 @@ std::string to_xml(const exi_options& o, content what, bool informed, bool has_g
     } else if (o.schema_id) {
         id = std::format("<schemaId xmlns:i=\"{}\" i:nil=\"true\"/>", xsi);
     }
-    const auto uncommon = (o.byte_aligned ? "<alignment><byte/></alignment>" : "") +
+    const auto uncommon = group("alignment", flag(o.byte_aligned, "byte") + flag(o.pre_compression, "pre-compress")) +
                           number(o.value_max_length, "valueMaxLength") +
                           number(o.value_partition_capacity, "valuePartitionCapacity");
     const auto preserve = flag(o.dtd, "dtd") + flag(o.prefixes, "prefixes") + flag(o.lexical_values, "lexicalValues") +
                           flag(o.comments, "comments") + flag(o.processing_instructions, "pis");
+    const auto block_size = has_channels(o) && o.block_size != exi_options{}.block_size
+                                ? std::format("<blockSize>{}</blockSize>", o.block_size)
+                                : "";
     return std::format("<header xmlns=\"http://www.w3.org/2009/exi\">{}{}{}</header>",
-                       group("lesscommon", group("uncommon", uncommon) + group("preserve", preserve)),
-                       group("common", flag(what == content::fragment, "fragment") + id), flag(o.strict, "strict"));
+                       group("lesscommon", group("uncommon", uncommon) + group("preserve", preserve) + block_size),
+                       group("common", flag(o.compression, "compression") + flag(what == content::fragment, "fragment") + id), flag(o.strict, "strict"));
 }
 
 void check_options(const exi_options& o) {
     if (o.strict && (o.comments || o.processing_instructions || o.dtd || o.prefixes)) {
         throw schema_error("strict EXI cannot keep comments, processing instructions, the DTD or prefixes");
     }
+    if (o.byte_aligned + o.compression + o.pre_compression > 1) {
+        throw schema_error("EXI can be byte-aligned, compressed or prepared for compression, but only one of them");
+    }
+    if (o.block_size == 0) throw schema_error("a block needs at least one value");
     if (o.schema_id && !is_xml_text(*o.schema_id)) throw schema_error("the schema id contains a character that XML does not allow");
 }
 
@@ -154,7 +162,8 @@ void write_header(bit_writer& w, xml_codec::state& codec, const exi_options& opt
     const auto text = to_xml(options, what, informed, has_globals);
     pugi::xml_document document;
     document.load_buffer(text.data(), text.size(), pugi::parse_ws_pcdata, pugi::encoding_utf8);
-    encode_body(codec, header_options(), text, document, content::document, w);
+    std::vector<std::size_t> not_compressed;
+    encode_body(codec, header_options(), text, document, content::document, w, not_compressed);
 }
 
 header read_options(xml_codec::state& codec, bit_reader& r) {
@@ -167,9 +176,6 @@ header read_options(xml_codec::state& codec, bit_reader& r) {
     const auto uncommon = child(child(root, "lesscommon"), "uncommon");
     const auto preserve = child(child(root, "lesscommon"), "preserve");
     const auto common = child(root, "common");
-    if (child(common, "compression") || child(child(uncommon, "alignment"), "pre-compress")) {
-        throw document_error("compressed EXI is not supported");
-    }
     if (child(uncommon, "selfContained")) throw document_error("self-contained elements are not supported");
     if (child(uncommon, "datatypeRepresentationMap")) {
         throw document_error("the header changes how types are represented, which is not supported");
@@ -181,7 +187,11 @@ header read_options(xml_codec::state& codec, bit_reader& r) {
     header out{{}, child(common, "fragment") ? content::fragment : content::document, &codec};
     auto& o = out.options;
     o.strict = !!child(root, "strict");
-    o.byte_aligned = !!child(uncommon, "alignment");
+    o.compression = !!child(common, "compression");
+    if (o.compression && child(uncommon, "alignment")) throw document_error("the header asks for two alignments");
+    o.byte_aligned = !!child(child(uncommon, "alignment"), "byte");
+    o.pre_compression = !!child(child(uncommon, "alignment"), "pre-compress");
+    if (const auto size = child(child(root, "lesscommon"), "blockSize")) o.block_size = size.text().as_uint();
     o.comments = !!child(preserve, "comments");
     o.processing_instructions = !!child(preserve, "pis");
     o.dtd = !!child(preserve, "dtd");
@@ -277,18 +287,26 @@ std::vector<std::uint8_t> xml_codec::encode(std::string_view xml, content what) 
     if (!root) throw document_error("no root element");
 
     const auto& options = state_->options;
+    std::vector<std::size_t> stream_ends;  // the first is that of the header
     const auto run = [&](bit_writer& w) {
         write_header(w, header_codec(*state_), options, what, state_->informed, !state_->schemas.globals().empty());
-        if (options.byte_aligned) w.align_to_bytes();
-        encode_body(*state_, options, xml, document, what, w);
+        if (is_aligned(options)) w.align_to_bytes();
+        stream_ends.assign(1, w.bytes_written());
+        encode_body(*state_, options, xml, document, what, w, stream_ends);
     };
     for (std::vector<std::uint8_t> out(xml.size() + 256);; out.resize(out.size() * 2)) {
         bit_writer w(out);
         of_the_document([&] { return run(w), 0; });
-        if (w.ok()) {
-            out.resize(w.bytes_written());
-            return out;
+        if (!w.ok()) continue;
+        out.resize(w.bytes_written());
+        if (!options.compression) return out;
+        const std::span<const std::uint8_t> all(out);
+        std::vector<std::uint8_t> compressed(out.begin(), out.begin() + static_cast<std::ptrdiff_t>(stream_ends[0]));
+        for (std::size_t i = 1; i < stream_ends.size(); ++i) {
+            const auto size = stream_ends[i] - stream_ends[i - 1];
+            if (size > 0) deflate(all.subspan(stream_ends[i - 1], size), compressed);
         }
+        return compressed;
     }
 }
 
@@ -304,7 +322,7 @@ std::string xml_codec::decode(std::span<const std::uint8_t> exi, content what, l
         check(r);
         header h{state_->options, what, state_.get()};
         if (first != detail::header) h = read_options(*state_, r);
-        if (h.options.byte_aligned) r.align_to_bytes();
+        if (is_aligned(h.options)) r.align_to_bytes();
         auto out = decode_body(*h.codec, h.options, h.what, form, r);
         if (r.remaining() >= 8) r.fail(errc::trailing_data);
         check(r);

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Simple types whose representation is changed (EXI 7.4), and elements that are self-contained. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:m" targetNamespace="urn:m" elementFormDefault="qualified">
+  <xs:simpleType name="price"><xs:restriction base="xs:decimal"><xs:minInclusive value="0"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="sale"><xs:restriction base="price"><xs:maxInclusive value="9.5"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="percent"><xs:restriction base="xs:unsignedByte"><xs:maxInclusive value="100"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="size"><xs:restriction base="xs:string"><xs:enumeration value="S"/><xs:enumeration value="M"/><xs:enumeration value="L"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="smallSize"><xs:restriction base="size"><xs:enumeration value="S"/><xs:enumeration value="M"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="step"><xs:restriction base="xs:int"><xs:enumeration value="10"/><xs:enumeration value="20"/><xs:enumeration value="-5"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="code"><xs:restriction base="xs:string"><xs:pattern value="[A-C0-9]*"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="flag"><xs:restriction base="xs:boolean"><xs:pattern value="0|1|true"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="numbers"><xs:list itemType="xs:int"/></xs:simpleType>
+  <xs:simpleType name="fewNumbers"><xs:restriction base="numbers"><xs:maxLength value="3"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="either"><xs:union memberTypes="xs:int xs:boolean"/></xs:simpleType>
+  <xs:element name="all"><xs:complexType>
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="decimal" type="xs:decimal"/>
+      <xs:element name="price" type="price"/>
+      <xs:element name="sale" type="sale"/>
+      <xs:element name="own"><xs:simpleType><xs:restriction base="price"/></xs:simpleType></xs:element>
+      <xs:element name="integer" type="xs:integer"/>
+      <xs:element name="int" type="xs:int"/>
+      <xs:element name="percent" type="percent"/>
+      <xs:element name="size" type="size"/>
+      <xs:element name="smallSize" type="smallSize"/>
+      <xs:element name="step" type="step"/>
+      <xs:element name="code" type="code"/>
+      <xs:element name="string" type="xs:string"/>
+      <xs:element name="uri" type="xs:anyURI"/>
+      <xs:element name="any" type="xs:anySimpleType"/>
+      <xs:element name="flag" type="flag"/>
+      <xs:element name="boolean" type="xs:boolean"/>
+      <xs:element name="numbers" type="numbers"/>
+      <xs:element name="fewNumbers" type="fewNumbers"/>
+      <xs:element name="either" type="either"/>
+      <xs:element name="double" type="xs:double"/>
+      <xs:element name="time" type="xs:dateTime"/>
+      <xs:element name="date" type="xs:date"/>
+      <xs:element name="hex" type="xs:hexBinary"/>
+      <xs:element name="base64" type="xs:base64Binary"/>
+      <xs:element name="maybe" type="xs:boolean" nillable="true"/>
+    </xs:choice>
+    <xs:attribute name="at" type="xs:decimal"/>
+  </xs:complexType></xs:element>
+  <!-- Records that can be read on their own. -->
+  <xs:element name="log"><xs:complexType><xs:sequence>
+    <xs:element name="name" type="xs:string" minOccurs="0"/>
+    <xs:element ref="record" minOccurs="0" maxOccurs="unbounded"/>
+    <xs:any namespace="##other" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+  </xs:sequence></xs:complexType></xs:element>
+  <xs:element name="record"><xs:complexType><xs:sequence>
+    <xs:element name="name" type="xs:string"/>
+    <xs:element name="value" type="xs:decimal"/>
+    <xs:element ref="record" minOccurs="0"/>
+  </xs:sequence><xs:attribute name="id" type="xs:int"/></xs:complexType></xs:element>
+</xs:schema>

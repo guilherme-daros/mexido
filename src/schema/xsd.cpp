@@ -142,7 +142,7 @@ std::optional<simple_type> built_in(std::string_view name) {
     const auto is_a = [&](std::string_view other) {
         return name == other || std::ranges::contains(bases, other, &qname::local);
     };
-    simple_type out{.base = kind::string, .name = {std::string(xs), std::string(name)}, .bases = bases};
+    simple_type out{.base = kind::string, .name = {std::string(xs), std::string(name)}, .is_named = true, .bases = bases};
     out.qualified = name == "QName" || name == "NOTATION";
     if (is_a("integer")) {
         out.base = kind::integer;
@@ -171,7 +171,7 @@ std::optional<simple_type> built_in(std::string_view name) {
         out.base = kind::list;
         out.min_length = 1;
         out.members.push_back(std::make_shared<const simple_type>(simple_type{
-            .base = kind::string, .name = {std::string(xs), name == "NMTOKENS" ? "NMTOKEN" : "NCName"},
+            .base = kind::string, .name = {std::string(xs), name == "NMTOKENS" ? "NMTOKEN" : "NCName"}, .is_named = true,
             .bases = built_in_bases(name == "NMTOKENS" ? "NMTOKEN" : "NCName")}));
     }
     constexpr std::pair<std::string_view, date_form> dates[]{
@@ -584,7 +584,9 @@ type_ref schema_set::define(pugi::xml_node node, qname name) {
     type_ref out;
     if (tag(node) == "simpleType") {
         if (!in_progress_.insert(node).second) fail("{}: is derived from itself", name.local);
-        out.simple = std::make_shared<const simple_type>(simple(node, name));
+        auto made = simple(node, name);
+        made.is_named = static_cast<bool>(node.attribute("name"));
+        out.simple = std::make_shared<const simple_type>(std::move(made));
         in_progress_.erase(node);
     } else {
         auto made = std::make_unique<complex_type>();
@@ -687,13 +689,12 @@ simple_type schema_set::simple(pugi::xml_node node, const qname& name) {
     if (tag(how) != "restriction") refuse("{}: unsupported <{}>", name.local, tag(how));
     const auto base = simple_child(how, "base", name);
     if (!base) fail("{}: restriction without a base", name.local);
-    auto out = restricted(*base, how, name);
-    if (how.attribute("base")) out.bases.insert(out.bases.begin(), resolve_attribute(how, "base"));
-    return out;
+    return restricted(*base, how, name);
 }
 
 /// Applies facets.
 simple_type schema_set::restricted(simple_type out, pugi::xml_node restriction, const qname& name) {
+    if (std::exchange(out.is_named, false)) out.bases.insert(out.bases.begin(), out.name);
     out.name = name;
     std::vector<std::string> values, patterns;
     for (const auto facet : children(restriction)) {

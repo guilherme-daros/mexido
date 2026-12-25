@@ -15,6 +15,7 @@
 #include "mexido/xml/codec.hpp"
 #include "schema/grammar.hpp"
 #include "schema/xsd.hpp"
+#include "values/representations.hpp"
 
 namespace mexido::generator {
 
@@ -27,7 +28,7 @@ struct unit {
 
 class emitter {
 public:
-    /// Of the options, message classes know strict, byte_aligned and those about the header.
+    /// Of the options, message classes know strict, byte_aligned, representations and those about the header.
     emitter(std::vector<unit> units, exi_options options);
 
     /// Adds what is wanted from one schema set: complete documents, and elements that are encoded
@@ -66,6 +67,7 @@ private:
     void claim(const schema::qname& name);
 
     value describe(const schema::type_ref& type, const std::string& user);
+    value describe_simple(const schema::simple_type& type, const std::string& user);
     value describe_integer(const schema::simple_type& type) const;
     value nillable(value v, const schema::type_ref& type);
     bool is_replaceable(const schema::type_ref& type);
@@ -86,6 +88,8 @@ private:
     std::vector<unit> units_;
     exi_options options_;
     schema::schema_set* schemas_ = nullptr;     // those being added
+    representations representations_{};          // of the types in them
+    std::set<schema::qname> represented_;        // types of the options that a schema has
     std::map<schema::qname, bool> replaceable_;  // strict EXI: whether xsi:type could change the type
     std::map<std::string, body> bodies_;  // by XML namespace
     std::map<schema::qname, schema::simple_type> enumerations_;

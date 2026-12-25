@@ -60,6 +60,10 @@ expect "t.xsd" 1 generate t.conf
 
 echo "schema missing.xsd" >c.conf
 expect "cannot find the schema missing.xsd" 1 generate c.conf
+printf 'options represent=xs:decimal\n' >c.conf
+expect "c.conf:1: expected: represent=<type>=<representation>" 1 generate c.conf
+printf 'options represent=Wrong=string\nnamespace urn:example:types types types.hpp\nschema %s/types.xsd\nmessage Folder\n' "$library" >c.conf
+expect "no schema has the simple type 'Wrong'" 1 generate c.conf
 echo "nonsense" >c.conf
 expect "c.conf:1: unknown directive" 1 generate c.conf
 expect "cannot read" 1 generate missing.conf
@@ -68,6 +72,9 @@ expect "usage:" 2 generate
 expect "usage:" 2 generate t.conf --wat
 expect "usage:" 2 encode t.xsd
 expect "unexpected argument '--check'" 2 decode t.xsd - --check
+expect "--represent needs" 2 encode t.xsd - --represent xs:decimal
+expect "unexpected argument '--list'" 2 encode t.xsd - --list
+expect "no simple type 'decimal'" 1 encode "$library/library.xsd" - --represent decimal=string
 expect "cannot read missing.xml" 1 encode "$library/library.xsd" missing.xml --hex
 echo "80zz" >text.hex
 expect "not hexadecimal" 1 decode "$library/library.xsd" text.hex --hex

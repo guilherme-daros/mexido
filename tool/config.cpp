@@ -16,6 +16,19 @@ bool matches(std::string_view pattern, std::string_view name) {
     return false;
 }
 
+xml_name read_name(std::string_view text) {
+    if (text.starts_with("xs:")) return {std::string(schema::xs), std::string(text.substr(3))};
+    const auto end = text.starts_with('{') ? text.find('}') : text.npos;
+    if (end == text.npos) return {"", std::string(text)};
+    return {std::string(text.substr(1, end - 1)), std::string(text.substr(end + 1))};
+}
+
+std::optional<type_representation> read_representation(std::string_view text) {
+    const auto at = text.rfind('=');
+    if (at == text.npos) return std::nullopt;
+    return type_representation{read_name(text.substr(0, at)), std::string(text.substr(at + 1))};
+}
+
 config read_config(const std::filesystem::path& file) {
     std::ifstream in(file);
     if (!in) throw schema::schema_error(std::format("cannot read {}", file.string()));
@@ -55,7 +68,11 @@ config read_config(const std::filesystem::path& file) {
                 else if (word == "header") out.options.in_header = true;
                 else if (word == "cookie") out.options.cookie = true;
                 else if (word.starts_with("schema-id=")) out.options.schema_id = word.substr(10);
-                else fail(std::format("message classes do not have the option '{}'", word));
+                else if (word.starts_with("represent=")) {
+                    const auto found = read_representation(word.substr(10));
+                    if (!found) fail("expected: represent=<type>=<representation>");
+                    out.options.representations.push_back(*found);
+                } else fail(std::format("message classes do not have the option '{}'", word));
             }
         } else {
             fail(std::format("unknown directive '{}'", directive));

@@ -48,6 +48,20 @@ keep=(--keep comments,pis,prefixes,lexical --strings)
 [[ $(($(stat -c %s small.exi) * 2)) -lt $(stat -c %s log.exi) ]]
 "$mexido" decode none small.exi | cmp - <("$mexido" decode none log.exi)
 "$mexido" encode none log.xml --pre-compress | "$mexido" decode none - --pre-compress | cmp - <("$mexido" decode none log.exi)
+# Elements that can be read on their own, and types that are written like others.
+echo '<log><line n="1">same</line><line n="2">same</line></log>' >log.xml
+"$mexido" encode none log.xml --contain line --header --strings --out parts.exi
+[[ $("$mexido" decode none parts.exi --list | wc -l) == 2 ]]
+read -r begin size name < <("$mexido" decode none parts.exi --list | tail -1)
+[[ $name == line && $size -gt 0 ]]
+[[ $("$mexido" decode none parts.exi --at "$begin") == '<line n="2">same</line>' ]]
+[[ $("$mexido" decode none parts.exi) == "$(cat log.xml)" ]]
+types=$library/types.xsd
+"$mexido" encode "$types" "$library/values.xml" --represent xs:decimal=string --represent '{urn:example:types}PinType=integer' \
+    --header --out mapped.exi 2>message.txt && exit 1
+grep -q "'0420' cannot be written as a whole number" message.txt
+"$mexido" encode "$types" "$library/values.xml" --represent xs:decimal=string --header --out mapped.exi
+"$mexido" decode "$types" mapped.exi | grep -q '<Price>-1234.0500</Price>'
 ! "$mexido" encode none notes.xml --keep nothing 2>message.txt
 grep -q "cannot keep 'nothing'" message.txt
 ! "$mexido" encode none notes.xml --strict --keep comments --hex 2>message.txt

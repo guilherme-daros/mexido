@@ -52,6 +52,7 @@ enum class other : std::uint8_t {
     attribute,
     untyped_attribute,  // with a value that is not of its type. Never used here
     declaration,        // of a namespace
+    self_contained,
     element,
     text,
     entity,  // a reference to one
@@ -75,7 +76,7 @@ public:
     }
 
 private:
-    std::array<other, 10> events_{};
+    std::array<other, 11> events_{};
     std::size_t count_ = 0;
 };
 
@@ -106,6 +107,7 @@ inline other_events undeclared(const exi_options& o, place where, bool can_end, 
         out.add(other::untyped_attribute);
     }
     if (where == place::first && o.prefixes) out.add(other::declaration);
+    if (where == place::first && o.self_contained) out.add(other::self_contained);
     out.add(other::element);
     out.add(other::text);
     if (o.dtd) out.add(other::entity);
@@ -148,6 +150,7 @@ struct built_in {
             out.add(other::end);
             out.add(other::attribute);
             if (o.prefixes) out.add(other::declaration);
+            if (o.self_contained) out.add(other::self_contained);
         }
         out.add(other::element);
         out.add(other::text);
@@ -283,7 +286,12 @@ void encode_body(xml_codec::state& codec, const exi_options& options, std::strin
                  const pugi::xml_document& document, content what, bit_writer& w,
                  std::vector<std::size_t>& stream_ends);
 
-/// Reads the body of a stream. Throws document_error.
-std::string decode_body(xml_codec::state& codec, const exi_options& options, content what, layout form, bit_reader& r);
+/// Reads the body of a stream. Throws document_error. `found` gets the self-contained elements, with
+/// the number of bytes from their first one to the end of `r` as `begin`.
+std::string decode_body(xml_codec::state& codec, const exi_options& options, content what, layout form, bit_reader& r,
+                        std::vector<self_contained_element>* found = nullptr);
+
+/// The same for a self-contained element, where `r` begins.
+std::string decode_self_contained(xml_codec::state& codec, const exi_options& options, layout form, bit_reader& r);
 
 }  // namespace mexido

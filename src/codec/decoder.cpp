@@ -77,8 +77,9 @@ public:
         : codec_(codec),
           options_(options),
           r_(r),
+          representations_(options.representations, codec.schemas),
           names_(codec.names),
-          strings_(options.value_max_length, options.value_partition_capacity, options.lexical_values),
+          strings_(new_strings()),
           pretty_(form == layout::pretty),
           use_default_(use_default && !options.prefixes),
           known_(known) {}
@@ -95,7 +96,11 @@ public:
         return out;
     }
 
-    std::string run(content what) {
+    /// Notes where self-contained elements are.
+    void list_in(std::vector<self_contained_element>* found) { found_ = found; }
+
+    /// `contained`: a self-contained element, which is a fragment.
+    std::string run(content what, bool contained = false) {
         const auto& roots = codec_.roots(what);
         const bool fragment = what == content::fragment;
         const bool new_line = pretty_;
@@ -117,13 +122,13 @@ public:
             name = root->first;
             p = &codec_.root(name, what);
         } else {
-            if (!roots.codes.empty() || code != 0) fail(to_string(errc::unknown_root));
+            if ((!roots.codes.empty() && !contained) || code != roots.codes.size()) fail(to_string(errc::unknown_root));
             name = read_name(nullptr);
         }
 
         // Without declarations in the stream, they are only known afterwards; they go right after
         // the first name.
-        element e{.name = name, .inherited = use_default_ ? name.uri : ""};
+        element e{.name = name, .inherited = use_default_ ? name.uri : "", .is_contained = contained};
         open(e);
         const auto declared_at = out_.size();
         const auto default_uri = e.inherited;
@@ -161,6 +166,7 @@ private:
     struct element {
         qname name;
         std::string inherited;  // the default namespace inside, unless the stream has the declarations
+        bool is_contained = false;
         std::string tag{};
         // Until the declarations of the element have been read, its prefix is not certain.
         bool has_tag = false;
@@ -198,7 +204,8 @@ private:
     std::string read_now(const value_type& type, const qname& of) {
         strings_.use(of);
         try {
-            auto out = type ? values::read(r_, *type, strings_) : strings_.read(r_);
+            auto out = type ? values::read(r_, *type, strings_, of == xsi_nil ? representations{} : representations_)
+                            : strings_.read(r_);
             check();
             return out;
         } catch (const values::invalid_value& e) {
@@ -579,6 +586,49 @@ private:
         return out;
     }
 
+    // --- elements that can be read on their own
+
+    strings new_strings() const {
+        return {options_.value_max_length, options_.value_partition_capacity, options_.lexical_values};
+    }
+
+    /// A fragment inside of the stream, which knows nothing about the rest (EXI 8.4.3 and 8.5.4.4.1).
+    void contained(element& e) {
+        if (e.is_contained || !e.declared.empty()) fail(errc::invalid_content);
+        e.is_contained = true;
+        const auto& roots = codec_.roots(content::fragment);
+        const auto known = roots.codes.find(e.name);
+        const bool is_known = known != roots.codes.end();
+        auto count = roots.codes.size() + 2;
+        const auto others = outside(options_, false);
+
+        auto names_outside = std::exchange(names_, names(codec_.names));
+        auto strings_outside = std::exchange(strings_, new_strings());
+        auto learned_outside = std::exchange(learned_, {});
+        r_.skip_to_byte();
+        const auto begin = r_.rest().size();
+        const auto number = found_ ? found_->size() : 0;
+        if (found_) found_->push_back({{e.name.uri, e.name.local}, begin, 0});
+        const auto code = read_event(count, others);
+        if (code.what || code.code != (is_known ? known->second : roots.codes.size()) ||
+            (!is_known && read_name(nullptr) != e.name)) {
+            fail("a self-contained element does not have the name of the element that it is in");
+        }
+        if (options_.prefixes) {
+            if (auto prefix = names_.read_prefix(r_, e.name.uri)) e.prefix = std::move(prefix);
+            check();
+        }
+        is_known ? declared(codec_.root(e.name, content::fragment), e) : any(e);
+        if (!is_known && !codec_.informed) ++count;  // as in run()
+        const auto end = read_event(count, others);
+        if (end.what || end.code + 1 != count) fail(errc::trailing_data);
+        r_.skip_to_byte();
+        if (found_) (*found_)[number].size = begin - r_.rest().size();
+        names_ = std::move(names_outside);
+        strings_ = std::move(strings_outside);
+        learned_ = std::move(learned_outside);
+    }
+
     // --- elements that the schema declares. All of these write what follows "<name".
 
     void declared(const particle& p, element& e) {
@@ -599,6 +649,7 @@ private:
         for (;;) {
             auto& g = codec_.grammar_of(type, nil);
             next = read_event(g.at(0).productions.size(), undeclared(options_, g, 0, false, may));
+            if (next.what == other::self_contained && may_declare) return contained(e);
             if (next.what == other::declaration && may_declare) {
                 declaration(e);
                 continue;
@@ -749,6 +800,11 @@ private:
         for (;;) {
             auto& s = started ? g.content : g.start;
             const auto next = read_event(s.known.size(), built_in::events(options_, started));
+            if (next.what == other::self_contained) {
+                if (!may_declare) fail(errc::invalid_content);
+                pretty_ = pretty_outside;
+                return contained(e);
+            }
             if (next.what == other::declaration) {
                 if (!may_declare) fail(errc::invalid_content);
                 declaration(e);
@@ -815,6 +871,7 @@ private:
     xml_codec::state& codec_;
     const exi_options& options_;
     bit_reader& r_;
+    representations representations_;
     names names_;
     strings strings_;
     std::map<qname, built_in> learned_{};
@@ -828,6 +885,8 @@ private:
     std::vector<std::size_t> scopes_{};  // how many bindings there were before each open element
     std::vector<std::string> path_{};
 
+    std::vector<self_contained_element>* found_ = nullptr;
+
     // For compressed EXI only.
     const collected* known_;
     std::size_t next_known_ = 0;
@@ -839,23 +898,38 @@ private:
 
 }  // namespace
 
-std::string decode_body(xml_codec::state& codec, const exi_options& options, content what, layout form, bit_reader& r) {
-    const auto run = [&](bit_reader& from, const collected* known) {
-        const auto start = from;
-        try {
-            return decoder(codec, options, from, form, true, known).run(what);
-        } catch (const default_namespace_in_the_way&) {
-            from = start;
-            return decoder(codec, options, from, form, false, known).run(what);
-        }
+/// `read`: with a decoder. Twice, if the first attempt to do without prefixes does not work out.
+static std::string with_decoder(xml_codec::state& codec, const exi_options& options, layout form, bit_reader& r,
+                                const collected* known, auto read) {
+    const auto start = r;
+    try {
+        decoder d(codec, options, r, form, true, known);
+        return read(d);
+    } catch (const default_namespace_in_the_way&) {
+        r = start;
+        decoder d(codec, options, r, form, false, known);
+        return read(d);
+    }
+}
+
+std::string decode_body(xml_codec::state& codec, const exi_options& options, content what, layout form, bit_reader& r,
+                        std::vector<self_contained_element>* found) {
+    const auto read = [&](decoder& d) {
+        if (found) found->clear();
+        d.list_in(found);
+        return d.run(what);
     };
-    if (!has_channels(options)) return run(r, nullptr);
+    if (!has_channels(options)) return with_decoder(codec, options, form, r, nullptr, read);
     stream_reader in(r.rest(), options.compression);
     const auto known = decoder::collect(codec, options, in, what);
     bit_reader structure(known.structure);
     structure.align_to_bytes();
     r = bit_reader({});  // everything has been read
-    return run(structure, &known);
+    return with_decoder(codec, options, form, structure, &known, read);
+}
+
+std::string decode_self_contained(xml_codec::state& codec, const exi_options& options, layout form, bit_reader& r) {
+    return with_decoder(codec, options, form, r, nullptr, [](decoder& d) { return d.run(content::fragment, true); });
 }
 
 }  // namespace mexido

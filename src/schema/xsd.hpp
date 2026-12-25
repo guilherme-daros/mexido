@@ -77,6 +77,7 @@ struct bound {
 struct simple_type {
     kind base{};
     qname name{};
+    bool is_named = false;       // by the schema. Others are called after their element
     std::vector<qname> bases{};  // named types that this one is derived from, nearest first
     date_form form{};
     wide lo = lowest;  // of an integer

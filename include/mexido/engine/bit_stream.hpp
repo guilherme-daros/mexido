@@ -39,6 +39,9 @@ public:
         aligned_ = true;
     }
 
+    /// Fills up the current byte, but goes on as before.
+    constexpr void skip_to_byte() { position_ = (position_ + 7) / 8 * 8; }
+
     constexpr void bits(std::uint32_t value, unsigned count) {
         if (!ok()) return;
         if (aligned_) {
@@ -98,6 +101,8 @@ public:
         position_ = (position_ + 7) / 8 * 8;
         aligned_ = true;
     }
+
+    constexpr void skip_to_byte() { position_ = (position_ + 7) / 8 * 8; }
 
     /// Returns 0 after a failure.
     constexpr std::uint32_t bits(unsigned count) {

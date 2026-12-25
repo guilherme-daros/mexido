@@ -59,7 +59,7 @@ private:
 /// The state of the tables within one document.
 class names {
 public:
-    explicit names(const name_table& start) : start_(start) {}
+    explicit names(const name_table& start) : start_(&start) {}
 
     void write(bit_writer& w, const schema::qname& name) {
         write_uri(w, name.uri);
@@ -90,7 +90,7 @@ public:
 
     /// When the namespace is known from the grammar.
     void write_local(bit_writer& w, const schema::qname& name) {
-        const auto uri = find(start_.uris_, new_uris_, name.uri);
+        const auto uri = find(start_->uris_, new_uris_, name.uri);
         const auto& start = start_of(uri);
         auto& added = new_locals_[uri];
         const auto known = std::ranges::lower_bound(start, name.local);
@@ -136,7 +136,7 @@ public:
     }
 
     schema::qname read_local(bit_reader& r, const std::string& uri) {
-        const auto which = find(start_.uris_, new_uris_, uri);
+        const auto which = find(start_->uris_, new_uris_, uri);
         const auto& start = start_of(which);
         auto& added = new_locals_[which];
         const auto count = start.size() + added.size();
@@ -174,8 +174,8 @@ public:
 
 private:
     void write_uri(bit_writer& w, const std::string& uri) {
-        const auto found = find(start_.uris_, new_uris_, uri);
-        const auto count = start_.uris_.size() + new_uris_.size();
+        const auto found = find(start_->uris_, new_uris_, uri);
+        const auto count = start_->uris_.size() + new_uris_.size();
         w.bits(static_cast<std::uint32_t>(found == count ? 0 : found + 1), schema::code_width(count + 1));
         if (found != count) return;
         literal(w, uri, 0);
@@ -183,15 +183,15 @@ private:
     }
 
     std::string read_uri(bit_reader& r) {
-        const auto count = start_.uris_.size() + new_uris_.size();
+        const auto count = start_->uris_.size() + new_uris_.size();
         const std::size_t index = r.bits(schema::code_width(count + 1));
         if (index > count) r.fail(errc::value_out_of_range);
         if (!r.ok()) return "";
         if (index > 0) {
-            return index <= start_.uris_.size() ? start_.uris_[index - 1] : new_uris_[index - 1 - start_.uris_.size()];
+            return index <= start_->uris_.size() ? start_->uris_[index - 1] : new_uris_[index - 1 - start_->uris_.size()];
         }
         auto uri = read_literal(r);
-        if (r.ok() && find(start_.uris_, new_uris_, uri) != count) r.fail(errc::invalid_content);
+        if (r.ok() && find(start_->uris_, new_uris_, uri) != count) r.fail(errc::invalid_content);
         new_uris_.push_back(uri);
         return uri;
     }
@@ -205,10 +205,10 @@ private:
 
     const std::vector<std::string>& start_of(std::size_t uri) const {
         static const std::vector<std::string> empty;
-        return uri < start_.locals_.size() ? start_.locals_[uri] : empty;
+        return uri < start_->locals_.size() ? start_->locals_[uri] : empty;
     }
 
-    const name_table& start_;
+    const name_table* start_;
     std::vector<std::string> new_uris_;
     std::map<std::size_t, std::vector<std::string>> new_locals_;  // by the number of the namespace
     std::map<std::string, std::vector<std::string>> prefixes_{    // by namespace (EXI D.2)

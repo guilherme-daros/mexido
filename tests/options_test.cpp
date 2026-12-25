@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <map>
 #include <memory>
@@ -29,6 +30,14 @@ std::vector<std::string> lines_of(const std::string& file) {
     return out;
 }
 
+/// "xs:decimal" or "{namespace}name".
+mexido::xml_name name_of(const std::string& text) {
+    if (text.starts_with("xs:")) return {"http://www.w3.org/2001/XMLSchema", text.substr(3)};
+    const auto end = text.find('}');
+    if (end == text.npos) return {"", text};
+    return {text.substr(1, end - 1), text.substr(end + 1)};
+}
+
 /// The same words as in Options.java.
 exi_options options_of(const std::string& words) {
     exi_options out;
@@ -49,7 +58,13 @@ exi_options options_of(const std::string& words) {
         else if (name == "dtd") out.dtd = true;
         else if (name == "prefixes") out.prefixes = true;
         else if (name == "lexical") out.lexical_values = true;
-        else if (name == "header") out.in_header = true;
+        else if (name == "represent") {
+            const auto at = value.rfind('=');
+            out.representations.push_back({name_of(value.substr(0, at)), value.substr(at + 1)});
+        } else if (name == "contained") {
+            out.self_contained = true;
+            if (!value.empty()) out.self_contained_elements.push_back(name_of(value));
+        } else if (name == "header") out.in_header = true;
         else if (name == "schemaId") out.schema_id = value;
         else if (name == "cookie") out.cookie = true;
         else CHECK(name == "default");
@@ -227,6 +242,138 @@ void check_details(mexido::xml_codec& none, mexido::xml_codec& types, mexido::xm
     refuses(none, from_hex("24455849"), "truncated");  // only a cookie
 }
 
+/// Types that are represented like others, where EXIficient does something else.
+void check_representations(mexido::xml_codec& maps, mexido::xml_codec& none) {
+    const auto all = [](const std::string& inside) { return "<all xmlns=\"urn:m\">" + inside + "</all>"; };
+    const auto hex = [&](const std::string& options, const std::string& xml) {
+        maps.set_options(options_of(options));
+        return to_hex(maps.encode(xml));
+    };
+    // Other types keep their short form.
+    const auto others = all("<percent>50</percent><code>A1</code><flag>1</flag>");
+    CHECK(hex("represent=xs:decimal=string", others) == hex("default", others));
+    check_same(maps, "represent=xs:decimal=string", others);
+    // The types themselves.
+    for (const auto* const how : {"{urn:m}percent=string", "{urn:m}code=string", "{urn:m}flag=string", "xs:double=decimal", "xs:int=decimal",
+                                  "xs:hexBinary=base64Binary", "xs:base64Binary=hexBinary", "{urn:m}step=double"}) {
+        check_same(maps, std::string("strings represent=") + how,
+                   all("<percent>50</percent><code>A1</code><flag>1</flag><double>1500</double><double>-0.015</double><hex>0AFF</hex>"
+                       "<base64>AQID</base64><numbers>1 -2</numbers><step>-5</step>"));
+    }
+    CHECK(hex("represent=xs:hexBinary=base64Binary", all("<hex>0AFF</hex>")) == hex("default", all("<hex>0AFF</hex>")));
+    check_back(maps, "represent=xs:decimal=integer", all("<decimal>5.0</decimal>"), all("<decimal>5</decimal>"));
+    check_back(maps, "represent=xs:decimal=double", all("<decimal>123456789000000000000000</decimal>"), all("<decimal>123456789000000000000000</decimal>"));
+    check_back(maps, "represent=xs:double=string", all("<double> 1.50E0 </double>"), all("<double>1.50E0</double>"));
+    // Nothing changes silently, and limits still hold.
+    check_refused(maps, "represent=xs:decimal=integer", all("<decimal>5.5</decimal>"), "'5.5' cannot be written as a whole number");
+    check_refused(maps, "represent=xs:decimal=double", all("<decimal>1234567890.12345678901</decimal>"), "cannot be written");
+    check_refused(maps, "represent=xs:double=decimal", all("<double>INF</double>"), "cannot be written");
+    check_refused(maps, "represent=xs:double=decimal", all("<double>1E9999</double>"), "cannot be written");
+    check_refused(maps, "represent=xs:string=integer", all("<string>007</string>"), "cannot be written");
+    check_refused(maps, "represent=xs:decimal=string", all("<sale>9.6</sale>"), "not within the limit");
+    check_refused(maps, "represent={urn:m}size=string", all("<size>X</size>"), "enumeration");
+    maps.set_options(options_of("represent=xs:decimal=string"));
+    const auto too_much = maps.encode(all("<price>9.6</price>"));
+    auto as_sale = too_much;
+    as_sale[1] = 0x06;  // the element after <price>
+    try {
+        maps.decode(as_sale);
+        CHECK(false);
+    } catch (const mexido::document_error&) {
+    }
+
+    const auto refused = [&](const std::string& options, const std::string& why) {
+        std::string got = "accepted";
+        try {
+            maps.set_options(options_of(options));
+        } catch (const mexido::schema_error& e) {
+            got = e.what();
+        }
+        if (got.contains(why)) return;
+        ++failures;
+        std::println("{}\n  expected {}\n  got      {}", options, why, got);
+    };
+    refused("represent=xs:decimal=float", "no representation 'float'");
+    refused("represent=xs:decimal=ieeeBinary32", "no representation");
+    refused("represent={urn:m}none=string", "no simple type 'none'");
+    refused("represent=xs:decimal=string represent=xs:decimal=double", "two representations");
+    refused("represent=name=string header", "has no namespace");
+    refused("contained strict", "strict or compressed");
+    refused("contained compress", "strict or compressed");
+    refused("contained pre", "strict or compressed");
+
+    // Without a schema there are no types to represent.
+    none.set_options(options_of("header represent=xs:decimal=string"));
+    CHECK(none.decode(none.encode("<a>1</a>")) == "<a>1</a>");
+    // The header may name a representation that an application made up, here for xs:decimal. That only
+    // matters where it is used.
+    maps.set_options({});
+    CHECK(maps.decode(from_hex("a000380098015d5c9b8e9e011bdddb8d0000060000050019")) == all("<int>5</int>"));
+    try {
+        maps.decode(from_hex("a000380098015d5c9b8e9e011bdddb8d000002000005000019"));
+        CHECK(false);
+    } catch (const mexido::document_error& e) {
+        CHECK(std::string(e.what()).contains("represented as '{urn:x}own', which is not supported"));
+    }
+}
+
+/// Reading elements that stand on their own.
+void check_contained(mexido::xml_codec& maps, mexido::xml_codec& none) {
+    const auto record = [](int id, const std::string& more = "") {
+        return std::format("<record xmlns=\"urn:m\" id=\"{}\"><name>a</name><value>{}</value>{}</record>", id, id, more);
+    };
+    const auto without_namespace = [](std::string text) {
+        for (std::size_t at; (at = text.find(" xmlns=\"urn:m\"")) != text.npos;) text.erase(at, 14);
+        return text;
+    };
+    const auto log = "<log xmlns=\"urn:m\"><name>a</name>" + without_namespace(record(1) + record(2, record(3))) + "</log>";
+    for (const auto* const options : {"contained={urn:m}record", "contained={urn:m}record strings", "contained={urn:m}record bytes strings",
+                                      "contained={urn:m}record header cookie strings bytes", "contained={urn:m}record header prefixes comments strings",
+                                      "contained={urn:m}record header represent=xs:decimal=string"}) {
+        maps.set_options(options_of(options));
+        const auto exi = maps.encode(log);
+        if (maps.options().in_header) maps.set_options({});  // the header says it all
+        const auto found = maps.self_contained_elements(exi);
+        CHECK(found.size() == 3);
+        if (found.size() != 3) continue;
+        for (int i = 0; i < 3; ++i) {
+            const auto& e = found[static_cast<std::size_t>(i)];
+            CHECK((e.name == mexido::xml_name{"urn:m", "record"}));
+            const auto expected = i == 1 ? without_namespace(record(2, record(3))) : without_namespace(record(i + 1));
+            const auto got = maps.decode_element(exi, e.begin);
+            CHECK(same_document(got, "<record xmlns=\"urn:m\"" + expected.substr(7)));
+            // What comes before the element, apart from the header, does not matter. Nor does what follows.
+            auto part = std::vector(exi.begin(), exi.begin() + static_cast<std::ptrdiff_t>(e.begin + e.size));
+            const auto body = std::string(options).contains("header") ? e.begin : 1;
+            std::fill(part.begin() + static_cast<std::ptrdiff_t>(body), part.begin() + static_cast<std::ptrdiff_t>(e.begin), std::uint8_t{0xff});
+            CHECK(maps.decode_element(part, e.begin) == got);
+        }
+        CHECK(found[2].begin > found[1].begin && found[2].begin + found[2].size <= found[1].begin + found[1].size);
+        CHECK(maps.decode_element(exi, found[0].begin, mexido::layout::pretty).contains("\n  <"));
+        const auto fails = [&](std::size_t at) {
+            try {
+                maps.decode_element(exi, at);
+            } catch (const mexido::document_error&) {
+                return true;
+            }
+            return false;
+        };
+        CHECK(fails(exi.size()) && fails(exi.size() + 1) && fails(static_cast<std::size_t>(-1)));
+    }
+    // A namespace that is declared further out comes along.
+    none.set_options(options_of("contained={urn:p}b prefixes"));
+    const auto exi = none.encode("<a xmlns:p=\"urn:p\" xmlns:q=\"urn:q\" xmlns=\"urn:d\"><c xmlns=\"\"><p:b q:k=\"1\"><d/></p:b></c></a>");
+    CHECK(none.decode_element(exi, none.self_contained_elements(exi).at(0).begin) ==
+          "<p:b xmlns:p=\"urn:p\" xmlns:q=\"urn:q\" q:k=\"1\"><d/></p:b>");
+    none.set_options({});
+    try {
+        none.decode_element(exi, 1);
+        CHECK(false);
+    } catch (const mexido::document_error& e) {
+        CHECK(std::string(e.what()).contains("do not allow"));
+    }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -305,8 +452,10 @@ int main(int argc, char** argv) {
         ++failures;
         std::println("{} | {} {}: {}\n  expected {}\n  got      {}\n  decoded  {}", words, name, number, xml, expected, got, back);
     }
-    CHECK(total > 2600 && lost == 10);
+    CHECK(total > 2690 && lost == 10);
     check_details(codec_for("-"), codec_for("+"), codec_for("names"));
+    check_representations(codec_for("maps"), codec_for("-"));
+    check_contained(codec_for("maps"), codec_for("-"));
     std::println("{} documents, {} failures", total, failures);
     return failures != 0;
 }

@@ -3,6 +3,7 @@
 // XML text to EXI and back, with a schema that is loaded at run time. For computers: it
 // allocates and throws. Devices use classes that `mexido generate` wrote. Both give the same bytes.
 
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
@@ -35,6 +36,22 @@ enum class layout : std::uint8_t {
     pretty,  // one element per line, indented; encodes to the same bytes
 };
 
+/// The name of an element or type. `uri` is its namespace.
+struct xml_name {
+    std::string uri{};
+    std::string local{};
+
+    friend bool operator==(const xml_name&, const xml_name&) = default;
+};
+
+/// Writes the values of a simple type, and of those derived from it, like those of another (EXI 7.4).
+struct type_representation {
+    xml_name type{};
+    std::string as{};  // "string", "decimal", "double", "integer", "boolean", "base64Binary", "dateTime", ...
+
+    friend bool operator==(const type_representation&, const type_representation&) = default;
+};
+
 /// How to write EXI, which both sides must agree on (EXI 5.4). The defaults are those of EXI, except
 /// that repeated strings are not numbered: that is what ISO 15118 uses.
 struct exi_options {
@@ -60,7 +77,15 @@ struct exi_options {
     std::uint32_t value_max_length = unlimited;  // of a string that gets a number, in characters
     std::uint32_t value_partition_capacity = 0;
 
+    // Has no effect without a schema, or with lexical_values. Values that would change are refused.
+    std::vector<type_representation> representations{};
+
+    // Allows elements that can be read without what comes before them. Not together with strict,
+    // compression or pre_compression.
+    bool self_contained = false;
+
     // Only for encoding; a decoder understands them anyway.
+    std::vector<xml_name> self_contained_elements{};  // which ones; needs self_contained
     bool in_header = false;                  // tell the other side about all of the above
     std::optional<std::string> schema_id{};  // and, with in_header, which schema it needs
     bool cookie = false;                     // start with "$EXI"
@@ -72,6 +97,15 @@ struct exi_options {
 enum class without_schema : std::uint8_t {
     nothing,    // every value is a string
     xsd_types,  // the types of XML Schema, which documents refer to with xsi:type
+};
+
+/// Where in a stream an element is that can be read on its own.
+struct self_contained_element {
+    xml_name name{};
+    std::size_t begin = 0;  // in bytes
+    std::size_t size = 0;
+
+    friend bool operator==(const self_contained_element&, const self_contained_element&) = default;
 };
 
 /// Not safe to use from several threads at once.
@@ -98,6 +132,14 @@ public:
     /// `what`.
     std::string decode(std::span<const std::uint8_t> exi, content what = content::document,
                        layout form = layout::compact);
+
+    /// Finds all self-contained elements, in the order of the document. Reads all of it.
+    std::vector<self_contained_element> self_contained_elements(std::span<const std::uint8_t> exi,
+                                                                content what = content::document);
+
+    /// Reads just the element that begins there. Needs the start of the stream if that has a header
+    /// with options, but nothing in between.
+    std::string decode_element(std::span<const std::uint8_t> exi, std::size_t begin, layout form = layout::compact);
 
     struct state;  // internal
 

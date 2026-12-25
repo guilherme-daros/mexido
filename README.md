@@ -16,7 +16,7 @@ Both give the same bytes.
 |---|---|
 | XML ⇄ EXI with an XSD loaded at run time | works, for the [XSD features below](#schemas) |
 | Message classes from an XSD | works, for [most of the same](#schemas) |
-| Other [EXI options](#exi-options): strict, byte-aligned, compressed, string tables, preserved items, no schema | work at run time; classes have strict and byte-aligned |
+| Other [EXI options](#exi-options): strict, byte-aligned, compressed, string tables, preserved items, no schema | work at run time; classes have strict, byte-aligned and representations |
 
 [examples/bare_metal](examples/bare_metal) runs message classes on emulated microcontrollers.
 [examples/v2g](examples/v2g) has the ISO 15118-20 messages between electric cars and chargers, a
@@ -85,6 +85,8 @@ Both sides must use the same options, unless the header of the stream tells them
 | `--header` | `in_header` | Writes the options into the header |
 | `--schema-id <id>` | `schema_id` | Names the schema in that header |
 | `--cookie` | `cookie` | Starts the stream with `$EXI` |
+| `--represent <type>=<other>` | `representations` | [Writes values of a type like those of another](#types-that-are-written-like-others) |
+| `--self-contained`, `--contain <element>` | `self_contained`, `self_contained_elements` | Elements that can be [read on their own](#self-contained-elements) |
 
 The defaults are those of ISO 15118: all of them off. EXI itself, and so EXIficient, has `--strings`
 on by default.
@@ -110,7 +112,38 @@ Compression pays off for documents with many similar elements; small messages ca
 compressed bytes differ from those of EXIficient, because there is more than one way to compress, but
 each reads those of the other.
 
-Self-contained elements and datatype representation maps are refused.
+### Types that are written like others
+
+`--represent` chooses how the values of a simple type, and of those derived from it, are written
+(EXI calls this a datatype representation map). `string` keeps the text of a decimal exactly:
+
+```bash
+build/mexido encode prices.xsd prices.xml --represent xs:decimal=string --represent '{urn:shop}size=integer'
+```
+
+A type is `xs:decimal`, `{namespace}name`, or just `name` if it has no namespace. The others to choose from are
+`string`, `boolean`, `decimal`, `double`, `integer`, `base64Binary`, `hexBinary`, `dateTime`, `time`,
+`date`, `gYearMonth`, `gYear`, `gMonthDay`, `gDay` and `gMonth`. A value that would come back as
+another one is refused.
+
+### Self-contained elements
+
+`--contain` writes every element of a name so that it can be read without what comes before it, to
+pick single records out of a large file. `--list` shows where they are, `--at` reads the one that
+begins at a byte:
+
+```bash
+build/mexido encode none log.xml --contain line --header --out log.exi
+build/mexido decode none log.exi --list
+build/mexido decode none log.exi --at 57
+```
+
+```cpp
+mexido::xml_codec codec("log.xsd", {}, {.self_contained = true, .self_contained_elements = {{"urn:log", "line"}}});
+for (const auto& found : codec.self_contained_elements(exi)) codec.decode_element(exi, found.begin);
+```
+
+This costs some bytes for each, and does not work with `--strict` or compression.
 
 ## Message classes
 
@@ -128,6 +161,8 @@ fragment Item                   # elements encoded on their own, as signatures n
 
 A line `options strict byte-aligned header schema-id=<id> cookie`, with any of these words, sets
 [EXI options](#exi-options) for all the classes. They are fixed then: a header with others is refused.
+`represent=<type>=<other>` works there too, and changes the C++ type: `represent=xs:decimal=string`
+makes decimals a `std::string_view`. The limits of the original type are not checked then.
 
 Write `-` for the XML namespace of a schema without one.
 
@@ -201,7 +236,7 @@ Classes also do not check that every required element of an `all` is there.
 | `include/mexido/json` | Messages to JSON and back, for logs and tests |
 | `include/mexido/xml` | XML to EXI and back with a schema at run time, for computers |
 | `src/schema` | XSD to resolved types (`xsd`); types to EXI grammars, step by step for documents (`automaton`) or complete for message classes (`grammar`); characters that a `pattern` allows |
-| `src/values` | Values between text and bits; string tables for values (`strings`) and for names (`names`) |
+| `src/values` | Values between text and bits; string tables for values (`strings`) and for names (`names`); types that are written like others (`representations`) |
 | `src/compression` | DEFLATE, and which values go together (`channels`) |
 | `src/codec` | A whole stream: its header (`xml`) and its body (`encoder`, `decoder`) |
 | `tool/emit.cpp` | Grammars to C++ |
@@ -216,6 +251,11 @@ Classes also do not check that every required element of an `all` is there.
 - **EXI options** default to those of ISO 15118: bit-packed, non-strict, no value string table.
 - **With `--keep dtd`**, references to entities stay references. EXIficient replaces them.
 - **`NOTATION` enumerations** are written as strings, as EXI 7.2 says. EXIficient writes a number.
+- **Representing a type like another** changes only values of that type. EXIficient then also writes
+  other types without their short forms, so the two may differ. It switches to untyped values for
+  those that do not fit, which mexido refuses.
+- **Self-contained elements with `--keep prefixes`** repeat the namespace declarations around them.
+  EXIficient leaves them out, so prefixes inside may mean nothing.
 - **Blocks whose structure takes no bytes**, which small blocks in strict EXI can have, keep their
   values. EXIficient forgets those, and then cannot read its own output.
 - **DEFLATE** is implemented here rather than taken from zlib, to have no other dependency than pugixml.

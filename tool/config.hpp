@@ -7,13 +7,16 @@
 //   schema <file>                         the next lines refer to its target namespace
 //   message <element>...                  complete documents; '*' matches any characters
 //   fragment <element>...                 elements encoded on their own, as signatures need
-//   options <option>...                   of EXI: strict, byte-aligned, header, schema-id=..., cookie
+//   options <option>...                   of EXI: strict, byte-aligned, header, schema-id=..., cookie,
+//                                         and represent=<type>=<representation>
 //
 // Everything after '#' at the start of a word is a comment.
 
 #include <filesystem>
+#include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "emit.hpp"
@@ -35,6 +38,12 @@ struct config {
 };
 
 config read_config(const std::filesystem::path& file);
+
+/// "name", "{namespace}name", or "xs:name" for a type of XML Schema.
+xml_name read_name(std::string_view text);
+
+/// "<type>=<representation>". Null if malformed.
+std::optional<type_representation> read_representation(std::string_view text);
 
 /// Like a shell pattern with only '*'.
 bool matches(std::string_view pattern, std::string_view name);

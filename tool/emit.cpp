@@ -4,6 +4,7 @@
 #include <array>
 #include <format>
 #include <iterator>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <ranges>
@@ -392,7 +393,15 @@ bool emitter::structure(const schema::complex_type& type) {
 std::string emitter::table(const schema::grammar& g, const std::vector<std::string>& fields,
                            const std::vector<std::string>& names, const std::map<int, std::size_t>& numbers) {
     std::vector<std::string> symbols, states, occurrences;
+    const std::size_t most_fields = std::numeric_limits<std::int16_t>::max();
+    const std::size_t most_states = std::numeric_limits<std::uint16_t>::max();
+    if (fields.size() > most_fields || g.states.size() >= most_states) {
+        throw schema_error(std::format("{}: has too many elements and attributes for a class", g.type->name.local));
+    }
+    bool is_wide = false;
     for (const auto& s : g.states) {
+        is_wide = is_wide || s.size() > std::numeric_limits<std::uint8_t>::max() ||
+                  symbols.size() > std::numeric_limits<std::uint16_t>::max();
         states.push_back(std::format("{{{}, {}, {}}}", width(s), s.size(), symbols.size()));
         for (const int symbol : s) {
             const auto number = numbers.find(symbol);
@@ -435,7 +444,7 @@ std::string emitter::table(const schema::grammar& g, const std::vector<std::stri
                        join(fields, ",\n        "));
     out += array("std::string_view", "names", names);
     out += array("mexido::occurs", "occurrences", occurrences);
-    out += array("mexido::state", "states", states);
+    out += array(is_wide ? "mexido::wide_state" : "mexido::state", "states", states);
     out += array("std::int16_t", "symbols", symbols);
     return out + channels + first + "};";
 }

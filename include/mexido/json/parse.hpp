@@ -516,11 +516,12 @@ void json_read_struct(json_reader& r, T& out) {
         } while (r.take(','));
         r.expect('}');
     }
-    [&]<std::size_t... I>(std::index_sequence<I...>) {
-        const bool complete =
-            ((seen[I] || !std::is_same_v<typename G::fields::template at<I>::shape, required>) && ...);
-        if (!complete) r.fail(json_errc::missing);
+    static constexpr auto is_required = []<std::size_t... I>(std::index_sequence<I...>) {
+        return std::array<bool, sizeof...(I)>{std::is_same_v<typename G::fields::template at<I>::shape, required>...};
     }(std::make_index_sequence<G::fields::size>{});
+    for (std::size_t i = 0; i < seen.size(); ++i) {
+        if (is_required[i] && !seen[i]) return r.fail(json_errc::missing);
+    }
 }
 
 }  // namespace detail

@@ -4,6 +4,7 @@
 // unlike the codec itself it allocates.
 
 #include <cstdint>
+#include <initializer_list>
 #include <span>
 #include <string>
 #include <string_view>
@@ -248,7 +249,8 @@ template <class T>
 void json_struct(std::string& out, const T& value) {
     out += '{';
     [&]<std::size_t... I>(std::index_sequence<I...>) {
-        (json_field<I>(out, value), ...);
+        // In order, and without the limit that compilers have for fold expressions.
+        (void)std::initializer_list<int>{(json_field<I>(out, value), 0)...};
     }(std::make_index_sequence<grammar<T>::fields::size>{});
     out += '}';
 }

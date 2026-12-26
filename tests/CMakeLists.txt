@@ -106,8 +106,10 @@ endforeach()
 set(LARGE "${CMAKE_CURRENT_BINARY_DIR}/large")
 set(CHOICES "")
 set(ITEMS "")
+set(LABELS "")
 foreach(i RANGE 299)
   string(APPEND CHOICES "<xs:element name='c${i}' type='xs:int'/>\n")
+  string(APPEND LABELS "<xs:attribute name='a${i}' type='xs:int'/>\n")
 endforeach()
 foreach(i RANGE 369)
   string(APPEND ITEMS "<xs:element name='i${i}' type='xs:int' minOccurs='0'/>\n")
@@ -117,18 +119,23 @@ file(CONFIGURE OUTPUT "${LARGE}/large.xsd" CONTENT "<xs:schema xmlns:xs='http://
 <xs:element name='Large'><xs:complexType><xs:sequence>
   <xs:element name='choice' type='Choice' nillable='true' maxOccurs='unbounded'/>
   <xs:element name='row' type='Row' minOccurs='0'/>
+  <xs:element name='labels' type='Labels' nillable='true' minOccurs='0'/>
 </xs:sequence></xs:complexType></xs:element>
 <xs:complexType name='Choice'><xs:choice>
 @CHOICES@</xs:choice></xs:complexType>
 <xs:complexType name='Row'><xs:sequence>
 @ITEMS@</xs:sequence></xs:complexType>
+<xs:complexType name='Labels'><xs:sequence><xs:element name='last' type='xs:int'/></xs:sequence>
+@LABELS@</xs:complexType>
 </xs:schema>
 " @ONLY)
-foreach(variant plain strict)
+foreach(variant plain strict compress)
   set(OUT "${LARGE}/${variant}")
   set(OPTIONS "")
   if(variant STREQUAL strict)
     set(OPTIONS "options strict byte-aligned\n")
+  elseif(variant STREQUAL compress)
+    set(OPTIONS "options compress\n")
   endif()
   file(CONFIGURE OUTPUT "${OUT}.conf" CONTENT
        "${OPTIONS}namespace urn:large large large.hpp\nschema large.xsd\nmessage Large\n" @ONLY)
@@ -144,6 +151,9 @@ foreach(variant plain strict)
   target_include_directories(large_${variant}_messages PUBLIC "${OUT}/include")
   add_executable(large_${variant}_test large_test.cpp)
   target_link_libraries(large_${variant}_test PRIVATE large_${variant}_messages mexido_xml)
+  if(CMAKE_CXX_COMPILER_ID MATCHES Clang)  # some have this limit for fold expressions
+    target_compile_options(large_${variant}_messages PUBLIC -fbracket-depth=256)
+  endif()
   add_test(NAME large_${variant} COMMAND large_${variant}_test "${LARGE}/large.xsd" ${variant})
 endforeach()
 

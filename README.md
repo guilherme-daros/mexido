@@ -24,7 +24,8 @@ simulated charger and a Python binding.
 
 ## Build
 
-Needs CMake 3.25 and a compiler with `std::expected` (tested: GCC 15, Clang 21). The tool uses
+Needs CMake 3.25 and a compiler with `std::expected` (tested: GCC 15, Clang 21). For classes with more than
+256 messages in one namespace, a Clang with a low limit needs `-fbracket-depth=1024`. The tool uses
 [pugixml](https://pugixml.org), which CMake downloads unless it is installed.
 
 ```bash

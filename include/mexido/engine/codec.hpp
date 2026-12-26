@@ -489,7 +489,13 @@ template <class T, bool Nillable, class W>
 constexpr void encode_struct(W& w, const T& value) {
     using G = grammar<T>;
     std::uint16_t current = first_state<T, Nillable>();
-    encode_fields<0, G::fields::size>(w, value, current);
+    if constexpr (G::fields::size > longest_fold) {
+        encode_fields<0, G::fields::size>(w, value, current);
+    } else {  // not one more function, which would make Clang's code much larger
+        [&]<std::size_t... I>(std::index_sequence<I...>) {
+            (encode_field<I>(w, value, current), ...);
+        }(std::make_index_sequence<G::fields::size>{});
+    }
     encode_event(w, events<G>, current, end_element);
 }
 

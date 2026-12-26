@@ -16,7 +16,7 @@ Both give the same bytes.
 |---|---|
 | XML ⇄ EXI with an XSD loaded at run time | works, for the [XSD features below](#schemas) |
 | Message classes from an XSD | works, for [most of the same](#schemas) |
-| Other [EXI options](#exi-options): strict, byte-aligned, compressed, string tables, preserved items, no schema | work at run time; classes have strict, byte-aligned and representations |
+| Other [EXI options](#exi-options): strict, byte-aligned, compressed, string tables, preserved items, no schema | work at run time; classes have strict, byte-aligned, compression and representations |
 
 [examples/bare_metal](examples/bare_metal) runs message classes on emulated microcontrollers.
 [examples/v2g](examples/v2g) has the ISO 15118-20 messages between electric cars and chargers, a
@@ -161,7 +161,7 @@ message Loan Catalogue          # complete documents; *Req is every element that
 fragment Item                   # elements encoded on their own, as signatures need
 ```
 
-A line `options strict byte-aligned header schema-id=<id> cookie`, with any of these words, sets
+A line `options strict byte-aligned compress pre-compress header schema-id=<id> cookie`, with any of these words, sets
 [EXI options](#exi-options) for all the classes. They are fixed then: a header with others is refused.
 `represent=<type>=<other>` works there too, and changes the C++ type: `represent=xs:decimal=string`
 makes decimals a `std::string_view`. The limits of the original type are not checked then.
@@ -192,6 +192,27 @@ they point into the arena, so it must outlive the message.
 To encode at compile time, include `mexido/engine/codec.hpp` and the matching `*_grammar.hpp`, and call
 `mexido::encode<library::schema>`.
 
+### Compressed messages
+
+With `options compress` or `pre-compress`, `encode` needs some memory to work in, which it gives back:
+
+```cpp
+std::array<std::byte, 4096> work;
+mexido::arena scratch(work);
+auto size = encode(message, out, scratch);
+```
+
+For `pre-compress` that is a table of the kinds of elements and attributes that have a value: 256
+bytes for up to 16 kinds, 512 for up to 32, and so on. For `compress` it is also 2 KB, and what the
+message takes with `pre-compress`, which can be several times its size without either option, as
+nothing shares a byte. The arena for `decode` needs all that on top of the message, except for the 2 KB.
+Too little of it is the error `arena_full`.
+
+The values of each kind are together in the stream, so a message is gone through once for each of
+them: compression takes several times as long. It uses the codes of DEFLATE that need no
+description, which suits small messages; `mexido encode` makes large ones smaller. Messages with a
+million values or more are refused, and so is another `blockSize`.
+
 ### On a microcontroller
 
 Compile with `-Os -ffunction-sections` and link with `--gc-sections`, which drops the messages that
@@ -200,6 +221,7 @@ are never used. [examples/bare_metal](examples/bare_metal) measures this on Cort
 | Firmware | Flash | Stack to encode / decode | Decoding buffer |
 |---|---|---|---|
 | The library example, both directions, Cortex-M0 | 10 KB | 0.5 / 0.6 KB | 52 bytes |
+| The same classes with compression, one message in both directions, Cortex-M0 | 15 KB | 0.7 / 2.3 KB | 4.2 KB for 12 items |
 | A DC charging session of ISO 15118-20, both directions, Cortex-M4 | 61 KB | 0.4 / 1.8 KB | 3.2 KB |
 
 That includes the test program. Neither has a heap: the firmware would not link if anything
@@ -234,7 +256,7 @@ Classes also do not check that every required element of an `all` is there.
 
 | Path | Contents |
 |---|---|
-| `include/mexido/engine` | All that a device needs: the engine for message classes, and the types they are made of |
+| `include/mexido/engine` | All that a device needs: the engine for message classes (`codec`, and `compressed` for those with compression), and the types they are made of |
 | `include/mexido/json` | Messages to JSON and back, for logs and tests |
 | `include/mexido/xml` | XML to EXI and back with a schema at run time, for computers |
 | `src/schema` | XSD to resolved types (`xsd`); types to EXI grammars, step by step for documents (`automaton`) or complete for message classes (`grammar`); characters that a `pattern` allows |

@@ -73,6 +73,10 @@ printf 'options represent=Wrong=string\nnamespace urn:example:types types types.
 expect "no schema has the simple type 'Wrong'" 1 generate c.conf
 printf 'options represent=xs:decimal=nonsense\nnamespace urn:example:types types types.hpp\nschema %s/types.xsd\nmessage Folder\n' "$library" >c.conf
 expect "EXI has no representation 'nonsense'" 1 generate c.conf
+for options in "compress byte-aligned" "pre-compress byte-aligned" "compress pre-compress"; do
+    printf 'options %s\nnamespace urn:example:types types types.hpp\nschema %s/types.xsd\nmessage Folder\n' "$options" "$library" >c.conf
+    expect "only one of them" 1 generate c.conf
+done
 echo "nonsense" >c.conf
 expect "c.conf:1: unknown directive" 1 generate c.conf
 expect "cannot read" 1 generate missing.conf

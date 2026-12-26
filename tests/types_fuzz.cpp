@@ -26,7 +26,15 @@ void require(bool condition, const char* what) {
 }
 
 auto encode(const types::schema::message& message, std::span<std::uint8_t> out) {
-    return std::visit([&](const auto& m) { return types::encode(m, out); }, message);
+    return std::visit([&](const auto& m) {
+        if constexpr (requires { types::encode(m, out); }) {
+            return types::encode(m, out);
+        } else {  // with compression
+            static std::byte work[2 * buffer_size];
+            mexido::arena arena(work);
+            return types::encode(m, out, arena);
+        }
+    }, message);
 }
 
 void round_trip(const types::schema::message& message, bool must_encode) {

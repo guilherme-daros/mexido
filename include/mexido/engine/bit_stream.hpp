@@ -96,6 +96,8 @@ public:
     /// The bytes that nothing has been read from yet.
     constexpr std::span<const std::uint8_t> rest() const { return in_.subspan((position_ + 7) / 8); }
 
+    constexpr std::size_t bytes_read() const { return (position_ + 7) / 8; }
+
     /// Goes on at that byte, which may be anywhere in the stream.
     constexpr void move_to(std::size_t byte) { position_ = byte * 8; }
 

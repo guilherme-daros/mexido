@@ -10,6 +10,28 @@ if [[ $# -gt 1 ]]; then mkdir -p "$2" && work=$(realpath "$2"); else work=$(mkte
 cd "$work"
 
 "$mexido" generate "$root/tests/library/mexido.conf" --out library
+
+# The same classes with compression, and something to read.
+sed "s|^schema |schema $root/tests/library/|" "$root/tests/library/mexido.conf" >compressed.conf
+echo "options compress" >>compressed.conf
+"$mexido" generate compressed.conf --out compressed
+items=12
+{
+    echo '<Catalogue xmlns="urn:example:library" xmlns:p="urn:example:people">'
+    for ((i = 0; i < items; ++i)); do
+        echo "<Item shelf=\"$((i % 5))\"><Book><Title>The same title</Title><Author><p:Name>Ada</p:Name></Author></Book><Condition>new</Condition></Item>"
+    done
+    echo '</Catalogue>'
+} >catalogue.xml
+exi() { "$mexido" encode "$root/tests/library/library.xsd" catalogue.xml "$@" --hex; }
+{
+    echo "#include <array>"
+    echo "#include <cstdint>"
+    echo "inline constexpr unsigned catalogue_size = $items, catalogue_plain = $(($(exi | tr -d '\n' | wc -c) / 2));"
+    bytes=$(exi --compress | sed 's/../0x&, /g')
+    echo "inline constexpr auto catalogue_exi = std::to_array<std::uint8_t>({$bytes});"
+} >catalogue.hpp
+
 awk -f "$here/session.awk" "$root/examples/v2g/tests/vectors/session.tsv" >session.hpp
 
 emulate() {
@@ -50,6 +72,7 @@ firmware() {
 generated=(library/src/*.cpp library/include)
 firmware library_m0 cortex-m0 256K 16K microbit "$here/library.cpp" "${generated[@]}"
 firmware library_m4 cortex-m4 4M 4M mps2-an386 "$here/library.cpp" "${generated[@]}"
+firmware compressed_m0 cortex-m0 256K 16K microbit "$here/compressed.cpp" "$work" compressed/src/*.cpp compressed/include
 v2g=$root/examples/v2g
 firmware v2g_dc_m4 cortex-m4 4M 4M mps2-an386 "$here/v2g.cpp" "$work" "$v2g/include" \
     "$v2g"/src/v2g/{sap,iso20/common_messages,iso20/dc}_{encode,decode}.cpp

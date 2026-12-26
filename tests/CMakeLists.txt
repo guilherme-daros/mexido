@@ -71,7 +71,7 @@ target_include_directories(options_test PRIVATE ../src)  # for DEFLATE
 add_test(NAME options COMMAND options_test "${CMAKE_CURRENT_SOURCE_DIR}")
 
 # Message classes with other options than those of ISO 15118.
-foreach(variant 1 2 3 4)
+foreach(variant 1 2 3 4 5 6)
   set(OUT "${CMAKE_CURRENT_BINARY_DIR}/options_${variant}")
   set(HEADERS "${OUT}/include/types.hpp" "${OUT}/include/types_grammar.hpp"
               "${OUT}/include/strict.hpp" "${OUT}/include/strict_grammar.hpp")
@@ -88,6 +88,12 @@ foreach(variant 1 2 3 4)
   add_executable(classes_${variant}_test classes_test.cpp)
   target_link_libraries(classes_${variant}_test PRIVATE options_${variant}_messages mexido_xml)
   add_test(NAME classes_${variant} COMMAND classes_${variant}_test "${CMAKE_CURRENT_SOURCE_DIR}/library" ${variant})
+  if(variant GREATER 4)
+    add_executable(compressed_${variant}_test compressed_test.cpp)
+    target_include_directories(compressed_${variant}_test PRIVATE ../src)  # for DEFLATE
+    target_link_libraries(compressed_${variant}_test PRIVATE options_${variant}_messages mexido_xml)
+    add_test(NAME compressed_${variant} COMMAND compressed_${variant}_test "${CMAKE_CURRENT_SOURCE_DIR}/library")
+  endif()
   if(MEXIDO_FUZZ)
     add_executable(types_${variant}_fuzz types_fuzz.cpp)
     target_link_libraries(types_${variant}_fuzz PRIVATE options_${variant}_messages)

@@ -12,6 +12,7 @@ QEMU on the system it uses a Docker image.
 |---|---|---|
 | `library_m0` | micro:bit, Cortex-M0, 256 KB flash, 16 KB RAM | Two messages of `tests/library`, compared with the bytes of EXIficient |
 | `library_m4` | MPS2 AN386, Cortex-M4 | The same |
+| `compressed_m0` | micro:bit | Reads a compressed catalogue of 12 items, writes it and reads it again |
 | `v2g_dc_m4` | MPS2 AN386, Cortex-M4 | Decodes and encodes the 30 messages of a DC charging session with ISO 15118-20 |
 
 The flash figure is the whole program with its small test harness, but without the recorded
@@ -20,6 +21,6 @@ timing, so there are no figures for speed.
 
 | File | Contents |
 |---|---|
-| `library.cpp`, `v2g.cpp` | The programs |
+| `library.cpp`, `compressed.cpp`, `v2g.cpp` | The programs |
 | `board.cpp` | Startup code, output through semihosting, stack measurement |
 | `link.ld` | Memory layout. Refuses constructors that would have to run before `main` |

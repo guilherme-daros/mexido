@@ -146,6 +146,10 @@ struct state {
 inline constexpr std::int16_t end_element = -1;
 inline constexpr std::int16_t opaque_element = -2;
 
+/// For compression, `channels` has the element or attribute that the values of each field belong to, as
+/// a number, or this: the text of an element belongs to the element that it is in.
+inline constexpr std::uint16_t own_channel = 0xffff;
+
 /// Specialised by the generated headers for every struct. In strict EXI, `first` is the state to
 /// start with, and `first_if_nillable` the one for elements that may have xsi:nil.
 template <class T>

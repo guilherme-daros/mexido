@@ -65,6 +65,8 @@ config read_config(const std::filesystem::path& file) {
             for (const std::string_view word : words) {
                 if (word == "strict") out.options.strict = true;
                 else if (word == "byte-aligned") out.options.byte_aligned = true;
+                else if (word == "compress") out.options.compression = true;
+                else if (word == "pre-compress") out.options.pre_compression = true;
                 else if (word == "header") out.options.in_header = true;
                 else if (word == "cookie") out.options.cookie = true;
                 else if (word.starts_with("schema-id=")) out.options.schema_id = word.substr(10);

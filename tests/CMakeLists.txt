@@ -101,5 +101,51 @@ foreach(variant 1 2 3 4 5 6)
   endif()
 endforeach()
 
+# Types with more elements than fit in the small tables. The schema is long but says little, so it is
+# written here.
+set(LARGE "${CMAKE_CURRENT_BINARY_DIR}/large")
+set(CHOICES "")
+set(ITEMS "")
+foreach(i RANGE 299)
+  string(APPEND CHOICES "<xs:element name='c${i}' type='xs:int'/>\n")
+endforeach()
+foreach(i RANGE 369)
+  string(APPEND ITEMS "<xs:element name='i${i}' type='xs:int' minOccurs='0'/>\n")
+endforeach()
+file(CONFIGURE OUTPUT "${LARGE}/large.xsd" CONTENT "<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema'
+    xmlns='urn:large' targetNamespace='urn:large' elementFormDefault='qualified'>
+<xs:element name='Large'><xs:complexType><xs:sequence>
+  <xs:element name='choice' type='Choice' nillable='true' maxOccurs='unbounded'/>
+  <xs:element name='row' type='Row' minOccurs='0'/>
+</xs:sequence></xs:complexType></xs:element>
+<xs:complexType name='Choice'><xs:choice>
+@CHOICES@</xs:choice></xs:complexType>
+<xs:complexType name='Row'><xs:sequence>
+@ITEMS@</xs:sequence></xs:complexType>
+</xs:schema>
+" @ONLY)
+foreach(variant plain strict)
+  set(OUT "${LARGE}/${variant}")
+  set(OPTIONS "")
+  if(variant STREQUAL strict)
+    set(OPTIONS "options strict byte-aligned\n")
+  endif()
+  file(CONFIGURE OUTPUT "${OUT}.conf" CONTENT
+       "${OPTIONS}namespace urn:large large large.hpp\nschema large.xsd\nmessage Large\n" @ONLY)
+  set(HEADERS "${OUT}/include/large.hpp" "${OUT}/include/large_grammar.hpp")
+  set(SOURCES "${OUT}/src/large_encode.cpp" "${OUT}/src/large_decode.cpp")
+  add_custom_command(
+    OUTPUT ${HEADERS} ${SOURCES}
+    COMMAND mexido_tool generate "${OUT}.conf" --out "${OUT}"
+    COMMAND ${CMAKE_COMMAND} -E touch ${HEADERS} ${SOURCES}
+    DEPENDS mexido_tool "${OUT}.conf" "${LARGE}/large.xsd"
+    VERBATIM)
+  mexido_add_messages(large_${variant}_messages ${HEADERS} ${SOURCES})
+  target_include_directories(large_${variant}_messages PUBLIC "${OUT}/include")
+  add_executable(large_${variant}_test large_test.cpp)
+  target_link_libraries(large_${variant}_test PRIVATE large_${variant}_messages mexido_xml)
+  add_test(NAME large_${variant} COMMAND large_${variant}_test "${LARGE}/large.xsd" ${variant})
+endforeach()
+
 # What the generator does not understand must be refused, never guessed.
 add_test(NAME refusals COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/refusals.sh" $<TARGET_FILE:mexido_tool>)

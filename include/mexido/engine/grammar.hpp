@@ -142,6 +142,13 @@ struct state {
     std::uint16_t first;
 };
 
+/// The same for tables that have more events than fit there.
+struct wide_state {
+    std::uint8_t bits;
+    std::uint16_t count;
+    std::uint32_t first;
+};
+
 // Symbols are field indices, or one of these.
 inline constexpr std::int16_t end_element = -1;
 inline constexpr std::int16_t opaque_element = -2;
@@ -171,12 +178,26 @@ using occurrence_t = typename std::conditional_t<
     std::type_identity<std::remove_cvref_t<decltype(std::declval<T&>().*F::member)>>,
     element_of<std::remove_cvref_t<decltype(std::declval<T&>().*F::member)>>>::type;
 
-/// Calls f.template operator()<I>() for the field with run-time index `index`.
+/// Compilers limit how long a fold expression can be. Large types take several.
+inline constexpr std::size_t longest_fold = 128;
+
+/// Calls f.template operator()<I>() for the field with run-time index `index`, from First to Last - 1.
+template <std::size_t First, std::size_t Last, class F>
+constexpr void visit_index(std::size_t index, F&& f) {
+    if constexpr (Last - First > longest_fold) {
+        constexpr std::size_t middle = First + (Last - First) / 2;
+        if (index < middle) return visit_index<First, middle>(index, f);
+        visit_index<middle, Last>(index, f);
+    } else {
+        [&]<std::size_t... I>(std::index_sequence<I...>) {
+            (void)((index == First + I && (f.template operator()<First + I>(), true)) || ...);
+        }(std::make_index_sequence<Last - First>{});
+    }
+}
+
 template <class T, class F>
 constexpr void visit_field(std::size_t index, F&& f) {
-    [&]<std::size_t... I>(std::index_sequence<I...>) {
-        (void)((index == I && (f.template operator()<I>(), true)) || ...);
-    }(std::make_index_sequence<grammar<T>::fields::size>{});
+    visit_index<0, grammar<T>::fields::size>(index, f);
 }
 
 }  // namespace mexido

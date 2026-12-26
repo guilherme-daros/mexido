@@ -75,12 +75,13 @@ constexpr bool next_character(std::string_view& text, std::uint32_t& out) {
 // mostly the number of functions that the compiler makes out of these templates.
 
 /// The part of a grammar that is looked up at run time.
+template <class State>
 struct event_table {
-    const state* states;
+    const State* states;
     const std::int16_t* symbols;
 };
 template <class G>
-inline constexpr event_table events{G::states.data(), G::symbols.data()};
+inline constexpr event_table<typename decltype(G::states)::value_type> events{G::states.data(), G::symbols.data()};
 
 /// The parts of a date_time, as bits.
 enum : unsigned { has_year = 1, has_month = 2, has_day = 4, has_time = 8 };
@@ -107,32 +108,39 @@ constexpr std::uint16_t first_state() {
 
 /// The codes of xsi:nil="true", and of the end of the element.
 struct nil_event {
-    std::uint8_t code;  // of what is not declared
+    std::uint16_t code;      // of what is not declared
+    std::uint16_t end_code;  // comes after the attributes that may occur
     std::uint8_t bits;
     std::uint8_t second_code;
     std::uint8_t second_bits;
-    std::uint16_t end_code;  // comes after the attributes that may occur
     std::uint8_t end_bits;
 };
 template <class T, class Codec, std::uint32_t Attributes>
 constexpr nil_event nil_event_of(or_nil<Codec, Attributes>) {
-    state first{1, 1, 0};
+    std::uint16_t count = 1;
+    std::uint8_t bits = 1;
     bool can_end = false;
     if constexpr (is_structure<Codec>) {
         using G = grammar<T>;
-        first = G::states[0];
-        for (std::size_t i = 0; i < first.count; ++i) can_end = can_end || G::symbols[i] == end_element;
+        count = G::states[0].count;
+        bits = G::states[0].bits;
+        for (std::size_t i = 0; i < count; ++i) can_end = can_end || G::symbols[i] == end_element;
     }
     // EE unless declared, AT(xsi:type), AT(xsi:nil): see undeclared_bits.
-    return {first.count, first.bits, static_cast<std::uint8_t>(can_end ? 1 : 2), undeclared_bits,
-            static_cast<std::uint16_t>(Attributes), static_cast<std::uint8_t>(std::bit_width(Attributes + 1))};
+    return {count, static_cast<std::uint16_t>(Attributes), bits, static_cast<std::uint8_t>(can_end ? 1 : 2),
+            undeclared_bits, static_cast<std::uint8_t>(std::bit_width(Attributes + 1))};
 }
 template <class T, class Codec, std::uint32_t Attributes, bool Replaceable>
 constexpr nil_event nil_event_of(strict_or_nil<Codec, Attributes, Replaceable>) {
-    state first{1, 1, 0};
-    if constexpr (is_structure<Codec>) first = grammar<T>::states[first_state<T, true>()];
-    return {first.count, first.bits, Replaceable, Replaceable,
-            static_cast<std::uint16_t>(Attributes), static_cast<std::uint8_t>(std::bit_width(Attributes))};
+    std::uint16_t count = 1;
+    std::uint8_t bits = 1;
+    if constexpr (is_structure<Codec>) {
+        constexpr auto first = grammar<T>::states[first_state<T, true>()];
+        count = first.count;
+        bits = first.bits;
+    }
+    return {count, static_cast<std::uint16_t>(Attributes), bits, Replaceable, Replaceable,
+            static_cast<std::uint8_t>(std::bit_width(Attributes))};
 }
 
 /// Only lists need this at run time. For other fields `next(1)` is a constant.
@@ -427,9 +435,9 @@ constexpr void encode_content(W& w, const nillable<T>& value, strict_or_nil<Code
     }
 }
 
-template <class W>
-constexpr void encode_event(W& w, const event_table& table, std::uint16_t current, std::int16_t symbol) {
-    const state& s = table.states[current];
+template <class W, class State>
+constexpr void encode_event(W& w, const event_table<State>& table, std::uint16_t current, std::int16_t symbol) {
+    const State& s = table.states[current];
     for (std::uint32_t code = 0; code < s.count; ++code) {
         if (table.symbols[s.first + code] == symbol) return w.bits(code, s.bits);
     }
@@ -464,13 +472,24 @@ constexpr void encode_field(W& w, const T& value, std::uint16_t& current) {
     }
 }
 
+template <std::size_t First, std::size_t Last, class W, class T>
+constexpr void encode_fields(W& w, const T& value, std::uint16_t& current) {
+    if constexpr (Last - First > longest_fold) {
+        constexpr std::size_t middle = First + (Last - First) / 2;
+        encode_fields<First, middle>(w, value, current);
+        encode_fields<middle, Last>(w, value, current);
+    } else {
+        [&]<std::size_t... I>(std::index_sequence<I...>) {
+            (encode_field<First + I>(w, value, current), ...);
+        }(std::make_index_sequence<Last - First>{});
+    }
+}
+
 template <class T, bool Nillable, class W>
 constexpr void encode_struct(W& w, const T& value) {
     using G = grammar<T>;
     std::uint16_t current = first_state<T, Nillable>();
-    [&]<std::size_t... I>(std::index_sequence<I...>) {
-        (encode_field<I>(w, value, current), ...);
-    }(std::make_index_sequence<G::fields::size>{});
+    encode_fields<0, G::fields::size>(w, value, current);
     encode_event(w, events<G>, current, end_element);
 }
 
@@ -785,8 +804,9 @@ void decode_content(D& d, nillable<T>& out, strict_or_nil<Codec, Attributes, Rep
 }
 
 /// Reads an event code and returns the symbol it selects.
-inline std::int16_t decode_event(decoder& d, const event_table& table, std::uint16_t current) {
-    const state& s = table.states[current];
+template <class State>
+std::int16_t decode_event(decoder& d, const event_table<State>& table, std::uint16_t current) {
+    const State& s = table.states[current];
     const std::uint32_t code = d.bits(s.bits);
     if (!d.ok()) return end_element;
     if (code < s.count) {
@@ -825,7 +845,7 @@ std::int16_t decode_field(D& d, T& out, std::uint16_t& current) {
         constexpr std::uint16_t after_one = G::occurrences[I].next(1);
         // Only the items of an xs:all could come again.
         constexpr bool may_repeat = [] {
-            const state& next = G::states[after_one];
+            const auto& next = G::states[after_one];
             for (std::size_t i = 0; i < next.count; ++i) {
                 if (G::symbols[next.first + i] == static_cast<std::int16_t>(I)) return true;
             }

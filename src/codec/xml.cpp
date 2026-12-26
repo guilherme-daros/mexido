@@ -12,6 +12,7 @@ namespace mexido {
 namespace {
 
 constexpr std::string_view cookie = "$EXI";
+constexpr std::string_view exi_namespace = "http://www.w3.org/2009/exi";
 
 /// EXI appendix C, without the types that only name datatypes.
 constexpr std::string_view header_schema = R"(<xs:schema targetNamespace="http://www.w3.org/2009/exi"
@@ -79,7 +80,7 @@ constexpr exi_options header_options() {
 std::string escaped(std::string_view text) {
     std::string out;
     for (const char c : text) {
-        if (c == '&' || c == '<' || c == '\r') {
+        if (c == '&' || c == '<' || c == '"' || c == '\r' || c == '\n' || c == '\t') {
             out += std::format("&#{};", static_cast<int>(c));
         } else {
             out += c;
@@ -103,9 +104,14 @@ std::string to_xml(const exi_options& o, content what, bool informed, bool has_g
     } else if (o.schema_id) {
         id = std::format("<schemaId xmlns:i=\"{}\" i:nil=\"true\"/>", xsi);
     }
+    std::string representations;
+    for (const auto& [type, as] : o.representations) {
+        representations += std::format(
+            "<datatypeRepresentationMap><t:{} xmlns:t=\"{}\"/><{}/></datatypeRepresentationMap>", type.local, escaped(type.uri), as);
+    }
     const auto uncommon = group("alignment", flag(o.byte_aligned, "byte") + flag(o.pre_compression, "pre-compress")) +
-                          number(o.value_max_length, "valueMaxLength") +
-                          number(o.value_partition_capacity, "valuePartitionCapacity");
+                          flag(o.self_contained, "selfContained") + number(o.value_max_length, "valueMaxLength") +
+                          number(o.value_partition_capacity, "valuePartitionCapacity") + representations;
     const auto preserve = flag(o.dtd, "dtd") + flag(o.prefixes, "prefixes") + flag(o.lexical_values, "lexicalValues") +
                           flag(o.comments, "comments") + flag(o.processing_instructions, "pis");
     const auto block_size = has_channels(o) && o.block_size != exi_options{}.block_size
@@ -114,17 +120,6 @@ std::string to_xml(const exi_options& o, content what, bool informed, bool has_g
     return std::format("<header xmlns=\"http://www.w3.org/2009/exi\">{}{}{}</header>",
                        group("lesscommon", group("uncommon", uncommon) + group("preserve", preserve) + block_size),
                        group("common", flag(o.compression, "compression") + flag(what == content::fragment, "fragment") + id), flag(o.strict, "strict"));
-}
-
-void check_options(const exi_options& o) {
-    if (o.strict && (o.comments || o.processing_instructions || o.dtd || o.prefixes)) {
-        throw schema_error("strict EXI cannot keep comments, processing instructions, the DTD or prefixes");
-    }
-    if (o.byte_aligned + o.compression + o.pre_compression > 1) {
-        throw schema_error("EXI can be byte-aligned, compressed or prepared for compression, but only one of them");
-    }
-    if (o.block_size == 0) throw schema_error("a block needs at least one value");
-    if (o.schema_id && !is_xml_text(*o.schema_id)) throw schema_error("the schema id contains a character that XML does not allow");
 }
 
 /// A part of the schema that is not supported only matters to documents that use it, and is only
@@ -166,6 +161,16 @@ void write_header(bit_writer& w, xml_codec::state& codec, const exi_options& opt
     encode_body(codec, header_options(), text, document, content::document, w, not_compressed);
 }
 
+/// The name of an element of the options.
+xml_name name_of(pugi::xml_node node) {
+    const std::string_view name = node.name();
+    const auto colon = name.find(':');
+    const auto prefix = colon == name.npos ? "" : name.substr(0, colon);
+    const auto uri = schema::lookup(node, prefix);
+    std::string text(uri.value_or(""));
+    return {std::move(text), std::string(name.substr(colon + 1))};
+}
+
 header read_options(xml_codec::state& codec, bit_reader& r) {
     const auto xml = decode_body(header_codec(codec), header_options(), content::document, layout::compact, r);
     pugi::xml_document document;
@@ -176,10 +181,6 @@ header read_options(xml_codec::state& codec, bit_reader& r) {
     const auto uncommon = child(child(root, "lesscommon"), "uncommon");
     const auto preserve = child(child(root, "lesscommon"), "preserve");
     const auto common = child(root, "common");
-    if (child(uncommon, "selfContained")) throw document_error("self-contained elements are not supported");
-    if (child(uncommon, "datatypeRepresentationMap")) {
-        throw document_error("the header changes how types are represented, which is not supported");
-    }
     const auto number = [&](const char* name) {
         const auto node = child(uncommon, name);
         return node ? node.text().as_uint() : exi_options::unlimited;
@@ -197,6 +198,21 @@ header read_options(xml_codec::state& codec, bit_reader& r) {
     o.dtd = !!child(preserve, "dtd");
     o.prefixes = !!child(preserve, "prefixes");
     o.lexical_values = !!child(preserve, "lexicalValues");
+    o.self_contained = !!child(uncommon, "selfContained");
+    if (o.self_contained && (o.strict || has_channels(o))) {
+        throw document_error("the header allows self-contained elements, which strict or compressed EXI cannot have");
+    }
+    std::set<std::pair<std::string, std::string>> types;
+    for (const auto node : uncommon.children("datatypeRepresentationMap")) {
+        const auto type = node.first_child(), as = type.next_sibling();
+        type_representation next{name_of(type), name_of(as).local};
+        // One of an application is only a problem where it is used.
+        if (name_of(as).uri != exi_namespace) next.as = std::format("{{{}}}{}", name_of(as).uri, next.as);
+        if (!types.emplace(next.type.uri, next.type.local).second) {
+            throw document_error(std::format("the header has two representations for the type '{}'", next.type.local));
+        }
+        o.representations.push_back(std::move(next));
+    }
     o.value_max_length = number("valueMaxLength");
     o.value_partition_capacity = number("valuePartitionCapacity");
     if (o.strict) o.comments = o.processing_instructions = o.dtd = o.prefixes = false;  // EXI 5.4
@@ -223,6 +239,42 @@ header read_options(xml_codec::state& codec, bit_reader& r) {
 
 }  // namespace
 
+void check_options(const exi_options& o) {
+    if (o.strict && (o.comments || o.processing_instructions || o.dtd || o.prefixes)) {
+        throw schema_error("strict EXI cannot keep comments, processing instructions, the DTD or prefixes");
+    }
+    if (o.byte_aligned + o.compression + o.pre_compression > 1) {
+        throw schema_error("EXI can be byte-aligned, compressed or prepared for compression, but only one of them");
+    }
+    if (o.self_contained && (o.strict || has_channels(o))) {
+        throw schema_error("strict or compressed EXI cannot have self-contained elements");
+    }
+    if (!o.self_contained_elements.empty() && !o.self_contained) {
+        throw schema_error("the options name self-contained elements, but do not allow any");
+    }
+    for (const auto& [uri, local] : o.self_contained_elements) {
+        if (is_xml_name(local) && is_xml_text(uri)) continue;
+        throw schema_error(std::format("'{}' cannot be the name of an element", local));
+    }
+    std::set<std::pair<std::string_view, std::string_view>> types;
+    for (const auto& [type, as] : o.representations) {
+        const auto& [uri, local] = type;
+        if (!is_xml_name(local) || !is_xml_text(uri)) throw schema_error(std::format("'{}' cannot be the name of a type", local));
+        if (!representations::is_known(as)) {
+            throw schema_error(std::format("EXI has no representation '{}'", as));
+        }
+        if (!types.emplace(uri, local).second) {
+            throw schema_error(std::format("two representations for the type '{}'", local));
+        }
+        if ((uri.empty() || uri == exi_namespace) && o.in_header) {
+            throw schema_error(std::format("a header cannot name the type '{}', which has {}", local,
+                                           uri.empty() ? "no namespace" : "the namespace of the header"));
+        }
+    }
+    if (o.block_size == 0) throw schema_error("a block needs at least one value");
+    if (o.schema_id && !is_xml_text(*o.schema_id)) throw schema_error("the schema id contains a character that XML does not allow");
+}
+
 stream_header header_of(const schema::schema_set& schemas, const exi_options& options, content what) {
     check_options(options);
     xml_codec::state codec{schema::schema_set(header_schema)};
@@ -237,9 +289,19 @@ stream_header header_of(const schema::schema_set& schemas, const exi_options& op
     return out;
 }
 
-static std::unique_ptr<xml_codec::state> checked_state(std::unique_ptr<xml_codec::state> state, exi_options options) {
+/// The types in the options must exist: a typing mistake would have no effect otherwise.
+static void set(xml_codec::state& state, exi_options options) {
     check_options(options);
-    state->options = std::move(options);
+    for (const auto& [type, as] : options.representations) {
+        if (state.informed && !state.schemas.find_type({type.uri, type.local}).simple) {
+            throw schema_error(std::format("the schema has no simple type '{}' in the namespace '{}'", type.local, type.uri));
+        }
+    }
+    state.options = std::move(options);
+}
+
+static std::unique_ptr<xml_codec::state> checked_state(std::unique_ptr<xml_codec::state> state, exi_options options) {
+    set(*state, std::move(options));
     return state;
 }
 
@@ -255,10 +317,7 @@ xml_codec::xml_codec(xml_codec&&) noexcept = default;
 xml_codec& xml_codec::operator=(xml_codec&&) noexcept = default;
 
 const exi_options& xml_codec::options() const { return state_->options; }
-void xml_codec::set_options(exi_options options) {
-    check_options(options);
-    state_->options = std::move(options);
-}
+void xml_codec::set_options(exi_options options) { set(*state_, std::move(options)); }
 
 std::vector<std::uint8_t> xml_codec::encode(std::string_view xml, content what) {
     if (xml.contains('\0')) throw document_error("not UTF-8 text: it contains a zero byte");
@@ -310,23 +369,53 @@ std::vector<std::uint8_t> xml_codec::encode(std::string_view xml, content what) 
     }
 }
 
-std::string xml_codec::decode(std::span<const std::uint8_t> exi, content what, layout form) {
-    if (exi.size() >= cookie.size() && std::ranges::equal(exi.first(cookie.size()), cookie, {},
-                                                          [](std::uint8_t b) { return static_cast<char>(b); })) {
-        exi = exi.subspan(cookie.size());
+/// Reads what comes before the body.
+static header read_header(xml_codec::state& codec, bit_reader& r, content what) {
+    const auto start = r.rest().first(std::min(r.rest().size(), cookie.size()));
+    if (std::ranges::equal(start, cookie, {}, [](std::uint8_t b) { return static_cast<char>(b); })) {
+        for (std::size_t i = 0; i < cookie.size(); ++i) r.bits(8);
     }
+    const auto first = r.bits(8);
+    if ((first & ~0x20u) != detail::header) r.fail(errc::bad_header);
+    check(r);
+    if (first == detail::header) return {codec.options, what, &codec};
+    return read_options(codec, r);
+}
+
+static std::string decode_all(xml_codec::state& codec, std::span<const std::uint8_t> exi, content what, layout form,
+                              std::vector<self_contained_element>* found) {
     return of_the_document([&] {
         bit_reader r(exi);
-        const auto first = r.bits(8);
-        if ((first & ~0x20u) != detail::header) r.fail(errc::bad_header);
-        check(r);
-        header h{state_->options, what, state_.get()};
-        if (first != detail::header) h = read_options(*state_, r);
+        const auto h = read_header(codec, r, what);
         if (is_aligned(h.options)) r.align_to_bytes();
-        auto out = decode_body(*h.codec, h.options, h.what, form, r);
+        auto out = decode_body(*h.codec, h.options, h.what, form, r, found);
         if (r.remaining() >= 8) r.fail(errc::trailing_data);
         check(r);
         return out;
+    });
+}
+
+std::string xml_codec::decode(std::span<const std::uint8_t> exi, content what, layout form) {
+    return decode_all(*state_, exi, what, form, nullptr);
+}
+
+std::vector<self_contained_element> xml_codec::self_contained_elements(std::span<const std::uint8_t> exi, content what) {
+    std::vector<self_contained_element> out;
+    decode_all(*state_, exi, what, layout::compact, &out);
+    for (auto& e : out) e.begin = exi.size() - e.begin;
+    return out;
+}
+
+std::string xml_codec::decode_element(std::span<const std::uint8_t> exi, std::size_t begin, layout form) {
+    return of_the_document([&] {
+        bit_reader start(exi);
+        const auto h = read_header(*state_, start, content::document);
+        if (!h.options.self_contained) throw document_error("the options do not allow self-contained elements");
+        if (begin > exi.size()) throw document_error(std::format("there is no element at byte {}, behind the end", begin));
+        bit_reader r(exi);
+        r.move_to(begin);
+        if (is_aligned(h.options)) r.align_to_bytes();
+        return decode_self_contained(*h.codec, h.options, form, r);
     });
 }
 

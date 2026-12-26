@@ -44,6 +44,10 @@ std::string_view without_trailing_zeros(std::string_view digits) {
 
 /// Numbers are converted digit by digit, which would take too long for huge ones.
 constexpr std::size_t max_digits = 5000;
+constexpr std::size_t max_groups = 2373;  // of 7 bits, for that many digits
+
+/// A few bytes of xs:double can stand for a long number. This is more than a double can hold.
+constexpr std::int32_t max_zeros = 400;
 
 void check_size(std::string_view digits) {
     if (digits.size() > max_digits) refuse("numbers with more than {} digits are not supported", max_digits);
@@ -72,7 +76,7 @@ std::string read_unsigned(bit_reader& r) {
         const auto octet = r.bits(8);
         more = (octet & 0x80) != 0;
         groups.push_back(octet & 0x7f);
-        if (groups.size() > max_digits / 3) refuse("numbers with more than {} digits are not supported", max_digits);
+        if (groups.size() > max_groups) refuse("numbers with more than {} digits are not supported", max_digits);
     }
     if (!r.ok()) return "0";
     std::string digits;  // least significant first
@@ -85,6 +89,7 @@ std::string read_unsigned(bit_reader& r) {
         }
         for (; carry != 0; carry /= 10) digits += static_cast<char>('0' + carry % 10);
     }
+    check_size(digits);
     if (digits.empty()) digits = "0";
     std::ranges::reverse(digits);
     return digits;
@@ -607,8 +612,20 @@ std::vector<std::uint32_t> expected_characters(const simple_type& type) {
     return out;
 }
 
-/// Reads anything but an enumeration, without checking the facets.
-std::string read_plain(bit_reader& r, const simple_type& type, strings& table) {
+/// Throws if the type does not allow the text. Does not change it.
+void check_text(const simple_type& type, std::string_view text) {
+    if (type.is_enumeration()) {
+        value_index(type, text);
+        return;
+    }
+    checked(type, text);
+    if (!type.values.empty() && !normalized(type, text)) {
+        refuse("'{}' is not one of the enumeration values", shortened(text));
+    }
+}
+
+/// Reads a value that is not a number in an enumeration, without checking the facets.
+std::string read_plain(bit_reader& r, const simple_type& type, strings& table, const representations& how) {
     switch (type.base) {
         case kind::string:
         case kind::uri:
@@ -650,7 +667,7 @@ std::string read_plain(bit_reader& r, const simple_type& type, strings& table) {
             // The only value of an enumeration takes no bits, so this is just a sane limit.
             if (count > r.remaining() + 0x10000) r.fail(errc::truncated);
             for (std::uint64_t i = 0; r.ok() && i < count; ++i) {
-                const auto item = read(r, *type.members[0], table);
+                const auto item = values::read(r, *type.members[0], table, how);
                 if (r.ok() && (item.empty() || item.find_first_of(white_space) != item.npos)) {
                     refuse("a list item is empty or has white space in it");
                 }
@@ -663,35 +680,8 @@ std::string read_plain(bit_reader& r, const simple_type& type, strings& table) {
     std::unreachable();
 }
 
-}  // namespace
-
-bool needs_prefixes(const simple_type& type) {
-    return type.qualified || std::ranges::any_of(type.members, [](const auto& m) { return needs_prefixes(*m); });
-}
-
-std::optional<std::string> normalized(const simple_type& type, std::string_view text) try {
-    if (type.values.empty() || type.qualified) return checked(type, text);
-    if (type.is_enumeration()) return type.values[value_index(type, text)];
-    const auto value = checked(type, text);  // a list or union
-    for (const auto& allowed : type.values) {
-        if (checked(type, allowed) == value) return value;
-    }
-    return std::nullopt;
-} catch (const invalid_value&) {
-    return std::nullopt;
-}
-
-void write(bit_writer& w, const simple_type& type, std::string_view text, strings& table) {
-    if (type.is_enumeration()) {
-        const auto index = value_index(type, text);
-        if (table.lexical()) return table.write(w, text, expected_characters(type));
-        return w.bits(static_cast<std::uint32_t>(index), schema::code_width(type.values.size()));
-    }
-    checked(type, text);
-    if (!type.values.empty() && !normalized(type, text)) {
-        refuse("'{}' is not one of the enumeration values", shortened(text));
-    }
-    if (table.lexical()) return table.write(w, text, expected_characters(type));
+/// The same for writing.
+void write_plain(bit_writer& w, const simple_type& type, std::string_view text, strings& table, const representations& how) {
     const auto word = trimmed(text);
     switch (type.base) {
         case kind::string:
@@ -733,38 +723,112 @@ void write(bit_writer& w, const simple_type& type, std::string_view text, string
             while (w.ok()) {
                 const auto item = next_word(text);
                 if (item.empty()) return;
-                write(w, *type.members[0], item, table);
+                values::write(w, *type.members[0], item, table, how);
             }
             return;
         }
     }
 }
 
-std::string read(bit_reader& r, const simple_type& type, strings& table) {
-    if (table.lexical()) {
-        auto text = table.read(r, expected_characters(type));
-        if (!r.ok()) return "";
-        if (!is_xml_text(text)) refuse("a string contains a character that XML does not allow");
-        if (type.is_enumeration()) {
-            value_index(type, text);
-        } else {
-            checked(type, text);
-            if (!type.values.empty() && !normalized(type, text)) refuse("not one of the enumeration values");
-        }
-        return text;
+/// What a value of `from` is as text of another type. Only numbers with an exponent look different.
+std::string text_for(const simple_type& to, const simple_type& from, const std::string& text) {
+    const bool is_whole = to.base == kind::integer, has_exponent = from.base == kind::floating;
+    if (from.base == kind::boolean && (is_whole || to.base == kind::decimal || to.base == kind::floating)) {
+        return text == "true" ? "1" : "0";
     }
-    if (type.is_enumeration()) {
+    if (!has_exponent || (!is_whole && to.base != kind::decimal)) return text;
+    const auto f = read_floating(text);
+    if (!f || f->exponent == floating::special) refuse("'{}' is not {}", text, description(to));
+    if (std::abs(f->exponent) > max_zeros) refuse("numbers with an exponent beyond {} are not supported", max_zeros);
+    const bool negative = f->mantissa < 0;
+    auto digits = std::to_string(f->mantissa).substr(negative ? 1 : 0);
+    if (f->exponent >= 0) {
+        digits += std::string(static_cast<std::size_t>(f->exponent), '0');
+    } else {
+        const auto places = static_cast<std::size_t>(-f->exponent);
+        if (digits.size() <= places) digits.insert(0, std::string(places + 1 - digits.size(), '0'));
+        digits.insert(digits.size() - places, ".");
+    }
+    const auto n = read_number(digits).value();
+    return (negative && !(n.whole.empty() && n.fraction.empty()) ? "-" : "") + n.text();
+}
+
+/// The value of `type` that was written as `text` of another type.
+std::string from_other(const simple_type& type, const simple_type& other, const std::string& text) {
+    const auto own = text_for(type, other, text);
+    check_text(type, own);
+    return checked(type, own);
+}
+
+/// The text of a value, already checked, as one of the other type. Refuses what would come back as
+/// something else.
+std::string to_other(const simple_type& type, const simple_type& other, const std::string& value) {
+    try {
+        const auto out = checked(other, text_for(other, type, value));
+        if (from_other(type, other, out) == value) return out;
+    } catch (const invalid_value&) {
+    }
+    refuse("'{}' cannot be written as {}, which the datatype representation map asks for", shortened(value), description(other));
+}
+
+}  // namespace
+
+bool needs_prefixes(const simple_type& type) {
+    return type.qualified || std::ranges::any_of(type.members, [](const auto& m) { return needs_prefixes(*m); });
+}
+
+std::optional<std::string> normalized(const simple_type& type, std::string_view text) try {
+    if (type.values.empty() || type.qualified) return checked(type, text);
+    if (type.is_enumeration()) return type.values[value_index(type, text)];
+    const auto value = checked(type, text);  // a list or union
+    for (const auto& allowed : type.values) {
+        if (checked(type, allowed) == value) return value;
+    }
+    return std::nullopt;
+} catch (const invalid_value&) {
+    return std::nullopt;
+}
+
+void write(bit_writer& w, const simple_type& type, std::string_view text, strings& table, const representations& how) {
+    if (table.lexical()) {
+        check_text(type, text);
+        return table.write(w, text, expected_characters(type));
+    }
+    const auto other = how.instead_of(type);
+    if (type.is_enumeration() && !other) {
+        return w.bits(static_cast<std::uint32_t>(value_index(type, text)), schema::code_width(type.values.size()));
+    }
+    check_text(type, text);
+    if (!other || same_values(type, *other)) return write_plain(w, type, text, table, how);
+    other->base == kind::string ? table.write(w, trimmed(text)) : write_plain(w, *other, to_other(type, *other, checked(type, text)), table, {});
+}
+
+std::string read(bit_reader& r, const simple_type& type, strings& table, const representations& how) {
+    const auto text_as_is = [&](std::string text) {
+        if (!r.ok()) return std::string();
+        if (!is_xml_text(text)) refuse("a string contains a character that XML does not allow");
+        check_text(type, text);
+        return text;
+    };
+    if (table.lexical()) return text_as_is(table.read(r, expected_characters(type)));
+    const auto other = how.instead_of(type);
+    if (type.is_enumeration() && !other) {
         const auto index = r.bits(schema::code_width(type.values.size()));
         if (index >= type.values.size()) r.fail(errc::value_out_of_range);
         return r.ok() ? type.values[index] : "";
     }
-    const auto text = read_plain(r, type, table);
-    if (!r.ok()) return "";
-    if (!is_xml_text(text)) refuse("a string contains a character that XML does not allow");
-    auto value = checked(type, text);
-    if (!type.values.empty() && !normalized(type, text)) refuse("not one of the enumeration values");
-    const bool as_is = type.base == kind::boolean || type.base == kind::any_of || type.base == kind::list;
-    return as_is ? text : value;
+    if (other && !same_values(type, *other)) {
+        if (other->base == kind::string) return std::string(trimmed(text_as_is(table.read(r))));  // like the writer
+        const auto text = read_plain(r, *other, table, {});
+        if (!r.ok()) return "";
+        auto value = from_other(type, *other, checked(*other, text));
+        if (!table.may_expand(value.size())) r.fail(errc::output_full);
+        to_other(type, *other, value);  // like the writer: "00" is not a way to write 0 as xs:hexBinary
+        return value;
+    }
+    const auto text = text_as_is(read_plain(r, type, table, how));
+    const bool as_is = !r.ok() || type.base == kind::boolean || type.base == kind::any_of || type.base == kind::list;
+    return as_is ? text : checked(type, text);
 }
 
 }  // namespace mexido::values

@@ -1,6 +1,6 @@
 // Message classes with other EXI options: the same bytes as the XML codec, which options_test
 // compares with EXIficient. Built once for each of library/options_*.conf.
-// usage: classes_test <folder tests/library> <1 | 2 | 3>
+// usage: classes_test <folder tests/library> <1 | 2 | 3 | 4>
 
 #include <array>
 #include <cstddef>
@@ -63,13 +63,22 @@ int main(int argc, char** argv) {
     if (argc != 3) return 2;
     const std::string folder = argv[1], variant = argv[2];
     mexido::exi_options options;
-    options.strict = variant != "2";
-    options.byte_aligned = variant != "1";
+    options.strict = variant == "1" || variant == "3";
+    options.byte_aligned = variant == "2" || variant == "3";
     if (variant == "3") {
         options.in_header = options.cookie = true;
         options.schema_id = "library";
     }
-    mexido::xml_codec types_codec(folder + "/types.xsd", {}, options), strict_codec(folder + "/strict.xsd", {}, options);
+    if (variant == "4") {
+        const std::string xs = "http://www.w3.org/2001/XMLSchema";
+        options.representations = {{{xs, "decimal"}, "string"}, {{xs, "int"}, "decimal"},
+                                   {{"urn:example:types", "ColorType"}, "string"}, {{xs, "gYear"}, "string"},
+                                   {{xs, "hexBinary"}, "string"}, {{xs, "anySimpleType"}, "string"}};
+    }
+    mexido::xml_codec types_codec(folder + "/types.xsd", {}, options);
+    // This schema does not have all of these types.
+    std::erase_if(options.representations, [](const auto& r) { return !r.type.uri.starts_with("http"); });
+    mexido::xml_codec strict_codec(folder + "/strict.xsd", {}, options);
     for (const auto* const name : {"values", "values_short", "folder", "settings", "settings_full"}) {
         std::ifstream in(folder + "/" + name + ".xml");
         check(types_codec, {std::istreambuf_iterator(in), {}}, [](auto exi, auto& arena) { return types::decode(exi, arena); },

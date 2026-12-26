@@ -39,6 +39,9 @@ public:
         aligned_ = true;
     }
 
+    /// Fills up the current byte, but goes on as before.
+    constexpr void skip_to_byte() { position_ = (position_ + 7) / 8 * 8; }
+
     constexpr void bits(std::uint32_t value, unsigned count) {
         if (!ok()) return;
         if (aligned_) {
@@ -93,11 +96,16 @@ public:
     /// The bytes that nothing has been read from yet.
     constexpr std::span<const std::uint8_t> rest() const { return in_.subspan((position_ + 7) / 8); }
 
+    /// Goes on at that byte, which may be anywhere in the stream.
+    constexpr void move_to(std::size_t byte) { position_ = byte * 8; }
+
     /// Like that of bit_writer. The bits that get skipped may have any value.
     constexpr void align_to_bytes() {
         position_ = (position_ + 7) / 8 * 8;
         aligned_ = true;
     }
+
+    constexpr void skip_to_byte() { position_ = (position_ + 7) / 8 * 8; }
 
     /// Returns 0 after a failure.
     constexpr std::uint32_t bits(unsigned count) {

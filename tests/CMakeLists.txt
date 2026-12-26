@@ -71,7 +71,7 @@ target_include_directories(options_test PRIVATE ../src)  # for DEFLATE
 add_test(NAME options COMMAND options_test "${CMAKE_CURRENT_SOURCE_DIR}")
 
 # Message classes with other options than those of ISO 15118.
-foreach(variant 1 2 3)
+foreach(variant 1 2 3 4)
   set(OUT "${CMAKE_CURRENT_BINARY_DIR}/options_${variant}")
   set(HEADERS "${OUT}/include/types.hpp" "${OUT}/include/types_grammar.hpp"
               "${OUT}/include/strict.hpp" "${OUT}/include/strict_grammar.hpp")

@@ -14,6 +14,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.StringReader;
 import java.nio.file.*;
 import java.util.*;
+import javax.xml.namespace.QName;
 import javax.xml.parsers.SAXParserFactory;
 import org.xml.sax.InputSource;
 
@@ -33,6 +34,12 @@ public class Options {
         return known.get(name);
     }
 
+    /// "xs:decimal" or "{namespace}name".
+    static QName name(String text) {
+        if (text.startsWith("xs:")) return new QName("http://www.w3.org/2001/XMLSchema", text.substring(3));
+        return QName.valueOf(text);
+    }
+
     static String encode(Grammars grammars, String options, String document) {
         try {
             var factory = DefaultEXIFactory.newInstance();
@@ -45,6 +52,9 @@ public class Options {
             }
             var fidelity = words.contains("strict") ? FidelityOptions.createStrict() : FidelityOptions.createDefault();
             factory.setFidelityOptions(fidelity);
+            var types = new ArrayList<QName>();
+            var representations = new ArrayList<QName>();
+            var contained = new ArrayList<QName>();
             for (var word : words) {
                 var value = word.replaceFirst("[^=]*=?", "");
                 switch (word.replaceFirst("=.*", "")) {
@@ -62,6 +72,15 @@ public class Options {
                     case "dtd" -> fidelity.setFidelity(FidelityOptions.FEATURE_DTD, true);
                     case "prefixes" -> fidelity.setFidelity(FidelityOptions.FEATURE_PREFIX, true);
                     case "lexical" -> fidelity.setFidelity(FidelityOptions.FEATURE_LEXICAL_VALUE, true);
+                    case "represent" -> {
+                        int at = value.lastIndexOf('=');
+                        types.add(name(value.substring(0, at)));
+                        representations.add(new QName("http://www.w3.org/2009/exi", value.substring(at + 1)));
+                    }
+                    case "contained" -> {
+                        fidelity.setFidelity(FidelityOptions.FEATURE_SC, true);
+                        if (!value.isEmpty()) contained.add(name(value));
+                    }
                     case "header" -> factory.getEncodingOptions().setOption(EncodingOptions.INCLUDE_OPTIONS);
                     case "cookie" -> factory.getEncodingOptions().setOption(EncodingOptions.INCLUDE_COOKIE);
                     case "schemaId" -> {
@@ -71,6 +90,10 @@ public class Options {
                     default -> throw new IllegalArgumentException(word);
                 }
             }
+            if (!types.isEmpty()) {
+                factory.setDatatypeRepresentationMap(types.toArray(new QName[0]), representations.toArray(new QName[0]));
+            }
+            if (!contained.isEmpty()) factory.setSelfContainedElements(contained.toArray(new QName[0]));
             var out = new ByteArrayOutputStream();
             var exi = new EXIResult(factory);
             exi.setOutputStream(out);

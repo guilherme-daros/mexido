@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <map>
 #include <memory>
@@ -14,6 +15,7 @@
 
 #include "check.hpp"
 #include "compression/deflate.hpp"
+#include "values/strings.hpp"
 #include "xml_promises.hpp"
 
 using mexido::content;
@@ -27,6 +29,14 @@ std::vector<std::string> lines_of(const std::string& file) {
     std::vector<std::string> out;
     for (std::string line; std::getline(in, line);) out.push_back(line);
     return out;
+}
+
+/// "xs:decimal" or "{namespace}name".
+mexido::xml_name name_of(const std::string& text) {
+    if (text.starts_with("xs:")) return {"http://www.w3.org/2001/XMLSchema", text.substr(3)};
+    const auto end = text.find('}');
+    if (end == text.npos) return {"", text};
+    return {text.substr(1, end - 1), text.substr(end + 1)};
 }
 
 /// The same words as in Options.java.
@@ -49,7 +59,13 @@ exi_options options_of(const std::string& words) {
         else if (name == "dtd") out.dtd = true;
         else if (name == "prefixes") out.prefixes = true;
         else if (name == "lexical") out.lexical_values = true;
-        else if (name == "header") out.in_header = true;
+        else if (name == "represent") {
+            const auto at = value.rfind('=');
+            out.representations.push_back({name_of(value.substr(0, at)), value.substr(at + 1)});
+        } else if (name == "contained") {
+            out.self_contained = true;
+            if (!value.empty()) out.self_contained_elements.push_back(name_of(value));
+        } else if (name == "header") out.in_header = true;
         else if (name == "schemaId") out.schema_id = value;
         else if (name == "cookie") out.cookie = true;
         else CHECK(name == "default");
@@ -227,6 +243,227 @@ void check_details(mexido::xml_codec& none, mexido::xml_codec& types, mexido::xm
     refuses(none, from_hex("24455849"), "truncated");  // only a cookie
 }
 
+/// Types that are represented like others, where EXIficient does something else.
+void check_representations(mexido::xml_codec& maps, mexido::xml_codec& none) {
+    const auto all = [](const std::string& inside) { return "<all xmlns=\"urn:m\">" + inside + "</all>"; };
+    const auto hex = [&](const std::string& options, const std::string& xml) {
+        maps.set_options(options_of(options));
+        return to_hex(maps.encode(xml));
+    };
+    // Other types keep their short form.
+    const auto others = all("<percent>50</percent><code>A1</code><flag>1</flag>");
+    CHECK(hex("represent=xs:decimal=string", others) == hex("default", others));
+    check_same(maps, "represent=xs:decimal=string", others);
+    // The types themselves.
+    for (const auto* const how : {"{urn:m}percent=string", "{urn:m}code=string", "{urn:m}flag=string", "xs:double=decimal", "xs:int=decimal",
+                                  "xs:hexBinary=base64Binary", "xs:base64Binary=hexBinary", "{urn:m}step=double"}) {
+        check_same(maps, std::string("strings represent=") + how,
+                   all("<percent>50</percent><code>A1</code><flag>1</flag><double>1500</double><double>-0.015</double><hex>0AFF</hex>"
+                       "<base64>AQID</base64><numbers>1 -2</numbers><step>-5</step>"));
+    }
+    CHECK(hex("represent=xs:hexBinary=base64Binary", all("<hex>0AFF</hex>")) == hex("default", all("<hex>0AFF</hex>")));
+    check_back(maps, "represent=xs:decimal=integer", all("<decimal>5.0</decimal>"), all("<decimal>5</decimal>"));
+    check_back(maps, "represent=xs:decimal=double", all("<decimal>123456789000000000000000</decimal>"), all("<decimal>123456789000000000000000</decimal>"));
+    check_back(maps, "represent=xs:double=string", all("<double> 1.50E0 </double>"), all("<double>1.50E0</double>"));
+    // Nothing changes silently, and limits still hold.
+    check_refused(maps, "represent=xs:decimal=integer", all("<decimal>5.5</decimal>"), "'5.5' cannot be written as a whole number");
+    check_refused(maps, "represent=xs:decimal=double", all("<decimal>1234567890.12345678901</decimal>"), "cannot be written");
+    check_refused(maps, "represent=xs:double=decimal", all("<double>INF</double>"), "cannot be written");
+    check_refused(maps, "represent=xs:double=decimal", all("<double>1E9999</double>"), "cannot be written");
+    check_refused(maps, "represent=xs:string=integer", all("<string>007</string>"), "cannot be written");
+    check_refused(maps, "represent=xs:decimal=string", all("<sale>9.6</sale>"), "not within the limit");
+    check_refused(maps, "represent={urn:m}size=string", all("<size>X</size>"), "enumeration");
+    maps.set_options(options_of("represent=xs:decimal=string"));
+    const auto too_much = maps.encode(all("<price>9.6</price>"));
+    auto as_sale = too_much;
+    as_sale[1] = 0x06;  // the element after <price>
+    try {
+        maps.decode(as_sale);
+        CHECK(false);
+    } catch (const mexido::document_error&) {
+    }
+
+    // Long numbers, which a few bytes can stand for.
+    check_back(maps, "represent=xs:double=decimal", all("<double>1E300</double>"), all("<double>1E300</double>"));
+    check_back(maps, "represent=xs:double=decimal", all("<double>1E-300</double>"), all("<double>1E-300</double>"));
+    check_refused(maps, "represent=xs:double=integer", all("<double>1E4000</double>"), "cannot be written");
+    check_back(maps, "default", all("<integer>" + std::string(5000, '9') + "</integer>"), all("<integer>" + std::string(5000, '9') + "</integer>"));
+    check_refused(maps, "default", all("<integer>" + std::string(5001, '9') + "</integer>"), "5000 digits");
+    maps.set_options(options_of("bytes represent=xs:integer=double"));
+    auto large = maps.encode(all("<integer>1</integer>"));  // ends with the mantissa 1, the exponent 0 and EE twice
+    try {
+        const auto exponent = std::ranges::find_end(large, std::array<std::uint8_t, 4>{0, 1, 0, 0}).begin();
+        CHECK(exponent != large.end());
+        const std::array<std::uint8_t, 2> thousands{0x87, 0x27};
+        large.erase(exponent + 3);
+        large.insert(exponent + 3, thousands.begin(), thousands.end());
+        maps.decode(large);
+        CHECK(false);
+    } catch (const mexido::document_error& e) {
+        CHECK(std::string(e.what()).contains("exponent"));
+    }
+
+    check_same(maps, "represent=xs:boolean=integer", all("<boolean>true</boolean><boolean>false</boolean>"));
+    check_same(maps, "represent=xs:boolean=double", all("<boolean>true</boolean><boolean>false</boolean>"));
+    maps.set_options(options_of("bytes"));
+    auto digits_5001 = maps.encode(all("<integer>1</integer>"));  // ends with the sign, 1 and EE twice
+    const auto one = std::ranges::find(digits_5001.rbegin(), digits_5001.rend(), std::uint8_t{1}).base() - 1;
+    std::vector<std::uint8_t> many(2373, 0xff);
+    many.back() = 0x7f;
+    digits_5001.insert(digits_5001.erase(one), many.begin(), many.end());
+    try {
+        maps.decode(digits_5001);
+        CHECK(false);
+    } catch (const mexido::document_error& e) {
+        CHECK(std::string(e.what()).contains("5000 digits"));
+    }
+
+    // Space around a number means nothing, also if another encoder kept it.
+    maps.set_options(options_of("bytes represent=xs:decimal=string"));
+    auto spaced = maps.encode(all("<decimal>1.50</decimal>"));
+    const auto first_digit = std::ranges::find(spaced, std::uint8_t{'1'});
+    CHECK(first_digit != spaced.end());
+    if (first_digit != spaced.end()) *first_digit = ' ';
+    CHECK(maps.decode(spaced) == all("<decimal>.50</decimal>"));
+
+    // Only what can be written is read: the bytes 00 are the number 0, which has too few digits to be
+    // written as bytes.
+    maps.set_options(options_of("bytes represent=xs:integer=hexBinary"));
+    auto digits = maps.encode(all("<integer>12</integer>"));
+    const auto twelve = std::ranges::find(digits, std::uint8_t{0x12});
+    CHECK(twelve != digits.end());
+    if (twelve != digits.end()) *twelve = 0;
+    try {
+        maps.decode(digits);
+        CHECK(false);
+    } catch (const mexido::document_error&) {
+    }
+
+    const auto refused = [&](const std::string& options, const std::string& why) {
+        std::string got = "accepted";
+        try {
+            maps.set_options(options_of(options));
+        } catch (const mexido::schema_error& e) {
+            got = e.what();
+        }
+        if (got.contains(why)) return;
+        ++failures;
+        std::println("{}\n  expected {}\n  got      {}", options, why, got);
+    };
+    refused("represent=xs:decimal=float", "no representation 'float'");
+    refused("represent=xs:decimal=ieeeBinary32", "no representation");
+    refused("represent={urn:m}none=string", "no simple type 'none'");
+    refused("represent=xs:decimal=string represent=xs:decimal=double", "two representations");
+    refused("represent=name=string header", "has no namespace");
+    refused("represent={http://www.w3.org/2009/exi}a=string header", "the namespace of the header");
+    refused("contained=p:r", "'p:r' cannot be the name of an element");
+    refused("contained strict", "strict or compressed");
+    refused("contained compress", "strict or compressed");
+    refused("contained pre", "strict or compressed");
+
+    // Without a schema there are no types to represent.
+    none.set_options(options_of("header represent=xs:decimal=string"));
+    CHECK(none.decode(none.encode("<a>1</a>")) == "<a>1</a>");
+    // The header may name a representation that an application made up, here for xs:decimal. That only
+    // matters where it is used.
+    maps.set_options({});
+    CHECK(maps.decode(from_hex("a000380098015d5c9b8e9e011bdddb8d0000060000050019")) == all("<int>5</int>"));
+    try {
+        maps.decode(from_hex("a000380098015d5c9b8e9e011bdddb8d000002000005000019"));
+        CHECK(false);
+    } catch (const mexido::document_error& e) {
+        CHECK(std::string(e.what()).contains("represented as '{urn:x}own', which is not supported"));
+    }
+}
+
+/// Reading elements that stand on their own.
+void check_contained(mexido::xml_codec& maps, mexido::xml_codec& none) {
+    const auto record = [](int id, const std::string& more = "") {
+        return std::format("<record xmlns=\"urn:m\" id=\"{}\"><name>a</name><value>{}</value>{}</record>", id, id, more);
+    };
+    const auto without_namespace = [](std::string text) {
+        for (std::size_t at; (at = text.find(" xmlns=\"urn:m\"")) != text.npos;) text.erase(at, 14);
+        return text;
+    };
+    const auto log = "<log xmlns=\"urn:m\"><name>a</name>" + without_namespace(record(1) + record(2, record(3))) + "</log>";
+    for (const auto* const options : {"contained={urn:m}record", "contained={urn:m}record strings", "contained={urn:m}record bytes strings",
+                                      "contained={urn:m}record header cookie strings bytes", "contained={urn:m}record header prefixes comments strings",
+                                      "contained={urn:m}record header represent=xs:decimal=string"}) {
+        maps.set_options(options_of(options));
+        const auto exi = maps.encode(log);
+        if (maps.options().in_header) maps.set_options({});  // the header says it all
+        const auto found = maps.self_contained_elements(exi);
+        CHECK(found.size() == 3);
+        if (found.size() != 3) continue;
+        for (int i = 0; i < 3; ++i) {
+            const auto& e = found[static_cast<std::size_t>(i)];
+            CHECK((e.name == mexido::xml_name{"urn:m", "record"}));
+            const auto expected = i == 1 ? without_namespace(record(2, record(3))) : without_namespace(record(i + 1));
+            const auto got = maps.decode_element(exi, e.begin);
+            CHECK(same_document(got, "<record xmlns=\"urn:m\"" + expected.substr(7)));
+            // What comes before the element, apart from the header, does not matter. Nor does what follows.
+            auto part = std::vector(exi.begin(), exi.begin() + static_cast<std::ptrdiff_t>(e.begin + e.size));
+            const auto body = std::string(options).contains("header") ? e.begin : 1;
+            std::fill(part.begin() + static_cast<std::ptrdiff_t>(body), part.begin() + static_cast<std::ptrdiff_t>(e.begin), std::uint8_t{0xff});
+            CHECK(maps.decode_element(part, e.begin) == got);
+        }
+        CHECK(found[2].begin > found[1].begin && found[2].begin + found[2].size <= found[1].begin + found[1].size);
+        CHECK(maps.decode_element(exi, found[0].begin, mexido::layout::pretty).contains("\n  <"));
+        const auto fails = [&](std::size_t at) {
+            try {
+                maps.decode_element(exi, at);
+            } catch (const mexido::document_error&) {
+                return true;
+            }
+            return false;
+        };
+        CHECK(fails(exi.size()) && fails(exi.size() + 1) && fails(static_cast<std::size_t>(-1)));
+    }
+    // A namespace that is declared further out comes along.
+    none.set_options(options_of("contained={urn:p}b prefixes"));
+    const auto exi = none.encode("<a xmlns:p=\"urn:p\" xmlns:q=\"urn:q\" xmlns=\"urn:d\"><c xmlns=\"\"><p:b q:k=\"1\"><d/></p:b></c></a>");
+    CHECK(none.decode_element(exi, none.self_contained_elements(exi).at(0).begin) ==
+          "<p:b xmlns:p=\"urn:p\" xmlns:q=\"urn:q\" q:k=\"1\"><d/></p:b>");
+    // White space that is kept because of something further out, and references to entities.
+    const auto alone = [&](const std::string& options, const std::string& xml, const std::string& expected) {
+        none.set_options(options_of(options));
+        const auto bytes = none.encode(xml);
+        CHECK(none.decode(bytes) == xml);
+        CHECK(none.decode_element(bytes, none.self_contained_elements(bytes).at(0).begin) == expected);
+    };
+    alone("contained=r", "<a xml:space=\"preserve\"><r> <b/> <b/> </r></a>", "<r> <b/> <b/> </r>");
+    alone("contained=r dtd", "<!DOCTYPE a [<!ENTITY e \"x\">]><a><r>1&e;2</r></a>", "<r>1&e;2</r>");
+    // What repeated strings add up to counts for the whole stream.
+    {
+        mexido::strings outside(mexido::exi_options::unlimited, mexido::exi_options::unlimited, false);
+        const std::string kilobytes(60'000, 'x');
+        const auto repeat = [&](mexido::strings& table) {
+            table.use({"", "a"});
+            std::vector<std::uint8_t> bytes(80'000);
+            mexido::bit_writer w(bytes);
+            mexido::strings writing(mexido::exi_options::unlimited, mexido::exi_options::unlimited, false);
+            writing.use({"", "a"});
+            writing.write(w, kilobytes);
+            for (int i = 0; i < 10'000; ++i) writing.write(w, kilobytes);
+            mexido::bit_reader r(bytes);
+            for (int i = 0; i < 10'001 && r.ok(); ++i) table.read(r);
+            return r.ok();
+        };
+        auto inside = outside.fresh();
+        CHECK(repeat(inside));
+        outside.continue_after(inside);
+        auto next = outside.fresh();
+        CHECK(!repeat(next));
+    }
+    none.set_options({});
+    try {
+        none.decode_element(exi, 1);
+        CHECK(false);
+    } catch (const mexido::document_error& e) {
+        CHECK(std::string(e.what()).contains("do not allow"));
+    }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -305,8 +542,19 @@ int main(int argc, char** argv) {
         ++failures;
         std::println("{} | {} {}: {}\n  expected {}\n  got      {}\n  decoded  {}", words, name, number, xml, expected, got, back);
     }
-    CHECK(total > 2600 && lost == 10);
+    CHECK(total > 2690 && lost == 10);
     check_details(codec_for("-"), codec_for("+"), codec_for("names"));
+    check_representations(codec_for("maps"), codec_for("-"));
+    check_contained(codec_for("maps"), codec_for("-"));
+    for (const auto* const name : {"v", "w"}) {  // the default values are those of the place
+        const auto options = std::string("contained=") + name;
+        check_same(codec_for("defaults"), options, "<d><p><v>1</v><w>3</w></p><q><v>2</v><w/></q></d>");
+        const auto exi = codec_for("defaults").encode("<d><p><v>1</v><w>3</w></p><q><v>2</v><w/></q></d>");
+        const auto found = codec_for("defaults").self_contained_elements(exi);
+        CHECK(found.size() == 2 && codec_for("defaults").decode_element(exi, found.back().begin) ==
+                                       (*name == 'v' ? "<v>2</v>" : "<w/>"));
+        check_refused(codec_for("defaults"), options, "<d><p><v>2</v><w>3</w></p><q><v>2</v><w/></q></d>", "fixed value '1'");
+    }
     std::println("{} documents, {} failures", total, failures);
     return failures != 0;
 }

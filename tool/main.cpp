@@ -11,6 +11,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <optional>
 #include <print>
 #include <ranges>
 #include <set>
@@ -45,6 +46,8 @@ constexpr std::string_view usage =
     "  --hex            the EXI side is hexadecimal text\n"
     "  --fragment       the document is one element on its own, as signatures need it\n"
     "  --pretty         decode only: one element per line, indented\n"
+    "  --list           decode only: where the self-contained elements are: first byte, size, name\n"
+    "  --at <byte>      decode only: just the self-contained element that begins there\n"
     "\n"
     "and the options of EXI, which must be the same on both sides unless there is a --header:\n"
     "  --strict         smaller, but only for what the schema declares\n"
@@ -55,6 +58,10 @@ constexpr std::string_view usage =
     "  --keep <list>    any of comments,pis,dtd,prefixes,lexical (values exactly as they were)\n"
     "  --strings        refer to strings that occurred before by a number\n"
     "  --string-capacity <n>, --string-length <n>    but only the last n, or up to n characters\n"
+    "  --represent <type>=<other>    write values of a type like string, decimal, double, integer, ...\n"
+    "                   A type is xs:decimal, {namespace}name or name\n"
+    "  --self-contained               allow elements that can be read on their own\n"
+    "  --contain <element>            and write these so: {namespace}name or name; can be repeated\n"
     "  --header         encode only: write these options into the header\n"
     "  --schema-id <id> with --header, also which schema it needs\n"
     "  --cookie         encode only: start with $EXI\n"
@@ -94,6 +101,7 @@ struct options {
     std::vector<fs::path> folders{};
     fs::path out{};
     std::set<std::string_view> flags{};
+    std::optional<std::uint32_t> at{};
     mexido::exi_options exi{};
 };
 
@@ -125,6 +133,15 @@ bool read_exi_option(std::string_view arg, auto next, mexido::exi_options& out) 
     } else if (arg == "--string-length") {
         out.value_max_length = number(next().string());
         if (out.value_partition_capacity == 0) out.value_partition_capacity = mexido::exi_options::unlimited;
+    } else if (arg == "--represent") {
+        const auto found = mexido::generator::read_representation(next().string());
+        if (!found) throw usage_error("--represent needs <type>=<representation>");
+        out.representations.push_back(*found);
+    } else if (arg == "--self-contained") {
+        out.self_contained = true;
+    } else if (arg == "--contain") {
+        out.self_contained = true;
+        out.self_contained_elements.push_back(mexido::generator::read_name(next().string()));
     } else if (arg == "--header") {
         out.in_header = true;
     } else if (arg == "--schema-id") {
@@ -160,6 +177,8 @@ options parse(std::span<char* const> args, std::size_t files, const std::set<std
             out.folders.push_back(next());
         } else if (arg == "--out") {
             out.out = next();
+        } else if (arg == "--at" && flags.contains(arg)) {
+            out.at = number(next().string());
         } else if (flags.contains(arg)) {
             out.flags.insert(arg);
         } else if (flags.contains("--hex") && read_exi_option(arg, next, out.exi)) {
@@ -234,14 +253,22 @@ int encode(std::span<char* const> args) {
 }
 
 int decode(std::span<char* const> args) {
-    const auto o = parse(args, 2, {"--hex", "--fragment", "--pretty"});
+    const auto o = parse(args, 2, {"--hex", "--fragment", "--pretty", "--list", "--at"});
     auto codec = make_codec(o);
     auto data = read(o.files[1]);
     if (o.flags.contains("--hex")) data = from_hex(data);
     const std::vector<std::uint8_t> exi(data.begin(), data.end());
     const auto what = o.flags.contains("--fragment") ? mexido::content::fragment : mexido::content::document;
     const auto layout = o.flags.contains("--pretty") ? mexido::layout::pretty : mexido::layout::compact;
-    write(o.out, codec.decode(exi, what, layout) + "\n");
+    if (o.flags.contains("--list")) {
+        std::string lines;
+        for (const auto& [name, begin, size] : codec.self_contained_elements(exi, what)) {
+            lines += std::format("{} {} {}{}\n", begin, size, name.uri.empty() ? "" : "{" + name.uri + "}", name.local);
+        }
+        write(o.out, lines);
+        return 0;
+    }
+    write(o.out, (o.at ? codec.decode_element(exi, *o.at, layout) : codec.decode(exi, what, layout)) + "\n");
     return 0;
 }
 

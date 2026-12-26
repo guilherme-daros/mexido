@@ -143,6 +143,7 @@ bool always_present(const schema::grammar& g, int element) {
 }  // namespace
 
 emitter::emitter(std::vector<unit> units, exi_options options) : units_(std::move(units)), options_(std::move(options)) {
+    check_options(options_);
     for (const auto& u : units_) bodies_[u.uri];
 }
 
@@ -187,7 +188,11 @@ emitter::value emitter::describe(const schema::type_ref& type, const std::string
         forward(t, user);
         return {reference(t.name, user), "mexido::nested", true};
     }
-    const auto& t = *type.simple;
+    return describe_simple(representations_.instead_of(*type.simple).value_or(*type.simple), user);
+}
+
+/// Of a type that is written as itself. The items of a list may not be.
+emitter::value emitter::describe_simple(const schema::simple_type& t, const std::string& user) {
     if (t.is_enumeration()) {
         enumeration(t);
         return {reference(t.name, user),
@@ -338,14 +343,13 @@ bool emitter::structure(const schema::complex_type& type) {
     for (int index = 0; const auto& e : g.elements) {
         const int element = index++;
         if (!e.type) continue;  // opaque: keeps its event code, but has no C++ member
-        auto type_of_member = e.type;
-        if (e.text && !options_.strict && !e.type.simple->is_enumeration()) {
+        const auto of_text = [&] {
+            auto text = representations_.instead_of(*e.type.simple).value_or(*e.type.simple);
             // Empty text would be written as a missing event, which the engine cannot express.
-            auto text = *e.type.simple;
-            text.min_length = std::max(text.min_length, 1u);
-            type_of_member.simple = std::make_shared<const schema::simple_type>(std::move(text));
-        }
-        auto v = describe(type_of_member, xml_name.uri);
+            if (!options_.strict && !text.is_enumeration()) text.min_length = std::max(text.min_length, 1u);
+            return describe_simple(text, xml_name.uri);
+        };
+        auto v = e.text ? of_text() : describe(e.type, xml_name.uri);
         if (e.nillable) v = nillable(std::move(v), e.type);
         auto& [cpp, codec, recursive] = v;
         const bool is_direct = options_.strict && e.type.simple && !e.nillable;
@@ -456,6 +460,10 @@ void emitter::dump_grammar(const schema::grammar& g) {
 void emitter::add(schema::schema_set& schemas, const std::vector<std::string>& messages,
                   const std::vector<std::string>& fragments) {
     schemas_ = &schemas;
+    representations_ = {options_.representations, schemas};
+    for (const auto& [type, as] : options_.representations) {
+        if (schemas.find_type({type.uri, type.local}).simple) represented_.insert({type.uri, type.local});
+    }
     const auto& uri = unit_of({schemas.target_namespace(), "schema"}).uri;
     auto& b = bodies_.at(uri);
     std::vector<particle> elements;
@@ -557,6 +565,10 @@ std::string emitter::declarations(const body& b) {
 }
 
 std::map<std::string, std::string> emitter::files() const {
+    for (const auto& [type, as] : options_.representations) {
+        if (represented_.contains({type.uri, type.local})) continue;
+        throw schema_error(std::format("no schema has the simple type '{}' in the namespace '{}'", type.local, type.uri));
+    }
     std::map<std::string, std::string> out;
     for (const auto& u : units_) {
         const auto& b = bodies_.at(u.uri);

@@ -27,6 +27,17 @@ public:
 
     bool lexical() const { return lexical_; }
 
+    /// An empty table for a part of the stream. What repeated strings may add up to is for all of it:
+    /// hand it back with continue_after().
+    strings fresh() const {
+        strings out(max_length_, capacity_, lexical_);
+        out.repeated_ = repeated_;
+        return out;
+    }
+    /// Counts text that took much less in the stream. Returns false if it gets too much.
+    bool may_expand(std::size_t size) { return (repeated_ += size) <= max_repeated; }
+    void continue_after(const strings& part) { repeated_ = part.repeated_; }
+
     /// The element or attribute that the next strings belong to.
     void use(const schema::qname& name) { local_ = &locals_[name]; }
 
@@ -75,8 +86,7 @@ public:
             if (number == none) r.fail(errc::string_table_hit);
             if (!r.ok()) return "";
             // A few bytes can stand for a long string, again and again.
-            repeated_ += global_[number].text.size();
-            if (repeated_ > max_repeated) r.fail(errc::output_full);
+            if (!may_expand(global_[number].text.size())) r.fail(errc::output_full);
             return r.ok() ? global_[number].text : "";
         }
         auto text = characters.empty() ? read_characters(r, prefix - 2) : read_expected(r, prefix - 2, characters);

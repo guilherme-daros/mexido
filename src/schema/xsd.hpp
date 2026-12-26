@@ -77,6 +77,7 @@ struct bound {
 struct simple_type {
     kind base{};
     qname name{};
+    bool is_named = false;       // by the schema. Others are called after their element
     std::vector<qname> bases{};  // named types that this one is derived from, nearest first
     date_form form{};
     wide lo = lowest;  // of an integer
@@ -137,6 +138,7 @@ struct particle {
     bool nillable = false;
     std::optional<std::string> default_value{};  // also when it is fixed
     bool fixed = false;
+    bool may_have_default = false;  // of several declarations of an element, only some have this default value
     std::optional<namespaces> any{};  // a wildcard, named `wildcard`
     std::string why{};                // without a type: the reason. Not part of comparisons
 

@@ -83,7 +83,20 @@ inline bool check_promises(mexido::xml_codec& codec, std::span<const std::uint8_
     }
     // Options in the header can be others than those of the codec, which would write something else.
     if (!is_xml && tells_options(input)) return true;
-    const auto again = codec.decode(codec.encode(xml, what), what);  // must not throw any more
+    const auto exi = codec.encode(xml, what);  // must not throw any more
+    const auto again = codec.decode(exi, what);
+    if (codec.options().self_contained) {
+        for (const auto& part : codec.self_contained_elements(exi, what)) {
+            const auto one = codec.decode_element(exi, part.begin);
+            const auto alone = exi.begin() + static_cast<std::ptrdiff_t>(part.begin);
+            if (part.size == 0 || part.begin + part.size > exi.size() ||
+                (!codec.options().in_header && !tells_options(exi) &&
+                 one != codec.decode_element(std::vector<std::uint8_t>(exi.begin(), alone + static_cast<std::ptrdiff_t>(part.size)), part.begin))) {
+                std::fprintf(stderr, "a self-contained element does not stand on its own\n  %s\n", one.c_str());
+                std::abort();
+            }
+        }
+    }
     if (!same_document(again, xml)) {
         std::fprintf(stderr, "broken promise\n  %s\n  %s\n", xml.c_str(), again.c_str());
         std::abort();

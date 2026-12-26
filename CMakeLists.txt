@@ -56,7 +56,7 @@ endfunction()
 if(MEXIDO_TOOL)
   add_library(mexido_xml STATIC
               src/schema/automaton.cpp src/schema/grammar.cpp src/schema/pattern.cpp src/schema/xsd.cpp
-              src/values/values.cpp
+              src/values/representations.cpp src/values/values.cpp
               src/compression/deflate.cpp
               src/codec/codec_state.cpp src/codec/decoder.cpp src/codec/encoder.cpp src/codec/xml.cpp)
   target_include_directories(mexido_xml PRIVATE src)

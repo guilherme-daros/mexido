@@ -49,6 +49,13 @@ content "no such type" "<xs:sequence><xs:element name='a' type='Missing'/></xs:s
 content "no such global element" "<xs:sequence><xs:element ref='missing'/></xs:sequence>"
 content "unknown prefix" "<xs:sequence><xs:element name='a' type='q:a'/></xs:sequence>"
 content "same C++ name" "<xs:sequence><xs:element name='aB' type='xs:int'/><xs:element name='a_b' type='xs:int'/></xs:sequence>"
+# An enumeration as text next to attributes, and on its own, is one type.
+echo "<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema' xmlns='urn:t' targetNamespace='urn:t' elementFormDefault='qualified'>
+    <xs:simpleType name='E'><xs:restriction base='xs:string'><xs:enumeration value='a'/></xs:restriction></xs:simpleType>
+    <xs:element name='M'><xs:complexType><xs:sequence><xs:element name='p' type='E'/><xs:element name='q'><xs:complexType>
+    <xs:simpleContent><xs:extension base='E'><xs:attribute name='k' type='E'/></xs:extension></xs:simpleContent>
+    </xs:complexType></xs:element></xs:sequence></xs:complexType></xs:element></xs:schema>" >t.xsd
+"$mexido" generate t.conf --out both
 schema "o.xsd" "<xs:include schemaLocation='o.xsd'/>"
 schema "redefine" "<xs:redefine schemaLocation='o.xsd'/>"
 schema "cannot find imported schema" "<xs:import namespace='urn:o' schemaLocation='o.xsd'/>"
@@ -60,6 +67,12 @@ expect "t.xsd" 1 generate t.conf
 
 echo "schema missing.xsd" >c.conf
 expect "cannot find the schema missing.xsd" 1 generate c.conf
+printf 'options represent=xs:decimal\n' >c.conf
+expect "c.conf:1: expected: represent=<type>=<representation>" 1 generate c.conf
+printf 'options represent=Wrong=string\nnamespace urn:example:types types types.hpp\nschema %s/types.xsd\nmessage Folder\n' "$library" >c.conf
+expect "no schema has the simple type 'Wrong'" 1 generate c.conf
+printf 'options represent=xs:decimal=nonsense\nnamespace urn:example:types types types.hpp\nschema %s/types.xsd\nmessage Folder\n' "$library" >c.conf
+expect "EXI has no representation 'nonsense'" 1 generate c.conf
 echo "nonsense" >c.conf
 expect "c.conf:1: unknown directive" 1 generate c.conf
 expect "cannot read" 1 generate missing.conf
@@ -68,6 +81,9 @@ expect "usage:" 2 generate
 expect "usage:" 2 generate t.conf --wat
 expect "usage:" 2 encode t.xsd
 expect "unexpected argument '--check'" 2 decode t.xsd - --check
+expect "--represent needs" 2 encode t.xsd - --represent xs:decimal
+expect "unexpected argument '--list'" 2 encode t.xsd - --list
+expect "no simple type 'decimal'" 1 encode "$library/library.xsd" - --represent decimal=string
 expect "cannot read missing.xml" 1 encode "$library/library.xsd" missing.xml --hex
 echo "80zz" >text.hex
 expect "not hexadecimal" 1 decode "$library/library.xsd" text.hex --hex

@@ -4,10 +4,13 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <filesystem>
+#include <format>
 #include <fstream>
 #include <map>
 #include <memory>
 #include <print>
+#include <random>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -93,6 +96,52 @@ struct {
     {"attributes", "8043", content::fragment},         // an element that is declared with several types
 };
 
+/// A type that is broken only matters to the documents that use it, however often and in any order.
+void check_broken_types() {
+    const auto path = std::filesystem::temp_directory_path() / std::format("mexido_broken_{}.xsd", std::random_device{}());
+    std::ofstream(path) << R"(<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:m="urn:m" xmlns="urn:t"
+        targetNamespace="urn:t" elementFormDefault="qualified">
+      <xs:import namespace="urn:m"/>
+      <xs:element name="ok" type="xs:decimal"/>
+      <xs:element name="self" type="Self"/>
+      <xs:element name="two"><xs:complexType><xs:sequence>
+        <xs:element name="a" type="A" minOccurs="0"/>
+        <xs:element name="b" type="B" minOccurs="0"/>
+        <xs:element name="c" type="C" minOccurs="0"/>
+      </xs:sequence></xs:complexType></xs:element>
+      <xs:complexType name="A"><xs:sequence><xs:element name="z" type="Missing"/></xs:sequence></xs:complexType>
+      <xs:complexType name="B"><xs:sequence><xs:element ref="m:y"/></xs:sequence></xs:complexType>
+      <xs:complexType name="C"><xs:complexContent><xs:extension base="B"/></xs:complexContent></xs:complexType>
+      <xs:complexType name="Self"><xs:complexContent><xs:extension base="Self"/></xs:complexContent></xs:complexType>
+    </xs:schema>)";
+    mexido::xml_codec codec(path);
+    std::filesystem::remove(path);
+    const std::pair<std::string, std::string> all[]{  // what is said about it, if it cannot be written
+        {"<two xmlns=\"urn:t\"/>", ""},
+        {"<ok xmlns=\"urn:t\">1</ok>", ""},
+        {"<two xmlns=\"urn:t\"><a/></two>", "Missing: no such type"},
+        {"<ok xmlns=\"urn:t\">1</ok>", ""},
+        {"<two xmlns=\"urn:t\"><b/></two>", "y: no such global element"},
+        {"<two xmlns=\"urn:t\"><c/></two>", "y: no such global element"},
+        {"<self xmlns=\"urn:t\"/>", "Self: is derived from itself"},
+        {"<ok xmlns=\"urn:t\">1</ok>", ""},
+    };
+    for (int round = 0; round < 2; ++round) {
+        for (const auto& [document, reason] : all) {
+            std::string error;
+            try {
+                CHECK(codec.decode(codec.encode(document)) == document);
+            } catch (const std::exception& e) {
+                error = e.what();
+            }
+            if (reason.empty() ? !error.empty() : !error.contains(reason)) {
+                ++failures;
+                std::println("{}: '{}' instead of '{}'", document, error, reason);
+            }
+        }
+    }
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -157,6 +206,7 @@ int main(int argc, char** argv) {
         } catch (const mexido::document_error&) {
         }
     }
+    check_broken_types();
     std::println("{} documents", total);
     return failures != 0;
 }

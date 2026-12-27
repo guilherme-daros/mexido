@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Wildcards for other namespaces, and elements that are declared with several types. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:t" targetNamespace="urn:t" elementFormDefault="qualified">
+<!-- Wildcards. -->
+<xs:element name="w"><xs:complexType><xs:sequence><xs:any namespace="##other" processContents="lax" minOccurs="0" maxOccurs="unbounded"/></xs:sequence><xs:anyAttribute namespace="##other" processContents="lax"/></xs:complexType></xs:element>
+<xs:element name="s2"><xs:complexType><xs:sequence><xs:any namespace="##other" processContents="lax" minOccurs="0"/><xs:element name="a" type="xs:int"/></xs:sequence></xs:complexType></xs:element>
+<xs:element name="late"><xs:complexType><xs:attribute name="a" type="xs:int" use="required"/><xs:attribute name="b" type="xs:int"/><xs:attribute name="c" type="xs:int"/><xs:anyAttribute processContents="lax"/></xs:complexType></xs:element>
+<xs:complexType name="Listed"><xs:anyAttribute namespace="##targetNamespace ##local" processContents="lax"/></xs:complexType>
+<xs:element name="wider"><xs:complexType><xs:complexContent><xs:extension base="Listed"><xs:anyAttribute namespace="##other" processContents="lax"/></xs:extension></xs:complexContent></xs:complexType></xs:element>
+<xs:element name="an"/>
+<xs:attribute name="ga" type="xs:int"/>
+<!-- Abstract things. -->
+<xs:element name="head" type="xs:int" abstract="true"/><xs:element name="member" type="xs:int" substitutionGroup="head"/>
+<xs:element name="heads"><xs:complexType><xs:sequence><xs:element ref="head" maxOccurs="3"/></xs:sequence></xs:complexType></xs:element>
+<!-- Declared with several types: v, same is not. -->
+<xs:element name="v" type="xs:int"/>
+<xs:element name="p1"><xs:complexType><xs:sequence><xs:element name="v" type="xs:string"/><xs:element name="same" type="xs:int"/></xs:sequence><xs:attribute name="k" type="xs:int"/><xs:attribute name="j" type="xs:int"/></xs:complexType></xs:element>
+<xs:element name="p2"><xs:complexType><xs:sequence><xs:element name="v" type="Listed" nillable="true"/><xs:element name="same" type="xs:int"/></xs:sequence><xs:attribute name="k" type="xs:date"/><xs:attribute name="j" type="xs:int"/></xs:complexType></xs:element>
+<xs:complexType name="Base"><xs:sequence><xs:element name="b1" type="xs:int"/></xs:sequence></xs:complexType>
+<xs:complexType name="Derived"><xs:complexContent><xs:extension base="Base"><xs:sequence><xs:element name="d1" type="xs:int"/></xs:sequence></xs:extension></xs:complexContent></xs:complexType>
+<!-- Values. -->
+<xs:element name="ti" type="xs:time"/><xs:element name="f" type="xs:double"/>
+</xs:schema>

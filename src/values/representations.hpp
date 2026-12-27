@@ -16,7 +16,10 @@ namespace mexido {
 class representations {
 public:
     representations() = default;
-    representations(const std::vector<type_representation>& all, schema::schema_set& schemas);
+    /// `any_value`: also represent what is only a value of the other type.
+    representations(const std::vector<type_representation>& all, schema::schema_set& schemas, bool any_value);
+
+    bool any_value() const { return any_value_; }
 
     /// What to write values of the type as, or null for the type itself: another type, or the same
     /// one without its enumeration. Throws schema_error if it is something that EXI leaves to applications.
@@ -32,6 +35,7 @@ private:
         bool is_enumeration;                    // the type that was named, not `as`
     };
     std::map<schema::qname, entry> entries_{};
+    bool any_value_ = false;
 };
 
 /// Whether both have the same values, so that one can be written with the limits of the other.

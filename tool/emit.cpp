@@ -484,7 +484,7 @@ void emitter::dump_grammar(const schema::grammar& g) {
 void emitter::add(schema::schema_set& schemas, const std::vector<std::string>& messages,
                   const std::vector<std::string>& fragments) {
     schemas_ = &schemas;
-    representations_ = {options_.representations, schemas};
+    representations_ = {options_.representations, schemas, false};
     for (const auto& [type, as] : options_.representations) {
         if (schemas.find_type({type.uri, type.local}).simple) represented_.insert({type.uri, type.local});
     }

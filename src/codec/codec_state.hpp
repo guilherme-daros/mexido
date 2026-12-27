@@ -89,7 +89,8 @@ private:
     std::size_t count_ = 0;
 };
 
-/// Whether documents may differ from the schema.
+/// Whether documents may differ from the schema in every way. Without `validate`, strict EXI only
+/// allows what its shorter event codes can express.
 inline bool allows_deviations(const exi_options& o) { return !o.strict && !o.validate; }
 
 inline bool has_notes(const exi_options& o) { return o.comments || o.processing_instructions; }
@@ -142,18 +143,30 @@ struct built_in {
         event what;
         qname name{};
         friend bool operator==(const entry&, const entry&) = default;
+        friend auto operator<=>(const entry&, const entry&) = default;
     };
-    struct state {
-        std::vector<entry> known{};
-
+    class state {
+    public:
+        std::size_t size() const { return known_.size(); }
+        const entry& at(std::size_t code) const { return known_[size() - 1 - code]; }
         std::optional<std::size_t> code(const entry& e) const {
-            const auto at = std::ranges::find(known, e);
-            if (at == known.end()) return std::nullopt;
-            return static_cast<std::size_t>(known.end() - at - 1);
+            const auto at = numbers_.find(e);
+            if (at == numbers_.end()) return std::nullopt;
+            return size() - 1 - at->second;
         }
+        void add(entry e) {
+            numbers_.emplace(e, size());
+            known_.push_back(std::move(e));
+        }
+
+    private:
+        std::vector<entry> known_{};
+        std::map<entry, std::size_t> numbers_{};
     };
-    state start{};                  // until the first content
-    state content{{{event::end}}};  // after that
+    state start{};    // until the first content
+    state content{};  // after that
+
+    built_in() { content.add({event::end}); }
 
     /// What may be new.
     static other_events events(const exi_options& o, bool started) {
@@ -176,9 +189,10 @@ struct built_in {
 
 std::string expected(const automaton::state& s);
 
-/// The production that a name leads to. Declared names come before wildcards.
+/// The production that a name leads to. Declared names come before wildcards. For EXI, a wildcard
+/// for other namespaces lets everything through, unless `validates`.
 std::optional<std::size_t> find(const automaton::state& s, const complex_type& type, const qname& name,
-                                bool is_attribute);
+                                bool is_attribute, bool validates);
 
 inline std::optional<std::size_t> code_of(const automaton::state& s, event what) {
     const auto* const p = s.find(what);
@@ -192,12 +206,12 @@ inline std::size_t untyped_attributes(const automaton::state& s) {
     return 1 + static_cast<std::size_t>(std::ranges::count(s.productions, event::attribute, &production::what));
 }
 
-/// The types of values, without the limits that do not matter if deviations are allowed.
+/// The types of values. Without `validate`, they do not have the limits that make no difference to EXI.
 class value_types {
 public:
     using type = std::shared_ptr<const schema::simple_type>;
 
-    explicit value_types(const exi_options& options) : relaxed_(allows_deviations(options)) {}
+    explicit value_types(const exi_options& options) : relaxed_(!options.validate) {}
 
     type of(const particle& p) {
         if (!relaxed_ || p.type.simple->is_enumeration()) return p.type.simple;
@@ -212,7 +226,7 @@ private:
 };
 
 const std::string& reason(const particle& p);
-bool accepts_empty(const particle& p);
+bool accepts_empty(const particle& p, const schema::simple_type& type);
 bool has_fixed_value(const particle& p, std::string_view text);
 bool is_derived(const type_ref& type, const type_ref& from);
 
@@ -248,10 +262,62 @@ struct xml_codec::state {
     const schema::roots& roots(content what) const { return what == content::document ? document : fragment; }
     const particle& root(const qname& name, content what);
 
+    /// A self-contained element. Its type is that of a fragment, so that it can be read without knowing
+    /// where it was, but `here`, how it is declared at its place, can have another default value.
+    const particle& contained(const qname& name, const particle* here) {
+        const auto& general = root(name, content::fragment);
+        const bool is_relaxed = general.type.complex && general.type.complex->any_declared;
+        return here && general.type && !is_relaxed ? *here : general;
+    }
+
+    /// The element that an event of the grammar of `parent` starts.
+    const particle& element_of(const production& p, const complex_type& parent) {
+        return parent.any_declared ? root(p.of->name, content::fragment) : *p.of;
+    }
+
     /// The declaration that a wildcard leads to, or null.
     const particle* global(const qname& name) {
         return schemas.globals().contains(name) ? &root(name, content::document) : nullptr;
     }
+};
+
+/// The event codes of the elements that a document or fragment starts with: one of each known
+/// element, one for all others, and in a fragment that of its end.
+class root_codes {
+public:
+    root_codes(const xml_codec::state& codec, content what)
+        : roots_(codec.roots(what)), what_(what), learns_(what == content::fragment && !codec.informed) {}
+
+    content what() const { return what_; }
+    std::size_t count() const { return is_finished_ ? 1 : unknown() + (what_ == content::fragment ? 2 : 1); }
+    std::size_t unknown() const { return roots_.codes.size() + learned_.size(); }
+    std::optional<std::size_t> code(const qname& name) const {
+        if (const auto known = roots_.codes.find(name); known != roots_.codes.end()) return known->second;
+        const auto known = learned_.find(name);
+        if (known == learned_.end()) return std::nullopt;
+        return learned_.size() - 1 - known->second;
+    }
+    std::optional<qname> name(std::size_t code) const {
+        for (const auto& [name, number] : roots_.codes) {
+            if (number == code) return name;
+        }
+        if (code < learned_.size()) return names_[learned_.size() - 1 - code];
+        return std::nullopt;
+    }
+    /// Only without a schema (EXI 8.4.2). The latest one has code 0.
+    void learn(const qname& name) {
+        if (learns_ && learned_.emplace(name, learned_.size()).second) names_.push_back(name);
+    }
+    /// After the root element of a document.
+    void finish() { is_finished_ = true; }
+
+private:
+    const schema::roots& roots_;
+    content what_;
+    bool learns_;
+    bool is_finished_ = false;
+    std::map<qname, std::size_t> learned_{};
+    std::vector<qname> names_{};
 };
 
 /// Two elements in one: what a grammar may be left for in its first state (EXI 8.5.4.4.2).
@@ -267,6 +333,7 @@ inline other_events undeclared(const exi_options& o, const automaton& g, std::si
 
 inline exits exits_of(xml_codec::state& codec, const exi_options& o, const type_ref& type, const particle& p) {
     if (!o.strict) return {};
+    if (type.complex && type.complex->any_declared) return {true, true};  // EXI 8.5.4.4.2
     const bool is_union = type.simple && type.simple->base == schema::kind::any_of;
     return {is_union || codec.schemas.has_named_subtypes(type), p.nillable};
 }

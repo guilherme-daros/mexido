@@ -1,0 +1,28 @@
+<w xmlns="urn:t" o:a="1" xmlns:o="urn:o"><o:a/><o:b>1</o:b></w>
+<w xmlns="urn:t" a="INF"/>
+<w xmlns="urn:t" p:ga="1" xmlns:p="urn:t"/>
+<w xmlns="urn:t" p:zz="1" xmlns:p="urn:t"/>
+<w xmlns="urn:t"><v>1</v></w>
+<w xmlns="urn:t"><em xmlns=""/></w>
+<s2 xmlns="urn:t"><a>1</a></s2>
+<s2 xmlns="urn:t"><o:x xmlns:o="urn:o"/><a>1</a></s2>
+<late xmlns="urn:t" c="1"/>
+<late xmlns="urn:t" b="1" c="x"/>
+<late xmlns="urn:t" a="1" b="2" c="3" d="4"/>
+<wider xmlns="urn:t" a="1" o:b="2" p:ga="3" xmlns:o="urn:o" xmlns:p="urn:t"/>
+<an xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:foo="1"/>
+<late xmlns="urn:t" a="1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:foo="1"/>
+<head xmlns="urn:t">7</head>
+<heads xmlns="urn:t"><head>7</head><member>8</member></heads>
+<v xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="none:x">1</v>
+<v xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="1x">1</v>
+<unknown xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="none:x">1</unknown>
+<f xmlns="urn:t">9223372036854775807e2</f>
+fragment:<v xmlns="urn:t">1</v>
+fragment:<v xmlns="urn:t" k="1" j="2">text</v>
+fragment:<v xmlns="urn:t" j="x" z="4" zz="5" o:q="1" xmlns:o="urn:o"><v>1</v><same>2</same>text<un/><o:v xmlns:o="urn:o">1</o:v></v>
+fragment:<v xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+fragment:<v xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true" j="2"/>
+fragment:<v xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="xs:int" xmlns:xs="http://www.w3.org/2001/XMLSchema">12</v>
+fragment:<v xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="Derived"><b1>1</b1><d1>2</d1></v>
+fragment:<same xmlns="urn:t">1</same>

@@ -2,6 +2,7 @@
 
 #include <format>
 #include <ranges>
+#include <set>
 
 #include "codec/codec_state.hpp"
 #include "compression/channels.hpp"
@@ -12,6 +13,9 @@ namespace {
 
 /// Thrown when a name without namespace must be written where there is a default namespace.
 struct default_namespace_in_the_way {};
+
+/// Thrown when a prefix that was made up has another meaning in the document: none.
+struct prefix_in_the_way {};
 
 /// Compressed EXI has values behind the structure that they belong to, so the document is read twice:
 /// first just to collect the values, and then with all of them known.
@@ -72,23 +76,26 @@ private:
 
 class decoder {
 public:
+    /// `taken`: prefixes that must stay undeclared.
     decoder(xml_codec::state& codec, const exi_options& options, bit_reader& r, layout form, bool use_default,
-            const collected* known = nullptr)
+            std::set<std::string>& taken, const collected* known = nullptr)
         : codec_(codec),
           options_(options),
           r_(r),
-          representations_(options.representations, codec.schemas),
+          representations_(options.representations, codec.schemas, !options.validate),
           names_(codec.names),
           strings_(new_strings()),
           types_(options),
           pretty_(form == layout::pretty),
           use_default_(use_default && !options.prefixes),
+          taken_(taken),
           known_(known) {}
 
     /// Reads all blocks.
     static collected collect(xml_codec::state& codec, const exi_options& options, stream_reader& in, content what) {
         collected out;
-        decoder d(codec, options, in.reader(), layout::compact, false);
+        std::set<std::string> taken;
+        decoder d(codec, options, in.reader(), layout::compact, false, taken);
         d.source_ = &in;
         d.collected_ = &out;
         d.run(what);
@@ -102,7 +109,6 @@ public:
 
     /// `contained`: a self-contained element, which is a fragment.
     std::string run(content what, bool contained = false) {
-        const auto& roots = codec_.roots(what);
         const bool fragment = what == content::fragment;
         const bool new_line = pretty_;
         if (contained) {
@@ -110,63 +116,29 @@ public:
             keep_spaces_ = true;
             has_doctype_ = options_.dtd;
         }
-        auto count = roots.codes.size() + (fragment ? 2 : 1);
+        root_codes codes(codec_, what);
         auto others = outside(options_, !fragment);
-        std::size_t code = 0;
+        std::size_t roots = 0;
         for (;;) {
-            const auto e = read_event(count, others, errc::unknown_root);
-            code = e.code;
-            if (!e.what) break;
-            *e.what == other::doctype ? read_doctype_event() : note(e.is_instruction);
-            if (new_line) out_ += '\n';
-        }
-
-        const particle* p = nullptr;
-        qname name;
-        const auto root = std::ranges::find(roots.codes, code, &std::pair<const qname, std::size_t>::second);
-        if (root != roots.codes.end()) {
-            name = root->first;
-            p = &codec_.root(name, what);
-        } else {
-            const bool may_be_unknown = roots.codes.empty() || contained || may_deviate_;
-            if (!may_be_unknown || code != roots.codes.size()) fail(to_string(errc::unknown_root));
-            name = read_name(nullptr);
-            if (roots.codes.contains(name)) fail(errc::invalid_content);
-        }
-
-        // Without declarations in the stream, they are only known afterwards; they go right after
-        // the first name.
-        element e{.name = name, .inherited = use_default_ ? name.uri : "", .is_contained = contained};
-        open(e);
-        const auto declared_at = out_.size();
-        const auto default_uri = e.inherited;
-        p ? declared(*p, e) : any(e);
-        close();
-        if (!p && fragment && !codec_.informed) ++count;  // the grammar has learned the element
-        if (!fragment) {
-            count = 1;
-            others = outside(options_, false);
-        }
-        for (;;) {
-            const auto next = read_event(count, others);
-            if (!next.what) {
-                if (next.code + 1 != count) r_.fail(errc::trailing_data);
-                break;
+            const auto next = read_event(codes.count(), others, roots == 0 ? errc::unknown_root : errc::invalid_event_code);
+            const bool is_last = !next.what && (fragment || roots > 0) && next.code + 1 == codes.count();
+            if (is_last) break;
+            if (new_line && !out_.empty()) out_ += '\n';
+            if (next.what) {
+                *next.what == other::doctype ? read_doctype_event() : note(next.is_instruction);
+                continue;
             }
-            if (new_line) out_ += '\n';
-            note(next.is_instruction);
+            if (contained && roots > 0) fail(errc::trailing_data);
+            root(codes, next.code, contained);
+            ++roots;
+            if (!fragment) {
+                codes.finish();
+                others = outside(options_, false);
+            }
         }
+        if (contained && roots == 0) fail(errc::unknown_root);
         check();
-
-        std::string added;
-        const auto declare = [&](std::string_view as, std::string_view uri) {
-            added += std::format(" {}=\"", as);
-            append_escaped(added, uri, true);
-            added += '"';
-        };
-        if (!default_uri.empty()) declare("xmlns", default_uri);
-        for (const auto& [uri, prefix] : prefixes_) declare("xmlns:" + prefix, uri);
-        return out_.insert(declared_at, added);
+        return std::move(out_);
     }
 
 private:
@@ -182,6 +154,39 @@ private:
         std::optional<std::string> prefix{};
         std::vector<std::string> declared{};
     };
+
+    void root(root_codes& codes, std::size_t code, bool contained) {
+        auto known = codes.name(code);
+        const particle* const p = known && codec_.informed ? &codec_.root(*known, codes.what()) : nullptr;
+        if (!known) {
+            if (code != codes.unknown() || (validates_ && !contained && code > 0)) fail(to_string(errc::unknown_root));
+            known = read_name(nullptr);
+            if (codes.code(*known)) fail(errc::invalid_content);
+            codes.learn(*known);
+        }
+        const auto& name = *known;
+        prefixes_.clear();
+
+        // Without declarations in the stream, they are only known afterwards; they go right after
+        // the first name.
+        element e{.name = name, .inherited = use_default_ ? name.uri : "", .is_contained = contained};
+        open(e);
+        const auto declared_at = out_.size();
+        const auto default_uri = e.inherited;
+        p ? declared(*p, e) : any(e);
+        close();
+        check();
+
+        std::string added;
+        const auto declare = [&](std::string_view as, std::string_view uri) {
+            added += std::format(" {}=\"", as);
+            append_escaped(added, uri, true);
+            added += '"';
+        };
+        if (!default_uri.empty()) declare("xmlns", default_uri);
+        for (const auto& [uri, prefix] : prefixes_) declare("xmlns:" + prefix, uri);
+        out_.insert(declared_at, added);
+    }
 
     [[noreturn]] void fail(std::string_view why) const {
         std::string where;
@@ -212,7 +217,7 @@ private:
     std::string read_now(const value_type& type, const qname& of) {
         strings_.use(of);
         try {
-            auto out = type ? values::read(r_, *type, strings_, of == xsi_nil ? representations{} : representations_, may_deviate_)
+            auto out = type ? values::read(r_, *type, strings_, of == xsi_nil ? representations{} : representations_, !validates_)
                             : strings_.read(r_);
             check();
             return out;
@@ -310,7 +315,7 @@ private:
         const auto [at, added] = prefixes_.try_emplace(uri);
         if (!added) return at->second;
         const auto usable = [&](std::string_view prefix) {
-            return prefix != "xml" && std::ranges::count(prefixes_ | std::views::values, prefix) == 0;
+            return prefix != "xml" && !taken_.contains(std::string(prefix)) && std::ranges::count(prefixes_ | std::views::values, prefix) == 0;
         };
         std::string prefix = uri == xsi && usable("xsi") ? "xsi" : "";
         for (const auto a : codec_.schemas.main().attributes()) {
@@ -323,6 +328,14 @@ private:
             if (const auto candidate = std::format("ns{}", i); usable(candidate)) prefix = candidate;
         }
         return at->second = prefix;
+    }
+
+    /// The document uses this prefix without declaring it, so it must not get a meaning.
+    void leave_undeclared(std::string_view prefix) {
+        constexpr std::size_t max_taken = 64;  // each may take another attempt
+        if (is_collecting() || options_.prefixes || !taken_.emplace(prefix).second) return;
+        if (taken_.size() > max_taken) fail("too many prefixes that are not declared");
+        if (std::ranges::contains(prefixes_ | std::views::values, prefix)) throw prefix_in_the_way{};
     }
 
     std::string tag_of(const qname& name, const std::string& inherited) {
@@ -361,10 +374,13 @@ private:
     qname read_name(const std::string* uri) {
         auto name = uri ? names_.read_local(r_, *uri) : names_.read(r_);
         check();
+        check_name(name);
+        return name;
+    }
+    void check_name(const qname& name) const {
         if (!is_xml_name(name.local) || !is_xml_text(name.uri) || name.uri == "http://www.w3.org/2000/xmlns/") {
             fail("a name contains a character that XML does not allow");
         }
-        return name;
     }
 
     // --- output
@@ -399,12 +415,13 @@ private:
         const bool is_reserved = prefix == "xmlns" || uri == "http://www.w3.org/2000/xmlns/" ||
                                  (prefix == "xml") != (uri == name_table::xml);
         if (is_reserved || !is_xml_text(uri) || (uri.empty() && !prefix.empty()) || (!prefix.empty() && !is_xml_name(prefix)) ||
-            std::ranges::contains(e.declared, prefix)) {
+            (std::ranges::contains(e.declared, prefix) && *bound(prefix) != uri)) {
             fail(std::format("the prefix '{}' cannot stand for the namespace '{}'", shortened(prefix), shortened(uri)));
         }
+        if (is_own) e.prefix = prefix;
+        if (std::ranges::contains(e.declared, prefix)) return;  // for a second time
         e.declared.push_back(prefix);
         bindings_.emplace_back(prefix, uri);
-        if (is_own) e.prefix = prefix;
         put_attribute(prefix.empty() ? "xmlns" : "xmlns:" + prefix, uri);
     }
 
@@ -445,24 +462,44 @@ private:
         const auto tag = attribute_name(xsi_type);
         if (options_.lexical_values) {
             const auto text = read_value(nullptr, xsi_type, true);
-            const auto colon = text.find(':');
-            const auto prefix = colon == text.npos ? "" : text.substr(0, colon);
-            auto local = colon == text.npos ? text : text.substr(colon + 1);
-            const auto* const uri = bound(prefix);
-            if (!options_.prefixes || !uri || !is_xml_name(local)) fail("xsi:type is not a name with a known prefix");
+            const auto word = trimmed(text);
+            const auto colon = word.find(':');
+            const auto* const uri = colon == 0 ? nullptr : bound(colon == word.npos ? "" : word.substr(0, colon));
+            const std::string local(uri == nullptr || colon == word.npos ? word : word.substr(colon + 1));
+            const bool is_wrong = validates_ ? uri == nullptr || !is_xml_name(local) : local.empty() || !is_xml_text(text);
+            if (!options_.prefixes || is_wrong) fail("xsi:type is not a name with a known prefix");
             put_attribute(tag, text);
-            return {*uri, std::move(local)};
+            return {uri ? *uri : "", local};
         }
-        auto name = read_name(nullptr);
+        auto name = names_.read(r_);
+        check();
+        if (validates_) {
+            check_name(name);
+        } else if (name.local.empty() || trimmed(name.local) != name.local || !is_xml_text(name.local) || !is_xml_text(name.uri)) {
+            fail("xsi:type is not a name");
+        }
+        const auto colon = name.local.find(':');
+        if (name.uri.empty() && colon != name.local.npos) {
+            const auto prefix = std::string_view(name.local).substr(0, colon);
+            if (options_.prefixes) names_.read_prefix(r_, name.uri);
+            check();
+            if (!prefix.empty()) {
+                if (bound(prefix) != nullptr) fail(std::format("the prefix '{}' stands for a namespace", prefix));
+                leave_undeclared(prefix);
+            }
+            put_attribute(tag, name.local);
+            return name;
+        }
         if (options_.prefixes) {
             const auto prefix = names_.read_prefix(r_, name.uri);
             check();
             if (!prefix) fail(std::format("the namespace '{}' has no prefix", name.uri));
             check_bound(*prefix, name.uri);
+            if (prefix->empty() && colon != name.local.npos) fail("xsi:type is not a name");
             put_attribute(tag, with_prefix(*prefix, name.local));
         } else {
             if (name.uri.empty() && !e.inherited.empty()) throw default_namespace_in_the_way{};
-            put_attribute(tag, tag_of(name, e.inherited));
+            put_attribute(tag, colon == name.local.npos ? tag_of(name, e.inherited) : prefix_of(name.uri) + ":" + name.local);
         }
         return name;
     }
@@ -511,20 +548,11 @@ private:
 
     /// Whether the encoder would write a text as a value of the type.
     bool fits(const particle& p, std::string_view text) {
-        const auto& type = *p.type.simple;
-        if (values::needs_prefixes(type)) {
-            for (auto rest = text; type.qualified || type.base == schema::kind::list;) {
-                const auto word = next_word(rest);
-                if (word.empty()) break;
-                const auto colon = word.find(':');
-                if (colon != word.npos && colon > 0 && !bound(word.substr(0, colon))) return false;
-            }
-        }
         return options_.lexical_values || values::can_write(*types_.of(p), text, representations_);
     }
 
     /// What becomes of a text that was written as a string, although it could have been a value of the type.
-    std::string canonical(const particle& p, const std::string& text) {
+    std::string canonical(const particle& p, const std::string& text) try {
         if (options_.lexical_values || !fits(p, text)) return text;
         std::vector<std::uint8_t> buffer(text.size() * 8 + 1024);
         bit_writer w(buffer);
@@ -534,6 +562,8 @@ private:
         if (!w.ok()) fail(to_string(w.error().code));
         bit_reader r(buffer);
         return values::read(r, *type, table, representations_);
+    } catch (const values::invalid_value& e) {
+        fail(std::format("a value is {}", e.what()));
     }
 
     /// Collects the content of one element. White space next to elements, comments and processing
@@ -607,6 +637,7 @@ private:
         }
         void entity() {
             const auto reference = d.entity();
+            drop_blank = false;  // white space next to it may be part of a text
             flush(false);
             close_tag();
             after_markup = false;
@@ -621,7 +652,7 @@ private:
 
     std::string value(const particle& p, const qname& of, bool in_structure = false) {
         const auto& type = *p.type.simple;
-        if (values::needs_prefixes(type) && !options_.prefixes) {
+        if (values::needs_prefixes(type) && !options_.prefixes && validates_) {
             fail("xs:QName and xs:NOTATION need the prefixes of the document, which the options must keep");
         }
         auto out = read_value(types_.of(p), of, in_structure);
@@ -632,10 +663,11 @@ private:
                 if (word.empty()) break;
                 const auto colon = word.find(':');
                 if (colon == word.npos || bound(word.substr(0, colon))) continue;
-                fail(std::format("the prefix of '{}' is not declared", shortened(word)));
+                leave_undeclared(word.substr(0, colon));
+                if (validates_) fail(std::format("the prefix of '{}' is not declared", shortened(word)));
             }
         }
-        if (!may_deviate_ && !has_fixed_value(p, out)) fail(std::format("must have the fixed value '{}'", *p.default_value));
+        if (validates_ && !has_fixed_value(p, out)) fail(std::format("must have the fixed value '{}'", *p.default_value));
         return out;
     }
 
@@ -659,7 +691,7 @@ private:
         const auto& roots = codec_.roots(content::fragment);
         const auto known = roots.codes.find(e.name);
         const bool is_known = known != roots.codes.end();
-        auto count = roots.codes.size() + 2;
+        const auto count = roots.codes.size() + 2;
         const auto others = outside(options_, false);
 
         auto names_outside = std::exchange(names_, names(codec_.names));
@@ -679,14 +711,13 @@ private:
             check();
         }
         if (is_known) {
-            const auto& general = codec_.root(e.name, content::fragment);
-            declared(p && general.type ? *p : general, e);  // the same type, but default values can differ
+            declared(codec_.contained(e.name, p), e);
         } else {
             any(e);
         }
-        if (!is_known && !codec_.informed) ++count;  // as in run()
-        const auto end = read_event(count, others);
-        if (end.what || end.code + 1 != count) fail(errc::trailing_data);
+        const auto last = count + (is_known || codec_.informed ? 0 : 1);  // the grammar has learned the element
+        const auto end = read_event(last, others);
+        if (end.what || end.code + 1 != last) fail(errc::trailing_data);
         r_.skip_to_byte();
         if (found_) (*found_)[number].size = begin - r_.rest().size();
         names_ = std::move(names_outside);
@@ -699,6 +730,7 @@ private:
 
     void declared(const particle& p, element& e) {
         if (!p.type) fail(reason(p));
+        if (p.abstract && validates_) fail(std::format("{}: is abstract", p.name.local));
         typed(p, p.type, e, false);
     }
 
@@ -726,16 +758,18 @@ private:
                 has_type = true;
                 const auto name = type_attribute(e);
                 auto target = codec_.schemas.find_type(name);
-                if (!target && !may_deviate_) fail(std::format("xsi:type names the unknown type '{}'", name.local));
-                if (!may_deviate_ && !is_derived(target, type)) {
+                if (!target && validates_) fail(std::format("xsi:type names the unknown type '{}'", name.local));
+                if (validates_ && !is_derived(target, type)) {
                     fail(std::format("the type '{}' is not derived from that of the schema", name.local));
                 }
-                if (target) type = std::move(target);
-                check_supported();
-                may = {};
+                if (target) {
+                    type = std::move(target);
+                    check_supported();
+                    may = {};
+                }
                 continue;
             }
-            if (next.what == other::nil && !has_nil && (p.nillable || may_deviate_)) {
+            if (next.what == other::nil && !has_nil && (p.nillable || !validates_)) {
                 has_nil = true;
                 auto tag = options_.prefixes ? attribute_name(xsi_nil) : "";
                 static const auto boolean = schema::schema_set().find_type({std::string(schema::xs), "boolean"});
@@ -750,7 +784,7 @@ private:
             }
             break;
         }
-        if (type.complex && type.complex->abstract && !may_deviate_) fail(errc::invalid_content);
+        if (type.complex && type.complex->abstract && validates_) fail(errc::invalid_content);
         auto as = p;
         as.type = type;
         structure(as, codec_.grammar_of(type, nil), may, next, e, nil, has_nil);
@@ -783,11 +817,10 @@ private:
         std::ranges::sort(found, {}, &attribute::name);
         std::size_t at = 0;
         for (auto& a : found) {
-            const auto code = a.name == xsi_nil ? std::nullopt : find(g.at(at), g.type(), a.name, true);
+            const auto code = a.name == xsi_nil ? std::nullopt : find(g.at(at), g.type(), a.name, true, validates_);
             const bool is_declared = code && g.at(at).productions[*code].what == event::attribute;
             const auto global = is_declared || a.name.uri == xsi ? std::nullopt : codec_.schemas.find_attribute(a.name);
             const auto* const of = is_declared ? g.at(at).productions[*code].of : global ? &*global : nullptr;
-            if (of && values::needs_prefixes(*of->type.simple) && !options_.prefixes) fail(errc::invalid_content);
             if (of && !is_collecting()) a.value = canonical(*of, a.value);
             if (is_declared) at = g.follow(at, *code);
         }
@@ -796,7 +829,6 @@ private:
 
     /// The same for the text of an element with a value: the first one that can be is the value.
     void as_encoded(const particle& p, std::vector<content_writer::part>& parts, bool has_entity, bool starts_with_value) {
-        if (values::needs_prefixes(*p.type.simple) && !options_.prefixes) fail(errc::invalid_content);
         const bool has_text = std::ranges::any_of(parts, [](const auto& part) { return !is_blank(part.text); });
         bool has_value = false;
         std::vector<std::string> texts;
@@ -834,6 +866,7 @@ private:
         std::size_t encoder_at = 0;  // the state after the attributes, if the encoder had written them
         out.drop_blank = nil || (!mixed && !has_value);
         const auto type_of = [&](const production& p) -> const particle& { return p.of->type ? *p.of : of_element; };
+        const auto is_empty_allowed = [&](const particle& p) { return !validates_ || accepts_empty(p, *types_.of(p)); };
         const auto end_attributes = [&] {
             if (!std::exchange(in_attributes, false)) return;
             encoder_at = has_odd_attribute ? as_encoded(g, found) : at;
@@ -867,7 +900,7 @@ private:
                         has_value ? out.add_part(text, is_first) : static_cast<void>(out.text += text);
                     } else if (what == other::element) {
                         const auto name = read_name(nullptr);
-                        if (find(is_first ? g.at(encoder_at) : s, g.type(), name, false)) fail(errc::invalid_content);
+                        if (find(is_first ? g.at(encoder_at) : s, g.type(), name, false, validates_)) fail(errc::invalid_content);
                         out.child(name, [&](element& child) { any(child); });
                     } else {
                         fail(errc::invalid_content);
@@ -876,7 +909,7 @@ private:
                 }
                 if (next.what == other::end) {
                     const auto code = code_of(s, event::value);
-                    if (!code || !accepts_empty(type_of(s.productions[*code]))) fail(errc::undeclared_content);
+                    if (!code || !is_empty_allowed(type_of(s.productions[*code]))) fail(errc::undeclared_content);
                     end_attributes();
                     break;
                 }
@@ -897,12 +930,18 @@ private:
             if (p.what == event::any_attribute) {
                 const auto name = read_name(p.uri);
                 const bool is_declared = std::ranges::contains(g.type().attributes, name, &particle::name);
-                if (is_declared || !g.type().any_attribute->matches(name.uri) || name.uri == xsi || name == qname{"", "xmlns"}) {
+                // The encoder comes here with one that is declared if a required one before it is missing.
+                const bool is_wrong = find(s, g.type(), name, true, validates_) != next.code || (is_declared && !may_deviate_);
+                has_odd_attribute = has_odd_attribute || is_declared;
+                const bool is_special = validates_ ? name.uri == xsi : name == xsi_type || name == xsi_nil;
+                if (is_wrong || is_special || name == qname{"", "xmlns"}) {
                     fail(errc::invalid_content);
                 }
-                auto tag = attribute_name(name);
-                const auto known = codec_.schemas.find_attribute(name);
-                found.emplace_back(name, std::move(tag), known ? value(*known, name) : string(name));
+                const bool is_dropped = is_schema_location(name);
+                auto tag = is_dropped && !options_.prefixes ? "" : attribute_name(name);
+                const auto known = name.uri == xsi ? std::nullopt : codec_.schemas.find_attribute(name);
+                auto text = known ? value(*known, name) : string(name);
+                if (!is_dropped) found.emplace_back(name, std::move(tag), std::move(text));
                 continue;
             }
             end_attributes();
@@ -915,7 +954,7 @@ private:
                         break;
                     }
                     out.text = value(of, e.name);
-                    if (out.text.empty() && !is_collecting() && !accepts_empty(of)) fail(errc::undeclared_content);
+                    if (out.text.empty() && !is_collecting() && !is_empty_allowed(of)) fail(errc::undeclared_content);
                     out.flush(false);
                     started = true;
                     break;
@@ -927,11 +966,11 @@ private:
                 case event::element:
                     items.push_back(p.item);
                     started = true;
-                    out.child(p.of->name, [&](element& child) { declared(*p.of, child); });
+                    out.child(p.of->name, [&](element& child) { declared(codec_.element_of(p, g.type()), child); });
                     break;
                 case event::any_element: {
                     const auto name = read_name(p.uri);
-                    if (!p.of->any->matches(name.uri) || find(s, g.type(), name, false) != next.code) {
+                    if (find(s, g.type(), name, false, validates_) != next.code) {
                         fail(errc::invalid_content);
                     }
                     items.push_back(p.item);
@@ -943,7 +982,7 @@ private:
             }
             if (p.what == event::end) break;
         }
-        if (const auto wrong = may_deviate_ ? "" : check_all(g, items); !wrong.empty()) fail(wrong);
+        if (const auto wrong = !validates_ ? "" : check_all(g, items); !wrong.empty()) fail(wrong);
         if (has_value && has_odd_text) {
             const auto& s = g.at(g.content_start());
             const auto& p = type_of(s.productions[code_of(s, event::value).value()]);
@@ -973,7 +1012,7 @@ private:
         };
         for (;;) {
             auto& s = started ? g.content : g.start;
-            const auto next = read_event(s.known.size(), built_in::events(options_, started));
+            const auto next = read_event(s.size(), built_in::events(options_, started));
             if (next.what == other::self_contained) {
                 if (!may_declare) fail(errc::invalid_content);
                 pretty_ = pretty_outside;
@@ -1000,9 +1039,9 @@ private:
                     default: fail(errc::invalid_event_code);
                 }
                 if (known.what == event::attribute || known.what == event::element) known.name = read_name(nullptr);
-                if (!s.code(known)) s.known.push_back(known);
+                if (!s.code(known)) s.add(known);
             } else {
-                known = s.known[s.known.size() - 1 - next.code];
+                known = s.at(next.code);
             }
             if (known.what == event::attribute) {
                 if (known.name == xsi_type) {
@@ -1013,14 +1052,14 @@ private:
                     pretty_ = pretty_outside;
                     return typed({.name = e.name, .type = type, .nillable = !options_.strict}, type, e, true);
                 }
-                if ((known.name.uri == xsi && known.name != xsi_nil && !may_deviate_) || known.name == qname{"", "xmlns"}) {
+                if ((known.name.uri == xsi && known.name != xsi_nil && validates_) || known.name == qname{"", "xmlns"}) {
                     fail(errc::invalid_content);
                 }
                 const bool is_dropped = is_schema_location(known.name);
                 auto tag = is_dropped && !options_.prefixes ? "" : attribute_name(known.name);
                 auto content = string(known.name);
                 if (is_dropped) continue;
-                if (known.name == xsi_nil && may_deviate_) {
+                if (known.name == xsi_nil && !validates_) {
                     has_nil = true;
                     if (!options_.lexical_values && is_boolean(content)) {
                         content = trimmed(content) == "true" || trimmed(content) == "1" ? "true" : "false";
@@ -1051,6 +1090,7 @@ private:
 
     xml_codec::state& codec_;
     const exi_options& options_;
+    const bool validates_ = options_.validate;
     const bool may_deviate_ = allows_deviations(options_);  // from the schema
     bit_reader& r_;
     representations representations_;
@@ -1060,6 +1100,7 @@ private:
     std::map<qname, built_in> learned_{};
     bool pretty_;
     bool use_default_;
+    std::set<std::string>& taken_;
     bool has_doctype_ = false;
     bool keep_spaces_ = false;  // because of xml:space
     std::string out_{};
@@ -1081,17 +1122,19 @@ private:
 
 }  // namespace
 
-/// `read`: with a decoder. Twice, if the first attempt to do without prefixes does not work out.
+/// `read`: with a decoder. Again, if the prefixes that it made up do not work out.
 static std::string with_decoder(xml_codec::state& codec, const exi_options& options, layout form, bit_reader& r,
                                 const collected* known, auto read) {
     const auto start = r;
-    try {
-        decoder d(codec, options, r, form, true, known);
-        return read(d);
-    } catch (const default_namespace_in_the_way&) {
-        r = start;
-        decoder d(codec, options, r, form, false, known);
-        return read(d);
+    std::set<std::string> taken;
+    for (bool use_default = true;; r = start) {
+        try {
+            decoder d(codec, options, r, form, use_default, taken, known);
+            return read(d);
+        } catch (const default_namespace_in_the_way&) {
+            use_default = false;
+        } catch (const prefix_in_the_way&) {  // is in `taken` now
+        }
     }
 }
 

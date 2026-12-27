@@ -57,7 +57,7 @@ echo "<xs:schema xmlns:xs='http://www.w3.org/2001/XMLSchema' xmlns='urn:t' targe
     </xs:complexType></xs:element></xs:sequence></xs:complexType></xs:element></xs:schema>" >t.xsd
 "$mexido" generate t.conf --out both
 schema "o.xsd" "<xs:include schemaLocation='o.xsd'/>"
-schema "redefine" "<xs:redefine schemaLocation='o.xsd'/>"
+schema "o.xsd" "<xs:redefine schemaLocation='o.xsd'/>"
 schema "cannot find imported schema" "<xs:import namespace='urn:o' schemaLocation='o.xsd'/>"
 schema "defined twice" "<xs:element name='M' type='xs:int'/><xs:element name='M' type='xs:int'/>"
 schema "must have a complex type" "<xs:element name='M' type='xs:int'/>"

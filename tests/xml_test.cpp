@@ -112,9 +112,14 @@ int main(int argc, char** argv) {
         check_error(xml, expected, [&] { return codec.encode(xml, what); });
     };
     codec.set_options({.validate = true});
-    refused("line 1", "");
+    refused("no root element", "");
+    refused("two attributes 'xmlns:q'", loan("A", "0", "0", " xmlns:q='u' xmlns:q='v'"));
+    for (const auto* const name : {"type", "nil"}) {
+        refused("two attributes", loan("A", "0", "0", std::format(" xmlns:x='http://www.w3.org/2001/XMLSchema-instance' x:{0}='1' x:{0}='true'", name)));
+    }
     refused("line 2", "<Loan>\n</Loa>");
-    refused("No document element", "<!-- nothing -->");
+    refused("no root element", "<!-- nothing -->");
+    refused("text outside", "x<a/>");
     refused("more than one root", "<a/><b/>");
     refused("no global element 'Loan' in the namespace ''", "<Loan/>");
     refused("no global element 'Item'", read(folder + "/item.xml"));
@@ -129,7 +134,12 @@ int main(int argc, char** argv) {
     refused("invalid character", loan("&#xD800;", "0", "0"));
     refused("invalid character", loan("\xff", "0", "0"));
     refused("invalid character", loan("<![CDATA[\x01]]>", "0", "0"));
-    refused("internal DTD", loan("A", "0", "0", "", "<!DOCTYPE Loan [<!ENTITY a 'b'>]>"));
+    CHECK(encoded(loan("&a;", "0", "false", "", "<!DOCTYPE Loan [<!ENTITY a 'A'>]>")) == plain);
+    for (const auto* const name : {"p:", ":a", "p:a:b", "p:1"}) {
+        refused("is not a name", loan("A", "0", "0", std::format(" xmlns:{}=\"u\"", name)));
+        refused("is not a name", loan("A", "0", "0", std::format(" {}=\"\"", name)));
+        refused("is not a name", std::format("<{0} xmlns:p='u'/>", name));
+    }
     refused("zero byte", loan(std::string_view("A\0B", 3), "0", "0"));
     refused("unexpected attribute 'a'", loan("A", "0", "0", " a=\"\""));
     refused("xsi:type names the unknown type 'b'", loan("A", "0", "0", " xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:type=\"b\""));

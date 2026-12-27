@@ -58,7 +58,7 @@ public:
     /// The state after production number `code`.
     std::size_t follow(std::size_t index, std::size_t code);
     /// The state when there are no more attributes. The same as the first if the type has none.
-    std::size_t content_start() { return state_of(content_start_); }
+    std::size_t content_start() { return type_.any_declared ? states_.size() - 1 : state_of(content_start_); }
     /// Whether the content is a single value.
     bool has_value() const { return nodes_.size() == 2 && nodes_[1].of->text; }
 
@@ -98,6 +98,7 @@ private:
         friend auto operator<=>(const places&, const places&) = default;
     };
 
+    void add_everything(bool empty);
     std::size_t add(const particle& p, std::size_t parent, std::size_t position);
     void enter(std::size_t n, counts& seen, places& out) const;
     void start(std::size_t n, counts& seen, places& out) const;

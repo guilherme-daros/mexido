@@ -6,6 +6,7 @@
 #include <format>
 
 #include "codec/codec_state.hpp"
+#include "codec/entities.hpp"
 #include "compression/deflate.hpp"
 
 namespace mexido {
@@ -72,7 +73,7 @@ constexpr std::string_view header_schema = R"(<xs:schema targetNamespace="http:/
 /// Those of the options in the header themselves.
 constexpr exi_options header_options() {
     exi_options out;
-    out.strict = true;
+    out.strict = out.validate = true;
     out.value_partition_capacity = exi_options::unlimited;
     return out;
 }
@@ -322,9 +323,11 @@ void xml_codec::set_options(exi_options options) { set(*state_, std::move(option
 
 std::vector<std::uint8_t> xml_codec::encode(std::string_view xml, content what) {
     if (xml.contains('\0')) throw document_error("not UTF-8 text: it contains a zero byte");
+    const auto expanded = without_entities(xml, !state_->options.dtd);
+    if (expanded) xml = *expanded;
     // Without parse_escapes, because pugixml would let unknown entities through as text.
     constexpr unsigned parsing = pugi::parse_cdata | pugi::parse_ws_pcdata | pugi::parse_eol | pugi::parse_doctype |
-                                 pugi::parse_wconv_attribute | pugi::parse_comments | pugi::parse_pi;
+                                 pugi::parse_wconv_attribute | pugi::parse_comments | pugi::parse_pi | pugi::parse_fragment;
     pugi::xml_document document;
     if (const auto result = document.load_buffer(xml.data(), xml.size(), parsing, pugi::encoding_utf8); !result) {
         const auto before = xml.substr(0, static_cast<std::size_t>(std::max<std::ptrdiff_t>(result.offset, 0)));
@@ -338,13 +341,13 @@ std::vector<std::uint8_t> xml_codec::encode(std::string_view xml, content what) 
             if (root || std::exchange(has_doctype, true)) throw document_error("a DTD must come first, and only once");
             if (what == content::fragment) throw document_error("a fragment cannot have a DTD");
         } else if (node.type() == pugi::node_element) {
-            if (root) throw document_error("more than one root element");
+            if (root && what == content::document) throw document_error("more than one root element");
             root = node;
         } else if (node.type() != pugi::node_comment && node.type() != pugi::node_pi && !is_blank(node.value())) {
             throw document_error("text outside of the root element");
         }
     }
-    if (!root) throw document_error("no root element");
+    if (!root && what == content::document) throw document_error("no root element");
 
     const auto& options = state_->options;
     std::vector<std::size_t> stream_ends;  // the first is that of the header

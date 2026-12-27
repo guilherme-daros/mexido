@@ -38,6 +38,15 @@ inline const qname xsi_type{std::string(xsi), "type"};
 inline const qname xsi_nil{std::string(xsi), "nil"};
 inline const qname xml_space{name_table::xml, "space"};
 
+/// These only say where a schema is, and are left out.
+inline bool is_schema_location(const qname& name) {
+    return name.uri == xsi && (name.local == "schemaLocation" || name.local == "noNamespaceSchemaLocation");
+}
+inline bool is_boolean(std::string_view text) {
+    const auto word = trimmed(text);
+    return word == "true" || word == "false" || word == "1" || word == "0";
+}
+
 /// Types may contain themselves, and each level takes stack.
 inline constexpr std::size_t max_depth = 256;
 
@@ -50,7 +59,7 @@ enum class other : std::uint8_t {
     type,  // xsi:type
     nil,   // xsi:nil
     attribute,
-    untyped_attribute,  // with a value that is not of its type. Never used here
+    untyped_attribute,  // with a value that is not of its type. The third level says which one
     declaration,        // of a namespace
     self_contained,
     element,
@@ -79,6 +88,9 @@ private:
     std::array<other, 11> events_{};
     std::size_t count_ = 0;
 };
+
+/// Whether documents may differ from the schema.
+inline bool allows_deviations(const exi_options& o) { return !o.strict && !o.validate; }
 
 inline bool has_notes(const exi_options& o) { return o.comments || o.processing_instructions; }
 
@@ -173,6 +185,31 @@ inline std::optional<std::size_t> code_of(const automaton::state& s, event what)
     if (p == nullptr) return std::nullopt;
     return static_cast<std::size_t>(p - s.productions.data());
 }
+
+/// The codes of the third level for attributes with an untyped value: one for each attribute that is
+/// declared here, in the same order as in the first level, and one for all others.
+inline std::size_t untyped_attributes(const automaton::state& s) {
+    return 1 + static_cast<std::size_t>(std::ranges::count(s.productions, event::attribute, &production::what));
+}
+
+/// The types of values, without the limits that do not matter if deviations are allowed.
+class value_types {
+public:
+    using type = std::shared_ptr<const schema::simple_type>;
+
+    explicit value_types(const exi_options& options) : relaxed_(allows_deviations(options)) {}
+
+    type of(const particle& p) {
+        if (!relaxed_ || p.type.simple->is_enumeration()) return p.type.simple;
+        auto& found = known_[p.type.simple];
+        if (!found) found = std::make_shared<const schema::simple_type>(values::without_limits(*p.type.simple));
+        return found;
+    }
+
+private:
+    bool relaxed_;
+    std::map<type, type> known_{};
+};
 
 const std::string& reason(const particle& p);
 bool accepts_empty(const particle& p);

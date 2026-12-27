@@ -1,0 +1,78 @@
+<r xmlns="urn:t" i="1"><n>1</n><zz>5</zz></r>
+<r xmlns="urn:t" i="1"><zz>5</zz><n>1</n></r>
+<r xmlns="urn:t" i="1" q="1"><n>1</n></r>
+<r xmlns="urn:t" i="1" xmlns:p="urn:t" p:ga="7"><n>1</n></r>
+<r xmlns="urn:t" i="1" xmlns:p="urn:t" p:ga="x7"><n>1</n></r>
+<r xmlns="urn:t" i="x"><n>1</n></r>
+<r xmlns="urn:t" i="1" o="x"><n>1</n></r>
+<r xmlns="urn:t" o="2"><n>1</n></r>
+<r xmlns="urn:t"/>
+<r xmlns="urn:t" i="1"/>
+<other/>
+<other xmlns="urn:x" a="1"><b>2</b></other>
+<r xmlns="urn:t" i="1"><n>abc</n></r>
+<r xmlns="urn:t" i="1"><n></n></r>
+<r xmlns="urn:t" i="1">hi<n>1</n></r>
+<r xmlns="urn:t" i="1"><n>1<b/>2</n></r>
+<r xmlns="urn:t" i="1"><n>1</n><s>abcdef</s></r>
+<r xmlns="urn:t" i="1"><g>4</g><n>1</n></r>
+<r xmlns="urn:t" i="1"><d>2023-02-29</d></r>
+<e xmlns="urn:t">z</e>
+<sm xmlns="urn:t">12</sm>
+<sm xmlns="urn:t">-12</sm>
+<fx xmlns="urn:t">4</fx>
+<big xmlns="urn:t">100000</big>
+<big xmlns="urn:t">-1</big>
+<fl xmlns="urn:t">7</fl>
+<ls xmlns="urn:t">1 2 3</ls>
+<ls xmlns="urn:t">1 a</ls>
+<al xmlns="urn:t"><a>1</a></al>
+<al xmlns="urn:t"><a>1</a><a>2</a><b>1</b></al>
+<al xmlns="urn:t"><a>1</a><b>1</b><c>1</c></al>
+<g xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>
+<g xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true">1</g>
+<g xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="maybe">1</g>
+<g xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="Nope">1</g>
+<g xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="Short">1</g>
+<g xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:foo="1">1</g>
+<g xmlns="urn:t" a="1">1</g>
+fragment:<zz xmlns="urn:q">1</zz>
+<mix xmlns="urn:t">a<x>1</x>b<n>2</n>c<n>z</n><n>3</n><n>4</n></mix>
+<mix xmlns="urn:t" q="1">a</mix>
+<none xmlns="urn:t">text</none>
+<none xmlns="urn:t" a="1" b="false" c="z"/>
+<none xmlns="urn:t" a="x" b="maybe" c="x"/>
+<none xmlns="urn:t" c="x" d="1"><none/></none>
+<priced xmlns="urn:t" unit="x">abc</priced>
+<priced xmlns="urn:t" unit="z">1.50</priced>
+<priced xmlns="urn:t">1.50</priced>
+<priced xmlns="urn:t" unit="x"/>
+<priced xmlns="urn:t" unit="x"><b/></priced>
+<priced xmlns="urn:t" unit="x" zz="1">-1.50</priced>
+<wild xmlns="urn:t" k="1" xmlns:p="urn:t" p:ga="5"/>
+<wild xmlns="urn:t" k="1" z="1"><a xmlns="urn:o"/><b xmlns="urn:o">1</b></wild>
+<wild xmlns="urn:t"><g>x</g></wild>
+<maybe xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"><a/></maybe>
+<maybe xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="false">perhaps</maybe>
+<maybe xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="1" a="1"/>
+<abs xmlns="urn:t"><n>1</n></abs>
+<abs xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="Con"><n>1</n></abs>
+<abs xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="Con"><m>1</m><n>1</n></abs>
+<g xmlns="urn:t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="Con"><n>1</n><m>2</m></g>
+<un xmlns="urn:t">neither</un>
+<us xmlns="urn:t">1 true neither</us>
+<chars xmlns="urn:t">abcd</chars>
+<chars xmlns="urn:t">a&#228;</chars>
+<when xmlns="urn:t">yesterday</when>
+<hex xmlns="urn:t">0g</hex>
+<hex xmlns="urn:t">012</hex>
+<r xmlns="urn:t" i="1" o="2" q="3" h="4"><n>1</n><d>2024-01-01</d><s>a</s><s>b</s><s>c</s></r>
+<r xmlns="urn:t" i=""><n>1</n><n>2</n></r>
+<al xmlns="urn:t"><b>x</b><al/><a>2</a></al>
+<g xmlns="urn:t">1.5</g>
+<g xmlns="urn:t">99999999999999999999</g>
+<g xmlns="urn:t"><g>1</g></g>
+<e xmlns="urn:t">x<e>y</e></e>
+fragment:<r xmlns="urn:t" i="1"><zz/></r>
+fragment:<n xmlns="urn:t">x</n>
+fragment:<g xmlns="urn:t">x</g>

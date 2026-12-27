@@ -64,6 +64,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
     options.in_header = data[1] & 128;
     if (data[2] != 0) options.value_partition_capacity = data[2] < 16 ? data[2] : mexido::exi_options::unlimited;
     if (data[2] & 16) options.value_max_length = data[2] >> 5;
+    options.validate = data[2] % 8 == 7;
     std::vector<std::uint8_t> input(data + 3, data + size);
     if (!(data[0] & 4)) {
         if (data[0] & 8 && !options.strict) {

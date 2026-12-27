@@ -58,10 +58,18 @@ read -r begin size name < <("$mexido" decode none parts.exi --list | tail -1)
 [[ $("$mexido" decode none parts.exi) == "$(cat log.xml)" ]]
 types=$library/types.xsd
 "$mexido" encode "$types" "$library/values.xml" --represent xs:decimal=string --represent '{urn:example:types}PinType=integer' \
-    --header --out mapped.exi 2>message.txt && exit 1
+    --validate --header --out mapped.exi 2>message.txt && exit 1
 grep -q "'0420' cannot be written as a whole number" message.txt
 "$mexido" encode "$types" "$library/values.xml" --represent xs:decimal=string --header --out mapped.exi
 "$mexido" decode "$types" mapped.exi | grep -q '<Price>-1234.0500</Price>'
+# What does not follow the schema takes more room, unless that is not wanted.
+echo '<Loan xmlns="urn:example:library" due="soon"><Note>lost</Note></Loan>' >odd.xml
+"$mexido" encode "$xsd" odd.xml --out odd.exi
+"$mexido" decode "$xsd" odd.exi | cmp - odd.xml
+! "$mexido" encode "$xsd" odd.xml --validate --hex 2>message.txt
+grep -q "unexpected attribute 'due'" message.txt
+! "$mexido" decode "$xsd" odd.exi --validate 2>message.txt
+[[ -s message.txt ]]
 # A map for a type that is broken does not make it usable.
 echo '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:m="urn:m" targetNamespace="urn:t" xmlns="urn:t">
     <xs:import namespace="urn:m"/><xs:element name="a" type="T"/><xs:element name="b" type="xs:int"/>

@@ -111,6 +111,7 @@ int main(int argc, char** argv) {
     const auto refused = [&](std::string_view expected, const std::string& xml, content what = content::document) {
         check_error(xml, expected, [&] { return codec.encode(xml, what); });
     };
+    codec.set_options({.validate = true});
     refused("line 1", "");
     refused("line 2", "<Loan>\n</Loa>");
     refused("No document element", "<!-- nothing -->");
@@ -183,6 +184,7 @@ int main(int argc, char** argv) {
                 default: bytes.resize(at + 1);
             }
         }
+        codec.set_options({.validate = i % 4 < 2});
         ++(check_promises(codec, bytes, is_xml, what) ? accepted : rejected);
     }
     CHECK(accepted > 1000 && rejected > 1000);

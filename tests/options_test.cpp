@@ -47,6 +47,7 @@ exi_options options_of(const std::string& words) {
         const auto name = word.substr(0, word.find('='));
         const auto value = word == name ? "" : word.substr(name.size() + 1);
         if (name == "strict") out.strict = true;
+        else if (name == "validate") out.validate = true;
         else if (name == "bytes") out.byte_aligned = true;
         else if (name == "pre") out.pre_compression = true;
         else if (name == "compress") out.compression = true;
@@ -114,7 +115,7 @@ void check_same(mexido::xml_codec& codec, const std::string& options, const std:
 
 void check_refused(mexido::xml_codec& codec, const std::string& options, const std::string& xml,
                    const std::string& expected) {
-    codec.set_options(options_of(options));
+    codec.set_options(options_of(options + " validate"));
     std::string got = "accepted";
     try {
         codec.encode(xml);
@@ -273,7 +274,7 @@ void check_representations(mexido::xml_codec& maps, mexido::xml_codec& none) {
     check_refused(maps, "represent=xs:string=integer", all("<string>007</string>"), "cannot be written");
     check_refused(maps, "represent=xs:decimal=string", all("<sale>9.6</sale>"), "not within the limit");
     check_refused(maps, "represent={urn:m}size=string", all("<size>X</size>"), "enumeration");
-    maps.set_options(options_of("represent=xs:decimal=string"));
+    maps.set_options(options_of("represent=xs:decimal=string validate"));
     const auto too_much = maps.encode(all("<price>9.6</price>"));
     auto as_sale = too_much;
     as_sale[1] = 0x06;  // the element after <price>
@@ -281,6 +282,16 @@ void check_representations(mexido::xml_codec& maps, mexido::xml_codec& none) {
         maps.decode(as_sale);
         CHECK(false);
     } catch (const mexido::document_error&) {
+    }
+
+    // Without validation, what does not fit is written as it is.
+    for (const auto* const how : {"represent=xs:decimal=integer", "represent=xs:decimal=double", "represent=xs:double=decimal",
+                                  "represent=xs:string=integer", "represent={urn:m}size=string", "represent=xs:double=integer"}) {
+        for (const auto* const strings : {"", "strings ", "pre ", "header "}) {
+            check_same(maps, std::string(strings) + how,
+                       all("<decimal>5.5</decimal><decimal>1234567890.12345678901</decimal><double>INF</double>"
+                           "<string>007</string><sale>9.6</sale><size>X</size><double>1E4000</double><decimal>x</decimal>"));
+        }
     }
 
     // Long numbers, which a few bytes can stand for.
@@ -496,7 +507,7 @@ int main(int argc, char** argv) {
         std::getline(in, expected);
         const auto index = std::stoul(number) - 1;
         std::string xml;
-        if (total < sets.size() * 241) {
+        if (total < sets.size() * 319) {
             auto& all = documents[name];
             if (all.empty()) all = lines_of(folder + "/general/" + name + ".txt");
             xml = all.at(index);
@@ -506,6 +517,19 @@ int main(int argc, char** argv) {
             xml.erase(0, xml.find(" | ") + 3);
         }
         ++total;
+        // Of these documents, one is valid, and nobody checks patterns.
+        const bool is_valid = xml.starts_with("<chars ") || xml.contains(" p:ga=\"5\"");
+        if (name == "deviations" && words.contains("strict") && !is_valid) {  // where we always validate
+            const bool is_fragment = xml.starts_with("fragment:");
+            codec_for(name).set_options(options_of(words));
+            try {
+                codec_for(name).encode(is_fragment ? xml.substr(9) : xml, is_fragment ? content::fragment : content::document);
+                ++failures;
+                std::println("{} | {}: should be refused", words, xml);
+            } catch (const mexido::document_error&) {
+            }
+            continue;
+        }
         if (expected.starts_with("error:")) continue;
         // It writes the names of types without telling their namespace, and "" as a whole number.
         if (words.contains("lexical") && !words.contains("prefixes") && xml.contains("xsi:type=")) continue;
@@ -542,7 +566,7 @@ int main(int argc, char** argv) {
         ++failures;
         std::println("{} | {} {}: {}\n  expected {}\n  got      {}\n  decoded  {}", words, name, number, xml, expected, got, back);
     }
-    CHECK(total > 2690 && lost == 10);
+    CHECK(total > 3400 && lost == 10);
     check_details(codec_for("-"), codec_for("+"), codec_for("names"));
     check_representations(codec_for("maps"), codec_for("-"));
     check_contained(codec_for("maps"), codec_for("-"));

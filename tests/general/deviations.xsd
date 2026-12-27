@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What the documents next to this schema do not follow. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:t" targetNamespace="urn:t" elementFormDefault="qualified">
+<xs:element name="r"><xs:complexType><xs:sequence><xs:element name="n" type="xs:int"/><xs:element name="d" type="xs:date" minOccurs="0"/><xs:element name="s" type="Short" minOccurs="0" maxOccurs="2"/></xs:sequence><xs:attribute name="i" type="xs:int" use="required"/><xs:attribute name="o" type="xs:int"/></xs:complexType></xs:element>
+<xs:element name="g" type="xs:int"/><xs:attribute name="ga" type="xs:int"/>
+<xs:element name="e" type="E"/><xs:element name="sm" type="Small"/><xs:element name="fx" type="xs:int" fixed="3"/><xs:element name="big" type="Big"/><xs:element name="fl" type="Flt"/><xs:element name="ls" type="L"/>
+<xs:element name="al"><xs:complexType><xs:all><xs:element name="a" type="xs:int"/><xs:element name="b" type="xs:int"/></xs:all></xs:complexType></xs:element>
+<xs:simpleType name="Short"><xs:restriction base="xs:string"><xs:maxLength value="3"/></xs:restriction></xs:simpleType>
+<xs:simpleType name="E"><xs:restriction base="xs:string"><xs:enumeration value="x"/><xs:enumeration value="y"/></xs:restriction></xs:simpleType>
+<xs:simpleType name="Small"><xs:restriction base="xs:int"><xs:minInclusive value="0"/><xs:maxInclusive value="9"/></xs:restriction></xs:simpleType>
+<xs:simpleType name="Big"><xs:restriction base="xs:int"><xs:minInclusive value="0"/><xs:maxInclusive value="90000"/></xs:restriction></xs:simpleType>
+<xs:simpleType name="Flt"><xs:restriction base="xs:double"><xs:maxInclusive value="5"/></xs:restriction></xs:simpleType>
+<xs:simpleType name="L"><xs:restriction><xs:simpleType><xs:list itemType="xs:int"/></xs:simpleType><xs:maxLength value="2"/></xs:restriction></xs:simpleType>
+<!-- More places for things that are not declared. -->
+<xs:element name="mix"><xs:complexType mixed="true"><xs:sequence><xs:element name="n" type="xs:int" minOccurs="0" maxOccurs="2"/></xs:sequence></xs:complexType></xs:element>
+<xs:element name="none"><xs:complexType><xs:attribute name="a" type="xs:int"/><xs:attribute name="b" type="xs:boolean" fixed="true"/><xs:attribute name="c" type="E"/></xs:complexType></xs:element>
+<xs:element name="priced"><xs:complexType><xs:simpleContent><xs:extension base="xs:decimal"><xs:attribute name="unit" type="E" use="required"/></xs:extension></xs:simpleContent></xs:complexType></xs:element>
+<xs:element name="wild"><xs:complexType><xs:sequence><xs:any namespace="urn:o" processContents="lax" minOccurs="0"/></xs:sequence><xs:attribute name="k" type="xs:int"/><xs:anyAttribute namespace="urn:t" processContents="lax"/></xs:complexType></xs:element>
+<xs:element name="maybe" type="xs:boolean" nillable="true"/>
+<xs:element name="abs" type="Abs"/>
+<xs:element name="un" type="U"/><xs:element name="us" type="Us"/><xs:element name="chars" type="C"/><xs:element name="when" type="xs:dateTime"/><xs:element name="hex" type="xs:hexBinary"/>
+<xs:complexType name="Abs" abstract="true"><xs:sequence><xs:element name="n" type="xs:int"/></xs:sequence></xs:complexType>
+<xs:complexType name="Con"><xs:complexContent><xs:extension base="Abs"><xs:sequence><xs:element name="m" type="xs:int"/></xs:sequence></xs:extension></xs:complexContent></xs:complexType>
+<xs:simpleType name="U"><xs:union memberTypes="xs:int xs:boolean"/></xs:simpleType>
+<xs:simpleType name="Us"><xs:list itemType="U"/></xs:simpleType>
+<xs:simpleType name="C"><xs:restriction base="xs:string"><xs:pattern value="[a-c]*"/></xs:restriction></xs:simpleType>
+</xs:schema>

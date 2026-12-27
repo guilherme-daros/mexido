@@ -80,6 +80,7 @@ public:
           representations_(options.representations, codec.schemas),
           names_(codec.names),
           strings_(new_strings()),
+          types_(options),
           pretty_(form == layout::pretty),
           use_default_(use_default && !options.prefixes),
           known_(known) {}
@@ -127,8 +128,10 @@ public:
             name = root->first;
             p = &codec_.root(name, what);
         } else {
-            if ((!roots.codes.empty() && !contained) || code != roots.codes.size()) fail(to_string(errc::unknown_root));
+            const bool may_be_unknown = roots.codes.empty() || contained || may_deviate_;
+            if (!may_be_unknown || code != roots.codes.size()) fail(to_string(errc::unknown_root));
             name = read_name(nullptr);
+            if (roots.codes.contains(name)) fail(errc::invalid_content);
         }
 
         // Without declarations in the stream, they are only known afterwards; they go right after
@@ -209,7 +212,7 @@ private:
     std::string read_now(const value_type& type, const qname& of) {
         strings_.use(of);
         try {
-            auto out = type ? values::read(r_, *type, strings_, of == xsi_nil ? representations{} : representations_)
+            auto out = type ? values::read(r_, *type, strings_, of == xsi_nil ? representations{} : representations_, may_deviate_)
                             : strings_.read(r_);
             check();
             return out;
@@ -506,6 +509,33 @@ private:
         return std::format("&{};", name);
     }
 
+    /// Whether the encoder would write a text as a value of the type.
+    bool fits(const particle& p, std::string_view text) {
+        const auto& type = *p.type.simple;
+        if (values::needs_prefixes(type)) {
+            for (auto rest = text; type.qualified || type.base == schema::kind::list;) {
+                const auto word = next_word(rest);
+                if (word.empty()) break;
+                const auto colon = word.find(':');
+                if (colon != word.npos && colon > 0 && !bound(word.substr(0, colon))) return false;
+            }
+        }
+        return options_.lexical_values || values::can_write(*types_.of(p), text, representations_);
+    }
+
+    /// What becomes of a text that was written as a string, although it could have been a value of the type.
+    std::string canonical(const particle& p, const std::string& text) {
+        if (options_.lexical_values || !fits(p, text)) return text;
+        std::vector<std::uint8_t> buffer(text.size() * 8 + 1024);
+        bit_writer w(buffer);
+        strings table(exi_options::unlimited, 0, false);
+        const auto type = types_.of(p);
+        values::write(w, *type, text, table, representations_);
+        if (!w.ok()) fail(to_string(w.error().code));
+        bit_reader r(buffer);
+        return values::read(r, *type, table, representations_);
+    }
+
     /// Collects the content of one element. White space next to elements, comments and processing
     /// instructions means nothing, and the encoder would drop it.
     struct content_writer {
@@ -517,11 +547,35 @@ private:
         bool open = true;  // the start tag
         bool has_markup = false;
         bool after_markup = false;
+        bool drop_blank = false;  // text that is only white space
+
+        /// Text in an element with a value. Which part is the value only turns out at the end.
+        struct part {
+            std::size_t begin;
+            std::size_t end;
+            std::string text;
+            bool is_first;  // of all the content
+        };
+        std::vector<part> parts{};
+
+        void add_part(const std::string& more, bool is_first) {
+            if (more.empty()) return;
+            close_tag();
+            const auto begin = d.out_.size();
+            append_escaped(d.out_, more, false);
+            if (parts.empty() || parts.back().end != begin) {
+                parts.push_back({begin, 0, more, is_first});
+            } else {
+                parts.back().text += more;
+            }
+            parts.back().end = d.out_.size();
+        }
 
         void close_tag() {
             if (std::exchange(open, false)) d.out_ += '>';
         }
         void flush(bool before_markup) {
+            if (drop_blank && is_blank(text)) text.clear();
             if (!text.empty() && (keep_blank || !(before_markup || after_markup) || !is_blank(text))) {
                 close_tag();
                 append_escaped(d.out_, text, false);
@@ -570,7 +624,7 @@ private:
         if (values::needs_prefixes(type) && !options_.prefixes) {
             fail("xs:QName and xs:NOTATION need the prefixes of the document, which the options must keep");
         }
-        auto out = read_value(p.type.simple, of, in_structure);
+        auto out = read_value(types_.of(p), of, in_structure);
         if (is_collecting() && !in_structure) return out;
         if (values::needs_prefixes(type)) {
             for (auto rest = std::string_view(out); type.qualified || type.base == schema::kind::list;) {
@@ -581,7 +635,7 @@ private:
                 fail(std::format("the prefix of '{}' is not declared", shortened(word)));
             }
         }
-        if (!has_fixed_value(p, out)) fail(std::format("must have the fixed value '{}'", *p.default_value));
+        if (!may_deviate_ && !has_fixed_value(p, out)) fail(std::format("must have the fixed value '{}'", *p.default_value));
         return out;
     }
 
@@ -672,16 +726,16 @@ private:
                 has_type = true;
                 const auto name = type_attribute(e);
                 auto target = codec_.schemas.find_type(name);
-                if (!target) fail(std::format("xsi:type names the unknown type '{}'", name.local));
-                if (!is_derived(target, type)) {
+                if (!target && !may_deviate_) fail(std::format("xsi:type names the unknown type '{}'", name.local));
+                if (!may_deviate_ && !is_derived(target, type)) {
                     fail(std::format("the type '{}' is not derived from that of the schema", name.local));
                 }
-                type = std::move(target);
+                if (target) type = std::move(target);
                 check_supported();
                 may = {};
                 continue;
             }
-            if (next.what == other::nil && !has_nil && p.nillable) {
+            if (next.what == other::nil && !has_nil && (p.nillable || may_deviate_)) {
                 has_nil = true;
                 auto tag = options_.prefixes ? attribute_name(xsi_nil) : "";
                 static const auto boolean = schema::schema_set().find_type({std::string(schema::xs), "boolean"});
@@ -696,14 +750,76 @@ private:
             }
             break;
         }
-        if (type.complex && type.complex->abstract) fail(errc::invalid_content);
+        if (type.complex && type.complex->abstract && !may_deviate_) fail(errc::invalid_content);
         auto as = p;
         as.type = type;
-        structure(as, codec_.grammar_of(type, nil), may, next, e);
+        structure(as, codec_.grammar_of(type, nil), may, next, e, nil, has_nil);
     }
 
-    /// `next`: the first event, which has already been read.
-    void structure(const particle& of_element, automaton& g, exits may, any_event next, element& e) {
+    /// An attribute that is not declared at this place, or does not have a value of its type.
+    void deviating_attribute(bool is_typed, automaton& g, std::size_t& at, attribute_list& found, bool has_nil) {
+        const auto& s = g.at(at);
+        const auto count = untyped_attributes(s);
+        const std::size_t which = is_typed ? count - 1 : r_.bits(schema::code_width(count));
+        check();
+        if (which >= count) fail(errc::invalid_event_code);
+        const bool is_declared = which + 1 < count;
+        const auto name = is_declared ? s.productions[which].of->name : read_name(nullptr);
+        if (is_declared) at = g.follow(at, which);
+        if (name == xsi_type || (name == xsi_nil && (is_typed || has_nil)) || name == qname{"", "xmlns"}) {
+            fail(errc::invalid_content);
+        }
+        const bool is_dropped = is_schema_location(name);
+        auto tag = is_dropped && !options_.prefixes ? "" : attribute_name(name);
+        const auto known = is_typed && name.uri != xsi ? codec_.schemas.find_attribute(name) : std::nullopt;
+        auto text = known ? value(*known, name) : string(name);
+        if (name == xsi_nil && !is_collecting() && is_boolean(text)) fail(errc::invalid_content);
+        if (!is_dropped) found.emplace_back(name, std::move(tag), std::move(text));
+    }
+
+    /// There is more than one way to write what the schema does not allow. Makes values look like
+    /// those of the encoder, and returns the state that it is in after the attributes.
+    std::size_t as_encoded(automaton& g, attribute_list& found) {
+        std::ranges::sort(found, {}, &attribute::name);
+        std::size_t at = 0;
+        for (auto& a : found) {
+            const auto code = a.name == xsi_nil ? std::nullopt : find(g.at(at), g.type(), a.name, true);
+            const bool is_declared = code && g.at(at).productions[*code].what == event::attribute;
+            const auto global = is_declared || a.name.uri == xsi ? std::nullopt : codec_.schemas.find_attribute(a.name);
+            const auto* const of = is_declared ? g.at(at).productions[*code].of : global ? &*global : nullptr;
+            if (of && values::needs_prefixes(*of->type.simple) && !options_.prefixes) fail(errc::invalid_content);
+            if (of && !is_collecting()) a.value = canonical(*of, a.value);
+            if (is_declared) at = g.follow(at, *code);
+        }
+        return at;
+    }
+
+    /// The same for the text of an element with a value: the first one that can be is the value.
+    void as_encoded(const particle& p, std::vector<content_writer::part>& parts, bool has_entity, bool starts_with_value) {
+        if (values::needs_prefixes(*p.type.simple) && !options_.prefixes) fail(errc::invalid_content);
+        const bool has_text = std::ranges::any_of(parts, [](const auto& part) { return !is_blank(part.text); });
+        bool has_value = false;
+        std::vector<std::string> texts;
+        for (const auto& part : parts) {
+            auto& text = texts.emplace_back();
+            if (has_text && !has_entity && is_blank(part.text)) continue;
+            text = part.text;
+            if (has_value || (part.is_first && !starts_with_value) || !fits(p, text)) continue;
+            has_value = true;
+            text = canonical(p, text);
+        }
+        if (parts.empty()) return;
+        std::string rest;  // in one go: there can be very many
+        for (std::size_t i = 0; i < parts.size(); ++i) {
+            append_escaped(rest, texts[i], false);
+            const auto next = i + 1 < parts.size() ? parts[i + 1].begin : out_.size();
+            rest.append(out_, parts[i].end, next - parts[i].end);
+        }
+        out_.replace(parts.front().begin, out_.npos, rest);
+    }
+
+    /// `next`: the first event, which has already been read. `nil`: xsi:nil="true".
+    void structure(const particle& of_element, automaton& g, exits may, any_event next, element& e, bool nil, bool has_nil) {
         const bool pretty_outside = pretty_;
         const bool mixed = g.type().mixed, has_value = g.has_value();
         pretty_ = pretty_ && !mixed && !has_value;
@@ -713,15 +829,51 @@ private:
         bool in_attributes = true, started = false;
         std::vector<std::size_t> items;
         std::size_t at = 0;
+        // Only if there is something that the schema does not allow.
+        bool has_odd_attribute = false, has_odd_text = false, has_entity = false;
+        std::size_t encoder_at = 0;  // the state after the attributes, if the encoder had written them
+        out.drop_blank = nil || (!mixed && !has_value);
         const auto type_of = [&](const production& p) -> const particle& { return p.of->type ? *p.of : of_element; };
         const auto end_attributes = [&] {
             if (!std::exchange(in_attributes, false)) return;
+            encoder_at = has_odd_attribute ? as_encoded(g, found) : at;
             put_attributes(found);
             out.keep_blank = has_value || (mixed && (options_.lexical_values || keep_spaces_));
         };
         for (;; next = read_event(g.at(at).productions.size(), undeclared(options_, g, at, started, may))) {
             const auto& s = g.at(at);
             if (next.what) {
+                if (may_deviate_) {
+                    const auto what = *next.what;
+                    if (what == other::attribute || what == other::untyped_attribute) {
+                        has_odd_attribute = true;
+                        deviating_attribute(what == other::attribute, g, at, found, has_nil);
+                        continue;
+                    }
+                    end_attributes();
+                    if (what == other::end) break;
+                    const bool is_first = !std::exchange(started, true);
+                    if (is_first) at = g.content_start();
+                    if (what == other::note) {
+                        out.note(next.is_instruction);
+                    } else if (what == other::entity) {
+                        out.indent = out.indent && mixed;
+                        out.entity();
+                        has_entity = true;
+                    } else if (what == other::text) {
+                        const auto text = string(e.name);
+                        has_odd_text = true;
+                        out.indent = false;
+                        has_value ? out.add_part(text, is_first) : static_cast<void>(out.text += text);
+                    } else if (what == other::element) {
+                        const auto name = read_name(nullptr);
+                        if (find(is_first ? g.at(encoder_at) : s, g.type(), name, false)) fail(errc::invalid_content);
+                        out.child(name, [&](element& child) { any(child); });
+                    } else {
+                        fail(errc::invalid_content);
+                    }
+                    continue;
+                }
                 if (next.what == other::end) {
                     const auto code = code_of(s, event::value);
                     if (!code || !accepts_empty(type_of(s.productions[*code]))) fail(errc::undeclared_content);
@@ -757,6 +909,11 @@ private:
             switch (p.what) {
                 case event::value: {
                     const auto& of = type_of(p);
+                    if (may_deviate_) {
+                        const bool is_first = !std::exchange(started, true);
+                        out.add_part(value(of, e.name), is_first);
+                        break;
+                    }
                     out.text = value(of, e.name);
                     if (out.text.empty() && !is_collecting() && !accepts_empty(of)) fail(errc::undeclared_content);
                     out.flush(false);
@@ -786,7 +943,12 @@ private:
             }
             if (p.what == event::end) break;
         }
-        if (const auto wrong = check_all(g, items); !wrong.empty()) fail(wrong);
+        if (const auto wrong = may_deviate_ ? "" : check_all(g, items); !wrong.empty()) fail(wrong);
+        if (has_value && has_odd_text) {
+            const auto& s = g.at(g.content_start());
+            const auto& p = type_of(s.productions[code_of(s, event::value).value()]);
+            as_encoded(p, out.parts, has_entity, g.at(encoder_at).in_content);
+        }
         out.end();
         pretty_ = pretty_outside;
         keep_spaces_ = spaces_outside;
@@ -851,12 +1013,19 @@ private:
                     pretty_ = pretty_outside;
                     return typed({.name = e.name, .type = type, .nillable = !options_.strict}, type, e, true);
                 }
-                if ((known.name.uri == xsi && known.name != xsi_nil) || known.name == qname{"", "xmlns"}) {
+                if ((known.name.uri == xsi && known.name != xsi_nil && !may_deviate_) || known.name == qname{"", "xmlns"}) {
                     fail(errc::invalid_content);
                 }
-                auto tag = attribute_name(known.name);
+                const bool is_dropped = is_schema_location(known.name);
+                auto tag = is_dropped && !options_.prefixes ? "" : attribute_name(known.name);
                 auto content = string(known.name);
-                if (known.name == xsi_nil) {
+                if (is_dropped) continue;
+                if (known.name == xsi_nil && may_deviate_) {
+                    has_nil = true;
+                    if (!options_.lexical_values && is_boolean(content)) {
+                        content = trimmed(content) == "true" || trimmed(content) == "1" ? "true" : "false";
+                    }
+                } else if (known.name == xsi_nil) {
                     const auto word = trimmed(content);
                     const bool is_valid = is_collecting() || word == "true" || word == "false" ||
                                           (options_.lexical_values && (word == "1" || word == "0"));
@@ -882,10 +1051,12 @@ private:
 
     xml_codec::state& codec_;
     const exi_options& options_;
+    const bool may_deviate_ = allows_deviations(options_);  // from the schema
     bit_reader& r_;
     representations representations_;
     names names_;
     strings strings_;
+    value_types types_;
     std::map<qname, built_in> learned_{};
     bool pretty_;
     bool use_default_;

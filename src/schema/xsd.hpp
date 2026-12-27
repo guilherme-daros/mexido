@@ -155,7 +155,7 @@ struct complex_type {
     particle content{.what = particle::form::sequence};
     std::vector<particle> attributes{};
     std::optional<namespaces> any_attribute{};
-    std::string why{};  // not empty: the reason that this type is not supported
+    std::string why{};  // not empty: the reason that this type cannot be used
 };
 
 /// Compare by structure, because every schema set has its own copy of a shared type.

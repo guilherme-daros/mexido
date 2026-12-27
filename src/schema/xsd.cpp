@@ -648,14 +648,9 @@ void schema_set::complete(complex_type& t) {
         if (const auto twice = std::ranges::adjacent_find(t.attributes, {}, &particle::name); twice != t.attributes.end()) {
             fail("{}: two attributes '{}'", t.name.local, twice->name.local);
         }
-    } catch (const unsupported_error& e) {
+    } catch (const schema_error& e) {  // not supported or broken, which only matters where it is used
         if (!lenient_) throw;
         t.why = e.what();
-    } catch (const schema_error& e) {  // whoever still uses it must not take it for complete
-        t.why = e.what();
-        in_progress_.erase(node);
-        done_.insert(&t);
-        throw;
     }
     in_progress_.erase(node);
     done_.insert(&t);

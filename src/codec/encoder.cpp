@@ -59,7 +59,7 @@ std::string prefix_of(std::string_view name) {
 
 class encoder {
 public:
-    encoder(xml_codec::state& codec, const exi_options& options, std::string_view source, bit_writer& w,
+    encoder(xml_codec::state& codec, const exi_options& options, const source_text& source, bit_writer& w,
             std::vector<std::size_t>& stream_ends)
         : codec_(codec),
           options_(options),
@@ -133,8 +133,7 @@ private:
 
     [[noreturn]] void fail(pugi::xml_node node, std::string_view why) const {
         const auto at = static_cast<std::size_t>(std::max<std::ptrdiff_t>(node.offset_debug(), 0));
-        const auto line = 1 + std::ranges::count(source_.substr(0, at), '\n');
-        throw document_error(std::format("line {}, in {}: {}", line, node.name(), why));
+        throw document_error(std::format("line {}, in {}: {}", source_.line_of(at), node.name(), why));
     }
 
     // --- values
@@ -470,6 +469,7 @@ private:
 
     void declared(pugi::xml_node node, const particle& p) {
         if (!p.type) fail(node, reason(p));
+        if (validates_ && is_relaxed(p.type)) fail(node, not_validated);
         if (p.abstract && validates_) fail(node, std::format("{}: is abstract", p.name.local));
         if (starts_contained(node)) {
             check_supported(node, p.type);
@@ -821,7 +821,7 @@ private:
     const exi_options& options_;
     const bool validates_ = options_.validate;
     const bool may_deviate_ = allows_deviations(options_);  // from the schema
-    std::string_view source_;
+    const source_text& source_;
     bit_writer& w_;
     std::vector<std::size_t>& stream_ends_;
     value_channels<pending> block_{};
@@ -838,7 +838,7 @@ private:
 
 }  // namespace
 
-void encode_body(xml_codec::state& codec, const exi_options& options, std::string_view source,
+void encode_body(xml_codec::state& codec, const exi_options& options, const source_text& source,
                  const pugi::xml_document& document, content what, bit_writer& w,
                  std::vector<std::size_t>& stream_ends) {
     encoder(codec, options, source, w, stream_ends).run(document, what);

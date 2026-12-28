@@ -23,6 +23,8 @@
 #include "values/strings.hpp"
 #include "values/values.hpp"
 
+#include "codec/entities.hpp"
+
 namespace mexido {
 
 using schema::automaton;
@@ -233,6 +235,10 @@ bool is_derived(const type_ref& type, const type_ref& from);
 /// EXI does not check how often the items of an xs:all occur. Returns what is wrong.
 std::string check_all(const automaton& g, const std::vector<std::size_t>& items);
 
+/// The type of elements that a fragment can contain, but that are declared with several types.
+inline bool is_relaxed(const type_ref& type) { return type.complex && type.complex->any_declared; }
+constexpr std::string_view not_validated = "is declared with several types, so it cannot be validated on its own";
+
 struct xml_codec::state {
     exi_options options{};
     bool informed;  // by a schema, if only by the one of XML Schema itself
@@ -266,8 +272,7 @@ struct xml_codec::state {
     /// where it was, but `here`, how it is declared at its place, can have another default value.
     const particle& contained(const qname& name, const particle* here) {
         const auto& general = root(name, content::fragment);
-        const bool is_relaxed = general.type.complex && general.type.complex->any_declared;
-        return here && general.type && !is_relaxed ? *here : general;
+        return here && general.type && !is_relaxed(general.type) ? *here : general;
     }
 
     /// The element that an event of the grammar of `parent` starts.
@@ -389,7 +394,7 @@ inline bool is_aligned(const exi_options& o) { return o.byte_aligned || has_chan
 /// Appends the body of a stream. Failures of `w` are left for the caller. Throws document_error.
 /// Leaves compressing to the caller too: `stream_ends` gets the size of `w` at the end of each part
 /// to compress.
-void encode_body(xml_codec::state& codec, const exi_options& options, std::string_view source,
+void encode_body(xml_codec::state& codec, const exi_options& options, const source_text& source,
                  const pugi::xml_document& document, content what, bit_writer& w,
                  std::vector<std::size_t>& stream_ends);
 

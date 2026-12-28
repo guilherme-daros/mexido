@@ -15,7 +15,6 @@ namespace {
 struct default_namespace_in_the_way {};
 
 /// Thrown when a prefix that was made up has another meaning in the document: none.
-struct prefix_in_the_way {};
 
 /// Compressed EXI has values behind the structure that they belong to, so the document is read twice:
 /// first just to collect the values, and then with all of them known.
@@ -105,6 +104,7 @@ public:
     }
 
     /// Notes where self-contained elements are.
+    bool needs_other_prefixes() const { return needs_other_prefixes_; }
     void list_in(std::vector<self_contained_element>* found) { found_ = found; }
 
     /// `contained`: a self-contained element, which is a fragment.
@@ -152,7 +152,7 @@ private:
         bool has_tag = false;
         std::size_t tag_at = 0;
         std::optional<std::string> prefix{};
-        std::vector<std::string> declared{};
+        std::set<std::string> declared{};
     };
 
     void root(root_codes& codes, std::size_t code, bool contained) {
@@ -166,6 +166,8 @@ private:
         }
         const auto& name = *known;
         prefixes_.clear();
+        used_prefixes_.clear();
+        next_prefix_ = 1;
 
         // Without declarations in the stream, they are only known afterwards; they go right after
         // the first name.
@@ -315,7 +317,8 @@ private:
         const auto [at, added] = prefixes_.try_emplace(uri);
         if (!added) return at->second;
         const auto usable = [&](std::string_view prefix) {
-            return prefix != "xml" && !taken_.contains(std::string(prefix)) && std::ranges::count(prefixes_ | std::views::values, prefix) == 0;
+            return prefix != "xml" && !taken_.contains(std::string(prefix)) &&
+                   !used_prefixes_.contains(std::string(prefix));
         };
         std::string prefix = uri == xsi && usable("xsi") ? "xsi" : "";
         for (const auto a : codec_.schemas.main().attributes()) {
@@ -324,18 +327,18 @@ private:
                 prefix = name.substr(6);
             }
         }
-        for (int i = 1; prefix.empty(); ++i) {
-            if (const auto candidate = std::format("ns{}", i); usable(candidate)) prefix = candidate;
+        while (prefix.empty()) {
+            if (const auto candidate = std::format("ns{}", next_prefix_++); usable(candidate)) prefix = candidate;
         }
+        used_prefixes_.insert(prefix);
         return at->second = prefix;
     }
 
     /// The document uses this prefix without declaring it, so it must not get a meaning.
     void leave_undeclared(std::string_view prefix) {
-        constexpr std::size_t max_taken = 64;  // each may take another attempt
         if (is_collecting() || options_.prefixes || !taken_.emplace(prefix).second) return;
-        if (taken_.size() > max_taken) fail("too many prefixes that are not declared");
-        if (std::ranges::contains(prefixes_ | std::views::values, prefix)) throw prefix_in_the_way{};
+        // Goes on to the end nevertheless, so that the next attempt knows all of them.
+        if (used_prefixes_.contains(std::string(prefix))) needs_other_prefixes_ = true;
     }
 
     std::string tag_of(const qname& name, const std::string& inherited) {
@@ -348,10 +351,8 @@ private:
 
     /// What a prefix from the stream stands for at this place. Null if it is not declared.
     const std::string* bound(std::string_view prefix) const {
-        for (const auto& [known, uri] : bindings_ | std::views::reverse) {
-            if (known == prefix) return &uri;
-        }
-        return nullptr;
+        const auto known = meanings_.find(prefix);
+        return known == meanings_.end() || known->second.empty() ? nullptr : &known->second.back();
     }
     void check_bound(const std::string& prefix, const std::string& uri) const {
         const auto* const known = bound(prefix);
@@ -403,7 +404,7 @@ private:
     }
     void close() {
         path_.pop_back();
-        bindings_.resize(scopes_.back());
+        for (; bindings_.size() > scopes_.back(); bindings_.pop_back()) meanings_.find(bindings_.back())->second.pop_back();
         scopes_.pop_back();
     }
 
@@ -415,13 +416,13 @@ private:
         const bool is_reserved = prefix == "xmlns" || uri == "http://www.w3.org/2000/xmlns/" ||
                                  (prefix == "xml") != (uri == name_table::xml);
         if (is_reserved || !is_xml_text(uri) || (uri.empty() && !prefix.empty()) || (!prefix.empty() && !is_xml_name(prefix)) ||
-            (std::ranges::contains(e.declared, prefix) && *bound(prefix) != uri)) {
+            (e.declared.contains(prefix) && *bound(prefix) != uri)) {
             fail(std::format("the prefix '{}' cannot stand for the namespace '{}'", shortened(prefix), shortened(uri)));
         }
         if (is_own) e.prefix = prefix;
-        if (std::ranges::contains(e.declared, prefix)) return;  // for a second time
-        e.declared.push_back(prefix);
-        bindings_.emplace_back(prefix, uri);
+        if (!e.declared.insert(prefix).second) return;  // for a second time
+        bindings_.push_back(prefix);
+        meanings_[prefix].push_back(uri);
         put_attribute(prefix.empty() ? "xmlns" : "xmlns:" + prefix, uri);
     }
 
@@ -730,6 +731,7 @@ private:
 
     void declared(const particle& p, element& e) {
         if (!p.type) fail(reason(p));
+        if (validates_ && is_relaxed(p.type)) fail(not_validated);
         if (p.abstract && validates_) fail(std::format("{}: is abstract", p.name.local));
         typed(p, p.type, e, false);
     }
@@ -1105,7 +1107,12 @@ private:
     bool keep_spaces_ = false;  // because of xml:space
     std::string out_{};
     std::map<std::string, std::string> prefixes_{};  // that were made up, by namespace
-    std::vector<std::pair<std::string, std::string>> bindings_{{"", ""}, {"xml", name_table::xml}};  // from the stream
+    std::set<std::string> used_prefixes_{};
+    std::size_t next_prefix_ = 1;
+    bool needs_other_prefixes_ = false;
+    // Those from the stream: what each prefix stands for, the innermost last, and the order they came in.
+    std::map<std::string, std::vector<std::string>, std::less<>> meanings_{{"", {""}}, {"xml", {name_table::xml}}};
+    std::vector<std::string> bindings_{};
     std::vector<std::size_t> scopes_{};  // how many bindings there were before each open element
     std::vector<std::string> path_{};
 
@@ -1130,10 +1137,10 @@ static std::string with_decoder(xml_codec::state& codec, const exi_options& opti
     for (bool use_default = true;; r = start) {
         try {
             decoder d(codec, options, r, form, use_default, taken, known);
-            return read(d);
+            auto out = read(d);
+            if (!d.needs_other_prefixes()) return out;
         } catch (const default_namespace_in_the_way&) {
             use_default = false;
-        } catch (const prefix_in_the_way&) {  // is in `taken` now
         }
     }
 }

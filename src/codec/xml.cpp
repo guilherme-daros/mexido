@@ -159,7 +159,7 @@ void write_header(bit_writer& w, xml_codec::state& codec, const exi_options& opt
     pugi::xml_document document;
     document.load_buffer(text.data(), text.size(), pugi::parse_ws_pcdata, pugi::encoding_utf8);
     std::vector<std::size_t> not_compressed;
-    encode_body(codec, header_options(), text, document, content::document, w, not_compressed);
+    encode_body(codec, header_options(), source_text(text), document, content::document, w, not_compressed);
 }
 
 /// The name of an element of the options.
@@ -323,16 +323,15 @@ void xml_codec::set_options(exi_options options) { set(*state_, std::move(option
 
 std::vector<std::uint8_t> xml_codec::encode(std::string_view xml, content what) {
     if (xml.contains('\0')) throw document_error("not UTF-8 text: it contains a zero byte");
-    const auto expanded = without_entities(xml, !state_->options.dtd);
-    if (expanded) xml = *expanded;
+    const source_text source(xml, !state_->options.dtd);
+    xml = source.expanded();
     // Without parse_escapes, because pugixml would let unknown entities through as text.
     constexpr unsigned parsing = pugi::parse_cdata | pugi::parse_ws_pcdata | pugi::parse_eol | pugi::parse_doctype |
                                  pugi::parse_wconv_attribute | pugi::parse_comments | pugi::parse_pi | pugi::parse_fragment;
     pugi::xml_document document;
     if (const auto result = document.load_buffer(xml.data(), xml.size(), parsing, pugi::encoding_utf8); !result) {
-        const auto before = xml.substr(0, static_cast<std::size_t>(std::max<std::ptrdiff_t>(result.offset, 0)));
-        throw document_error(
-            std::format("line {}: {}", 1 + std::ranges::count(before, '\n'), result.description()));
+        const auto at = static_cast<std::size_t>(std::max<std::ptrdiff_t>(result.offset, 0));
+        throw document_error(std::format("line {}: {}", source.line_of(at), result.description()));
     }
     pugi::xml_node root;
     bool has_doctype = false;
@@ -355,7 +354,7 @@ std::vector<std::uint8_t> xml_codec::encode(std::string_view xml, content what) 
         write_header(w, header_codec(*state_), options, what, state_->informed, !state_->schemas.globals().empty());
         if (is_aligned(options)) w.align_to_bytes();
         stream_ends.assign(1, w.bytes_written());
-        encode_body(*state_, options, xml, document, what, w, stream_ends);
+        encode_body(*state_, options, source, document, what, w, stream_ends);
     };
     for (std::vector<std::uint8_t> out(xml.size() + 256);; out.resize(out.size() * 2)) {
         bit_writer w(out);

@@ -145,6 +145,20 @@ void check_details(mexido::xml_codec& none, mexido::xml_codec& types, mexido::xm
     check_refused(none, "default", entities + "<a k='&e;'/>", "an entity with '<'");
     check_refused(none, "default", "<!DOCTYPE a [<!ENTITY e '&f;'><!ENTITY f '&e;'>]><a>&e;</a>", "contains itself");
     check_refused(none, "default", "<!DOCTYPE a [<!ENTITY e SYSTEM 'x'>]><a>&e;</a>", "unknown entity");
+    check_refused(none, "default", "<!DOCTYPE a [<!ENTITY e SYSTEM 'x'><!ENTITY e 'later'>]><a>&e;</a>", "unknown entity");
+    for (const auto* const part : {"&#60;!--", "&#60;b>", "&#60;/b>", "&#60;b", "&#60;![CDATA[", "&#60;b>&#60;/b>&#60;/b>&#60;b>"}) {
+        check_refused(none, "default", std::format("<!DOCTYPE a [<!ENTITY e '{}'>]><a><b>&e; x --></b></a>", part), "only a part");
+    }
+    check_back(none, "default", "<!DOCTYPE a [<!ENTITY r '&#13;'>]><a k='1&r;2'>1&r;2</a>", "<a k=\"1 2\">1&#13;2</a>");
+    check_back(none, "default", "<!DOCTYPE a [<!ENTITY s ' x&#9;'><!ATTLIST a i ID #IMPLIED t CDATA #IMPLIED l NMTOKENS #REQUIRED e ( u | v ) #IMPLIED>"
+                                "<!ATTLIST a t ID #IMPLIED><!ATTLIST b n NOTATION (n) #IMPLIED>]>"
+                                "<a i=' 1 ' t = ' 1  2 ' l\n=\n'&s;  &s;&#32;' e=\" u\"><b n=' n ' i=' 1 '/></a>",
+               "<a e=\"u\" i=\"1\" l=\"x x\" t=\" 1  2 \"><b i=\" 1 \" n=\"n\"/></a>");
+    // Lines are those of the document, not of the text with entities.
+    const std::string lines = "<!DOCTYPE a [<!ENTITY e '\n\n\n'><!ENTITY b '<b k=\"&#38;x;\"/>'><!ATTLIST a i ID #IMPLIED>]>\n";
+    check_refused(none, "default", lines + "<a i=' &e; '>&e;\n<b>&x;</b></a>", "line 6,");
+    check_refused(none, "default", lines + "<a>&e;\n&b;\n</a>", "line 6,");
+    check_refused(none, "default", lines + "<a>&e;\n</b>", "line 6:");
     check_refused(none, "default", "<!DOCTYPE a [<!ENTITY % e 'x'> %e;]><a/>", "parameter entities");
     check_refused(none, "default", "<!DOCTYPE a [<!ATTLIST a k CDATA 'x'>]><a/>", "default values");
     std::string bomb = "<!DOCTYPE a [<!ENTITY e0 'xxxxxxxxxx'>";

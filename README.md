@@ -262,11 +262,13 @@ come back as they were. This only works at run time, not in message classes. Two
 - `--validate` refuses such documents, both when writing and when reading. It does not change the bytes
   of valid ones. Use it if a wrong document is a mistake that you want to hear about.
 - `--strict` makes all documents shorter, and must be the same on both sides. It only refuses what strict EXI has no
-  way to write: a missing element, or a value that is not of its type. A number that is out of
-  range is still written, unless you add `--validate`.
+  way to write: elements and attributes that are missing or not declared at that place, and values that are
+  not of their type. A number that is out of range is usually still written, unless you add `--validate`.
 
 Even with `--validate`, some rules of a schema have no influence on the bytes and are **not checked**: whether a string matches
 its `pattern`, ranges of dates, enumerations of `QName`, `key`, `unique` and `ID`, and whether elements in an `any` are declared.
+In a fragment, or with `--contain`, an element whose name is declared with several types is refused with
+`--validate`, because nothing says which of them applies.
 Classes also do not check that every required element of an `all` is there.
 
 ## The test suite of the W3C
@@ -284,7 +286,8 @@ python3 -I tests/w3c/run.py build/mexido exi-testsuite
 ```
 
 It prints what differs. The differences that are known and intended are listed with their reasons at `EXPECTED` in
-[run.py](tests/w3c/run.py); anything else counts as a failure, and there is none.
+[run.py](tests/w3c/run.py). Differences that are only white space are counted, because the others drop it in
+different places. Anything else is a failure, and there is none.
 
 ## Layout
 

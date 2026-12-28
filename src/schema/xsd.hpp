@@ -212,12 +212,14 @@ private:
     std::string load(std::unique_ptr<pugi::xml_document> document, const std::filesystem::path& path,
                      const std::string* including);
     std::filesystem::path find(const std::filesystem::path& importer, const std::string& location) const;
+    bool replaces(pugi::xml_node group, const std::string& ns) const;
     void collect_names(pugi::xml_node node, const std::string& ns);
 
     pugi::xml_node global_element(const qname& name) const;
     void redefine(pugi::xml_node node, const std::string& ns);
     const complex_type* fragment_type();
     std::optional<qname> type_name(pugi::xml_node declaration) const;
+    pugi::xml_node typed_declaration(pugi::xml_node node) const;
     bool have_same_type(const std::vector<pugi::xml_node>& declarations) const;
     particle reference(pugi::xml_node node, const std::string& ns);
     particle declaration(pugi::xml_node node, const std::string& ns);

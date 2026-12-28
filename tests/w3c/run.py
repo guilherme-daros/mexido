@@ -136,8 +136,8 @@ EXPECTED = [
     ("unknown entity in", "schemaInformed.undeclared.er", "the entity is in another file, which we do not read"),
     ("need the prefixes of the document", "preserve.datatype.enumeration-03", "a value would lose its namespace"),
     ("differs after decoding", "schemaInformed.undeclared.namespaceDecl-0", "xsi:type and xsi:nil keep the prefix that they had"),
-    ("differs after decoding", "builtin.sc-02", "the others do not declare all namespaces again in a self-contained element"),
-    ("differs after decoding", "schemaInformed.undeclared.sc-02", "the same"),
+    ("differs in its namespace declarations", "builtin.sc-02", "the others do not declare all namespaces again in a self-contained element"),
+    ("differs in its namespace declarations", "schemaInformed.undeclared.sc-02", "the same"),
 ]
 
 
@@ -193,7 +193,9 @@ def check(case, references):
             wrong.append(f"cannot decode {name}: {error}")
         elif back is not None and essence(out.decode(), True) != essence(back.decode(), True):
             spaces = essence(out.decode(), False) == essence(back.decode(), False)
-            wrong.append(("(spaces) " if spaces else "") + f"{name} differs after decoding:\n      ours   {back.decode()[:1500]!r}\n      theirs {out.decode()[:1500]!r}")
+            plain = [re.sub(r' xmlns(:[^ =]+)?="[^"]*"', "", essence(x.decode(), True)) for x in (out, back)]
+            what = "in its namespace declarations" if plain[0] == plain[1] else "after decoding"
+            wrong.append(("(spaces) " if spaces else "") + f"{name} differs {what}:\n      ours   {back.decode()[:1500]!r}\n      theirs {out.decode()[:1500]!r}")
         if isinstance(ours, bytes):
             same = data == ours or ("--compress" in case.options and streams_of(data) == streams_of(ours))
             bytes_of[name] = "same" if same else "other"
@@ -215,12 +217,13 @@ def main():
             references[name] = {i.filename[i.filename.index("data/"):]: final(z.read(i)) for i in z.infolist()
                                 if "/data/" in "/" + i.filename}
     totals = collections.defaultdict(collections.Counter)
-    failed, alone, expected = 0, [], collections.Counter()
+    failed, alone, expected, spaces = 0, [], collections.Counter(), 0
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         for case, (wrong, bytes_of, _) in zip(chosen, pool.map(lambda c: check(c, references), chosen)):
             for name, result in bytes_of.items():
                 totals[name][result] += 1
             serious = [w for w in wrong if not w.startswith("(")]
+            spaces += any(w.startswith("(spaces)") for w in wrong)
             for words, name, why in EXPECTED:
                 if case.name.startswith(name) and any(words in w for w in serious):
                     serious = [w for w in serious if words not in w]
@@ -239,6 +242,11 @@ def main():
         print(f"  {name}: " + ", ".join(f"{n} {what}" for what, n in sorted(counts.items())))
     for what, count in expected.items():
         print(f"  expected in {count}: {what}")
+    print(f"  only in white space, which the others drop in different places: {spaces}")
+    for name in ARCHIVES:
+        if not NAMES and totals[name]["same"] + totals[name]["other"] < len(chosen) / 2:
+            print(f"  most streams of {name} are missing")
+            failed += 1
     print(f"nobody else has our bytes in {len(alone)} cases" + "".join(f"\n  {a}" for a in alone))
     return failed != 0
 

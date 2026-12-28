@@ -369,26 +369,18 @@ std::string schema_set::load(std::unique_ptr<pugi::xml_document> owned, const st
     if (including && ns != *including) fail("{}: included, but for another namespace", path.string());
     if (!path.empty()) loaded_.emplace(std::filesystem::weakly_canonical(path), ns);
 
-    for (const auto node : children(root)) {
-        if (tag(node) != "redefine") continue;
-        for (const auto child : children(node)) {
-            const std::string what(tag(child));
-            const std::string name = child.attribute("name").value();
-            if (what != "group" && what != "attributeGroup") continue;
-            const auto refers = [&](auto& self, pugi::xml_node in) -> bool {
-                return std::ranges::any_of(children(in), [&](pugi::xml_node n) {
-                    return (tag(n) == what && n.attribute("ref") && resolve_attribute(n, "ref") == qname{ns, name}) || self(self, n);
-                });
-            };
-            if (!refers(refers, child)) replaced_.insert({what, {ns, name}});
-        }
-    }
     names_[ns];
     const auto is_replaced = [&](pugi::xml_node node) {
         return replaced_.contains({std::string(tag(node)), {ns, node.attribute("name").value()}});
     };
     for (const auto node : children(root)) {
-        if (!is_replaced(node)) collect_names(node, ns);
+        if (tag(node) == "redefine") {
+            for (const auto child : children(node)) {
+                if (!is_replaced(child)) collect_names(child, ns);
+            }
+        } else if (!is_replaced(node)) {
+            collect_names(node, ns);
+        }
     }
 
     for (const auto node : children(root)) {
@@ -410,12 +402,22 @@ std::string schema_set::load(std::unique_ptr<pugi::xml_document> owned, const st
                 if (!names_.contains(std::string(xml_namespace))) load({}, nullptr);
                 continue;
             }
+            // What this one replaces, unless something further out already does.
+            std::vector<std::pair<std::string, qname>> replaced;
+            if (what == "redefine") {
+                for (const auto child : children(node)) {
+                    if (is_replaced(child) || !replaces(child, ns)) continue;
+                    replaced.emplace_back(tag(child), qname{ns, child.attribute("name").value()});
+                }
+            }
+            replaced_.insert(replaced.begin(), replaced.end());
             const auto file = find(path, location);
             const std::string expected(include ? std::string_view(ns) : other);
             if (!loaded_.contains({std::filesystem::weakly_canonical(file), expected})) {
                 const auto found = load(file, include ? &ns : nullptr);
                 if (found != expected) fail("{}: {} is for the namespace '{}'", path.string(), location, found);
             }
+            for (const auto& gone : replaced) replaced_.erase(gone);
             if (what == "redefine") redefine(node, ns);
         } else if (is_replaced(node)) {
             continue;
@@ -436,6 +438,19 @@ std::string schema_set::load(std::unique_ptr<pugi::xml_document> owned, const st
     return ns;
 }
 
+/// Whether a group in a <redefine> does without the original.
+bool schema_set::replaces(pugi::xml_node group, const std::string& ns) const {
+    const auto what = tag(group);
+    if (what != "group" && what != "attributeGroup") return false;
+    const qname name{ns, group.attribute("name").value()};
+    const auto refers = [&](auto& self, pugi::xml_node in) -> bool {
+        return std::ranges::any_of(children(in), [&](pugi::xml_node n) {
+            return (tag(n) == what && n.attribute("ref") && resolve_attribute(n, "ref") == name) || self(self, n);
+        });
+    };
+    return !refers(refers, group);
+}
+
 /// The original gets another name, which only the new definition knows.
 void schema_set::redefine(pugi::xml_node redefinition, const std::string& ns) {
     for (auto node : children(redefinition)) {
@@ -445,7 +460,8 @@ void schema_set::redefine(pugi::xml_node redefinition, const std::string& ns) {
         if (what != "group" && what != "attributeGroup" && what != "simpleType" && what != "complexType") {
             fail("<redefine> cannot contain <{}>", what);
         }
-        if (replaced_.contains({what, name})) {
+        if (replaced_.contains({what, name})) continue;
+        if (replaces(node, ns)) {
             all.insert_or_assign(name, node);
             continue;
         }
@@ -558,13 +574,28 @@ particle schema_set::fragment_element(const qname& name) {
 
 /// Of an element or attribute. Null for a type without name.
 std::optional<qname> schema_set::type_name(pugi::xml_node declaration) const {
+    declaration = typed_declaration(declaration);
     if (declaration.attribute("type")) return resolve_attribute(declaration, "type");
     for (const auto child : children(declaration)) {
         if (tag(child) == "complexType" || tag(child) == "simpleType") return std::nullopt;
     }
     if (tag(declaration) == "attribute") return qname{std::string(xs), "anySimpleType"};
-    if (!declaration.attribute("substitutionGroup")) return qname{std::string(xs), "anyType"};
-    return type_name(global_element(resolve_attribute(declaration, "substitutionGroup")));
+    return qname{std::string(xs), "anyType"};
+}
+
+/// An element without type has that of the element it can stand for.
+pugi::xml_node schema_set::typed_declaration(pugi::xml_node node) const {
+    std::set<pugi::xml_node> seen;
+    const auto has_type = [](pugi::xml_node n) {
+        return n.attribute("type") || std::ranges::any_of(children(n), [](pugi::xml_node child) {
+            return tag(child) == "complexType" || tag(child) == "simpleType";
+        });
+    };
+    while (!has_type(node) && node.attribute("substitutionGroup")) {
+        if (!seen.insert(node).second) fail("{}: stands for itself", node.attribute("name").value());
+        node = global_element(resolve_attribute(node, "substitutionGroup"));
+    }
+    return node;
 }
 
 bool schema_set::have_same_type(const std::vector<pugi::xml_node>& declarations) const {
@@ -656,9 +687,9 @@ type_ref schema_set::declared_type(pugi::xml_node node, const qname& name, const
     for (const auto child : children(node)) {
         if (tag(child) == "complexType" || tag(child) == "simpleType") return define(child, {ns, name.local});
     }
-    if (node.attribute("substitutionGroup")) {
-        const auto head = resolve_attribute(node, "substitutionGroup");
-        return declared_type(global_element(head), head, head.uri);
+    if (const auto head = typed_declaration(node); head != node) {
+        const auto uri = target_of(head);
+        return declared_type(head, {uri, head.attribute("name").value()}, uri);
     }
     return {.complex = any_type()};
 }
@@ -667,6 +698,7 @@ type_ref schema_set::declared_type(pugi::xml_node node, const qname& name, const
 
 type_ref schema_set::find_type(const qname& name) {
     if (!type_nodes_.contains(name) && (name.uri != xs || (name.local != "anyType" && !built_in(name.local)))) return {};
+    if (const auto node = type_nodes_.find(name); node != type_nodes_.end() && node->second.attribute("mexido-hidden")) return {};
     auto out = type(name);
     complete_all();
     return out;

@@ -117,6 +117,7 @@ void check_broken_types() {
         <xs:element name="b" type="B" minOccurs="0"/>
         <xs:element name="c" type="C" minOccurs="0"/>
       </xs:sequence></xs:complexType></xs:element>
+      <xs:element name="p" substitutionGroup="q"/><xs:element name="q" substitutionGroup="p"/>
       <xs:complexType name="A"><xs:sequence><xs:element name="z" type="Missing"/></xs:sequence></xs:complexType>
       <xs:complexType name="B"><xs:sequence><xs:element ref="m:y"/></xs:sequence></xs:complexType>
       <xs:complexType name="C"><xs:complexContent><xs:extension base="B"/></xs:complexContent></xs:complexType>
@@ -131,6 +132,7 @@ void check_broken_types() {
         {"<ok xmlns=\"urn:t\">1</ok>", ""},
         {"<two xmlns=\"urn:t\"><b/></two>", "y: no such global element"},
         {"<two xmlns=\"urn:t\"><c/></two>", "y: no such global element"},
+        {"<p xmlns=\"urn:t\"/>", "p: stands for itself"},
         {"<self xmlns=\"urn:t\"/>", "Self: is derived from itself"},
         {"<ok xmlns=\"urn:t\">1</ok>", ""},
     };
@@ -148,6 +150,55 @@ void check_broken_types() {
             }
         }
     }
+}
+
+/// Every level of a <redefine> can extend a group or do without the original.
+void check_redefined_chains() {
+    const auto folder = std::filesystem::temp_directory_path() / std::format("mexido_redefined_{}", std::random_device{}());
+    std::filesystem::create_directory(folder);
+    const auto write = [&](const char* name, std::string_view text) {
+        std::ofstream(folder / name) << R"(<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:t" targetNamespace="urn:t" elementFormDefault="qualified">)"
+                                     << text << "</xs:schema>";
+    };
+    const auto level = [](std::string_view below, bool extends, const char* name) {
+        return std::format(R"(<xs:redefine schemaLocation="{0}.xsd"><xs:group name="g"><xs:sequence>{1}<xs:element name="{3}" type="xs:int"/></xs:sequence></xs:group>
+            <xs:attributeGroup name="h">{2}<xs:attribute name="{3}" type="xs:int" use="required"/></xs:attributeGroup></xs:redefine>)",
+                           below, extends ? R"(<xs:group ref="g"/>)" : "", extends ? R"(<xs:attributeGroup ref="h"/>)" : "", name);
+    };
+    write("base.xsd", R"(<xs:group name="g"><xs:sequence><xs:element name="x" type="xs:int"/></xs:sequence></xs:group>
+        <xs:attributeGroup name="h"><xs:attribute name="x" type="xs:int" use="required"/></xs:attributeGroup>
+        <xs:element name="r"><xs:complexType><xs:group ref="g"/><xs:attributeGroup ref="h"/></xs:complexType></xs:element>)");
+    for (const bool middle : {true, false}) {
+        for (const bool top : {true, false}) {
+            write("middle.xsd", level("base", middle, "y"));
+            write("top.xsd", level("middle", top, "z"));
+            const std::string names = !top ? "z" : middle ? "xyz" : "yz";
+            std::string attributes, elements;
+            for (const char c : names) {
+                attributes += std::format(" {}=\"1\"", c);
+                elements += std::format("<{0}>2</{0}>", c);
+            }
+            const auto document = std::format("<r xmlns=\"urn:t\"{}>{}</r>", attributes, elements);
+            try {
+                mexido::xml_codec codec(folder / "top.xsd", {}, {.strict = true, .validate = true});
+                CHECK(codec.decode(codec.encode(document)) == document);
+            } catch (const std::exception& e) {
+                ++failures;
+                std::println("{}: {}", document, e.what());
+            }
+        }
+    }
+    std::filesystem::remove_all(folder);
+}
+
+/// Prefixes that are not declared must not get a meaning, however many there are.
+void check_undeclared_prefixes() {
+    mexido::xml_codec codec(mexido::without_schema::nothing);
+    std::string document = "<r xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">";
+    for (int i = 0; i < 300; ++i) document += std::format("<x xmlns=\"urn:{0}\"/><y xsi:type=\"ns{0}:q\"/>", i);
+    const auto back = codec.decode(codec.encode(document + "</r>"));
+    CHECK(back.contains("xsi:type=\"ns299:q\"") && back.contains("xmlns:ns300=") && !back.contains("xmlns:ns299="));
+    CHECK(codec.decode(codec.encode(back)) == back);
 }
 
 }  // namespace
@@ -193,6 +244,8 @@ int main(int argc, char** argv) {
         CHECK(s.seen == s.documents.size());
     }
     CHECK(total > 200);
+    check_redefined_chains();
+    check_undeclared_prefixes();
     for (const auto& [name, document] : refused) {
         std::string xml = document;
         if (const auto x = xml.find(" X"); x != xml.npos) {
@@ -261,6 +314,29 @@ int main(int argc, char** argv) {
     check_validation("wide", "<wider xmlns=\"urn:t\" xmlns:o=\"urn:o\" xmlns:p=\"urn:t\" a=\"1\" o:b=\"2\" p:ga=\"3\"/>", true);
     check_validation("wide", "<heads xmlns=\"urn:t\"><member>8</member></heads>", true);
     check_validation("wide", "<heads xmlns=\"urn:t\"><head>7</head></heads>", false);
+    // What several declarations allow cannot be checked without knowing which one it is.
+    for (const auto* const document : {"<v xmlns=\"urn:t\">1</v>", "<v xmlns=\"urn:t\"><junk/></v>"}) {
+        mexido::xml_codec codec(folder + "/wide.xsd");
+        const auto exi = codec.encode(document, content::fragment);
+        codec.set_options({.validate = true});
+        for (const bool writes : {true, false}) {
+            std::string error;
+            try {
+                writes ? static_cast<void>(codec.encode(document, content::fragment)) : static_cast<void>(codec.decode(exi, content::fragment));
+            } catch (const mexido::document_error& e) {
+                error = e.what();
+            }
+            CHECK(error.contains("declared with several types"));
+        }
+    }
+    // The hidden original of a redefined type is just an unknown type.
+    {
+        mexido::xml_codec codec(folder + "/redefined.xsd");
+        const auto typed = [&](std::string_view type) {
+            return codec.encode(std::format("<re xmlns=\"urn:t\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><base xsi:type=\"{}\"><b1>1</b1></base></re>", type)).size();
+        };
+        for (int i = 1; i < 9; ++i) CHECK(typed(std::format("Base.{}", i)) == typed("Base.x"));
+    }
     check_validation("redefined", "<re xmlns=\"urn:t\" x1=\"1\" x2=\"true\"><m1>1</m1><m2>2</m2></re>", true);
     check_validation("redefined", "<re xmlns=\"urn:t\"><base><b1>1</b1></base></re>", false);
     check_validation("redefined", "<re xmlns=\"urn:t\"><base><b1>1</b1><b2>b</b2></base></re>", true);

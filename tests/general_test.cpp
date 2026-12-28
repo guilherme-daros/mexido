@@ -84,6 +84,14 @@ constexpr std::pair<const char*, const char*> refused[]{
     {"wildcards", "<other><a>1</a><known>1</known><b>1</b></other>"},
     {"wildcards", "<any><known>x</known></any>"},
     {"wildcards", "<mixedReq k='1'>only text</mixedReq>"},
+    {"deviations", "<wild k='x' p:ga='y' xmlns:p='urn:t'/>"},
+    {"deviations", "<when>2024-13-01T00:00:00Z</when>"},
+};
+/// Where EXIficient does something else: it leaves out the namespace of an attribute that a wildcard
+/// allows but whose value does not fit, and has a thirteenth month.
+constexpr std::pair<const char*, const char*> ours[]{
+    {"<wild xmlns=\"urn:t\" xmlns:ns1=\"urn:t\" ns1:ga=\"y\" k=\"x\"/>", "809c7c00b01bcc603788"},
+    {"<when xmlns=\"urn:t\">2024-13-01T00:00:00Z</when>", "80970b1918191a169899969818aa18181d18181d18182d40"},
 };
 
 /// Bytes that a fuzzer found. They must be refused with a document_error.
@@ -192,11 +200,29 @@ int main(int argc, char** argv) {
         }
         xml.insert(xml.find_first_of(" />"), " xmlns='urn:t'");
         try {
-            const auto exi = schemas.at(name).codec->encode(xml);
+            auto& codec = *schemas.at(name).codec;
+            codec.set_options({});
+            const auto exi = codec.encode(xml);
+            CHECK(check_promises(codec, exi, false, content::document));
+            codec.set_options({.validate = true});
+            for (const bool writes : {true, false}) {
+                try {
+                    writes ? static_cast<void>(codec.encode(xml)) : static_cast<void>(codec.decode(exi));
+                } catch (const mexido::document_error&) {
+                    continue;
+                }
+                ++failures;
+                std::println("{}: {}\n  should be refused when {}", name, xml, writes ? "writing" : "reading");
+            }
+            codec.set_options({});
+        } catch (const mexido::document_error& e) {
             ++failures;
-            std::println("{}: {}\n  should be refused, but gives {}", name, xml, to_hex(exi));
-        } catch (const mexido::document_error&) {
+            std::println("{}: {}\n  should be accepted: {}", name, xml, e.what());
         }
+    }
+    for (const auto& [xml, bytes] : ours) {
+        auto& codec = *schemas.at("deviations").codec;
+        CHECK(to_hex(codec.encode(xml)) == bytes && codec.decode(from_hex(bytes)) == xml);
     }
     for (const auto& [name, bytes, what] : damaged) {
         try {

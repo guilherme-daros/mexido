@@ -17,8 +17,86 @@ strict	attributes	16	800b00440900575726e3a6f02780331a009e40ccb0
 strict	attributes	17	80280575726e3a6f0261033100c8037a7a03324010
 strict	attributes	18	80280575726e3a6f0261033100e0
 strict	attributes	19	8016011028019026b033100cd8dec6c2d806e2c09c00cca0
-strict	attributes	20	error: org.xml.sax.SAXException: endElement=defaulted com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@5aac4250, [Schema-Informed=/tests/general/attributes.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
+strict	attributes	20	error: org.xml.sax.SAXException: endElement=defaulted com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@52d239ba, [Schema-Informed=/tests/general/attributes.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
 strict	attributes	21	80700c
+strict	deviations	1	error: org.xml.sax.SAXException: startElement: zz com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}zz, [Schema-Informed=/tests/general/deviations.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
+strict	deviations	2	error: org.xml.sax.SAXException: startElement: zz com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}zz, [Schema-Informed=/tests/general/deviations.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
+strict	deviations	3	error: org.xml.sax.SAXException: startElement: r com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'q' cannot be encoded!
+strict	deviations	4	error: org.xml.sax.SAXException: startElement: r com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'ga' cannot be encoded!
+strict	deviations	5	error: org.xml.sax.SAXException: startElement: r java.lang.IllegalArgumentException: Encode negative value as unsigned integer is invalid!
+strict	deviations	6	error: org.xml.sax.SAXException: startElement: r java.lang.IllegalArgumentException: Encode negative value as unsigned integer is invalid!
+strict	deviations	7	error: org.xml.sax.SAXException: startElement: r java.lang.IllegalArgumentException: Encode negative value as unsigned integer is invalid!
+strict	deviations	8	error: org.xml.sax.SAXException: startElement: r com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'o' cannot be encoded!
+strict	deviations	9	error: org.xml.sax.SAXException: endElement=r com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@4c398c80, [Schema-Informed=/tests/general/deviations.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
+strict	deviations	10	error: org.xml.sax.SAXException: endElement=r com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@75f65e45, [Schema-Informed=/tests/general/deviations.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
+strict	deviations	11	80a1066f7468657200
+strict	deviations	12	80a00575726e3a78066f7468657248000331dc098b033200
+strict	deviations	13	error: org.xml.sax.SAXException: endElement=n com.siemens.ct.exi.core.exceptions.EXIException: Characters 'abc' cannot be encoded!
+strict	deviations	14	error: org.xml.sax.SAXException: endElement=n com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@201b6b6f, [Schema-Informed=/tests/general/deviations.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
+strict	deviations	15	error: org.xml.sax.SAXException: startElement: n com.siemens.ct.exi.core.exceptions.EXIException: Characters 'hi' cannot be encoded!
+strict	deviations	16	error: org.xml.sax.SAXException: startElement: b com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}b, [Schema-Informed=/tests/general/deviations.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
+strict	deviations	17	80700600a10c2c4c6c8cacd0
+strict	deviations	18	error: org.xml.sax.SAXException: startElement: g com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}g, [Schema-Informed=/tests/general/deviations.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
+strict	deviations	19	error: org.xml.sax.SAXException: startElement: d com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}d, [Schema-Informed=/tests/general/deviations.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
+strict	deviations	20	error: org.xml.sax.SAXException: endElement=e com.siemens.ct.exi.core.exceptions.EXIException: Characters 'z' cannot be encoded!
+strict	deviations	21	error: org.xml.sax.SAXException: endElement=sm com.siemens.ct.exi.core.exceptions.EXIException: Characters '12' cannot be encoded!
+strict	deviations	22	error: org.xml.sax.SAXException: endElement=sm com.siemens.ct.exi.core.exceptions.EXIException: Characters '-12' cannot be encoded!
+strict	deviations	23	803008
+strict	deviations	24	8015046830
+strict	deviations	25	error: org.xml.sax.SAXException: endElement=big com.siemens.ct.exi.core.exceptions.EXIException: Characters '-1' cannot be encoded!
+strict	deviations	26	80281c00
+strict	deviations	27	804818040403
+strict	deviations	28	error: org.xml.sax.SAXException: endElement=ls com.siemens.ct.exi.core.exceptions.EXIException: Characters '1 a' cannot be encoded!
+strict	deviations	29	800800c0
+strict	deviations	30	800800801200c0
+strict	deviations	31	error: org.xml.sax.SAXException: startElement: c com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}c, [Schema-Informed=/tests/general/deviations.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
+strict	deviations	32	803e
+strict	deviations	33	error: org.xml.sax.SAXException: endElement=g com.siemens.ct.exi.core.exceptions.EXIException: Characters '1' cannot be encoded!
+strict	deviations	34	error: org.xml.sax.SAXException: startElement: g java.lang.IllegalArgumentException: Encode negative value as unsigned integer is invalid!
+strict	deviations	35	803f02a737b8328020
+strict	deviations	36	803f000e0662
+strict	deviations	37	error: org.xml.sax.SAXException: startElement: g com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'foo' cannot be encoded!
+strict	deviations	38	error: org.xml.sax.SAXException: startElement: g com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'a' cannot be encoded!
+strict	deviations	39	80d00575726e3a71037a7ac0cc5b
+strict	deviations	40	error: org.xml.sax.SAXException: startElement: x com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}x, [Schema-Informed=/tests/general/deviations.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
+strict	deviations	41	error: org.xml.sax.SAXException: startElement: mix com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'q' cannot be encoded!
+strict	deviations	42	error: org.xml.sax.SAXException: endElement=none com.siemens.ct.exi.core.exceptions.EXIException: Characters 'text' cannot be encoded!
+strict	deviations	43	error: org.xml.sax.SAXException: startElement: none java.lang.IllegalArgumentException: Encode negative value as unsigned integer is invalid!
+strict	deviations	44	error: org.xml.sax.SAXException: startElement: none java.lang.IllegalArgumentException: Encode negative value as unsigned integer is invalid!
+strict	deviations	45	error: org.xml.sax.SAXException: startElement: none com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'd' cannot be encoded!
+strict	deviations	46	error: org.xml.sax.SAXException: endElement=priced com.siemens.ct.exi.core.exceptions.EXIException: Characters 'abc' cannot be encoded!
+strict	deviations	47	error: org.xml.sax.SAXException: startElement: priced java.lang.IllegalArgumentException: Encode negative value as unsigned integer is invalid!
+strict	deviations	48	error: org.xml.sax.SAXException: endElement=priced com.siemens.ct.exi.core.exceptions.EXIException: Characters '1.50' cannot be encoded!
+strict	deviations	49	error: org.xml.sax.SAXException: endElement=priced com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@5ef0d29e, [Schema-Informed=/tests/general/deviations.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
+strict	deviations	50	error: org.xml.sax.SAXException: startElement: b com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}b, [Schema-Informed=/tests/general/deviations.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
+strict	deviations	51	error: org.xml.sax.SAXException: startElement: priced com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'zz' cannot be encoded!
+strict	deviations	52	809a00b01400c0
+strict	deviations	53	error: org.xml.sax.SAXException: startElement: wild com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'z' cannot be encoded!
+strict	deviations	54	error: org.xml.sax.SAXException: startElement: g com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}g, [Schema-Informed=/tests/general/deviations.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
+strict	deviations	55	error: org.xml.sax.SAXException: startElement: a com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}a, [Schema-Informed=/tests/general/deviations.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
+strict	deviations	56	error: org.xml.sax.SAXException: endElement=maybe com.siemens.ct.exi.core.exceptions.EXIException: Characters 'perhaps' cannot be encoded!
+strict	deviations	57	error: org.xml.sax.SAXException: startElement: maybe com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'a' cannot be encoded!
+strict	deviations	58	800001
+strict	deviations	59	error: org.xml.sax.SAXException: endElement=abs com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@34a75079, [Schema-Informed=/tests/general/deviations.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
+strict	deviations	60	error: org.xml.sax.SAXException: startElement: m com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}m, [Schema-Informed=/tests/general/deviations.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
+strict	deviations	61	803f0006008040
+strict	deviations	62	808025b995a5d1a195c8
+strict	deviations	63	808818198833a393ab284b732b4ba3432b90
+strict	deviations	64	801830db20
+strict	deviations	65	801821f20080
+strict	deviations	66	error: org.xml.sax.SAXException: endElement=when com.siemens.ct.exi.core.exceptions.EXIException: Characters 'yesterday' cannot be encoded!
+strict	deviations	67	error: org.xml.sax.SAXException: endElement=hex com.siemens.ct.exi.core.exceptions.EXIException: Characters '0g' cannot be encoded!
+strict	deviations	68	error: org.xml.sax.SAXException: endElement=hex com.siemens.ct.exi.core.exceptions.EXIException: Characters '012' cannot be encoded!
+strict	deviations	69	error: org.xml.sax.SAXException: startElement: r com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'h' cannot be encoded!
+strict	deviations	70	error: org.xml.sax.SAXException: startElement: r java.lang.IllegalArgumentException: Encode negative value as unsigned integer is invalid!
+strict	deviations	71	error: org.xml.sax.SAXException: endElement=b com.siemens.ct.exi.core.exceptions.EXIException: Characters 'x' cannot be encoded!
+strict	deviations	72	error: org.xml.sax.SAXException: endElement=g com.siemens.ct.exi.core.exceptions.EXIException: Characters '1.5' cannot be encoded!
+strict	deviations	73	8039ffff7f31ad8bafc7d614
+strict	deviations	74	error: org.xml.sax.SAXException: startElement: g com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}g, [Schema-Informed=/tests/general/deviations.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
+strict	deviations	75	error: org.xml.sax.SAXException: startElement: e com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}e, [Schema-Informed=/tests/general/deviations.xsd][BIT_PACKED][STRICT][valuePartitionCapacity=0]
+strict	deviations	76	error: org.xml.sax.SAXException: startElement: zz com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}zz, [Schema-Informed=/tests/general/deviations.xsd][BIT_PACKED][STRICT][Fragment][valuePartitionCapacity=0]
+strict	deviations	77	error: org.xml.sax.SAXException: endElement=n com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@5f2606b, [Schema-Informed=/tests/general/deviations.xsd][BIT_PACKED][STRICT][Fragment][valuePartitionCapacity=0]
+strict	deviations	78	error: org.xml.sax.SAXException: endElement=g com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@94f6bfb, [Schema-Informed=/tests/general/deviations.xsd][BIT_PACKED][STRICT][Fragment][valuePartitionCapacity=0]
 strict	groups	1	80800300
 strict	groups	2	80800280400c011016
 strict	groups	3	80180200a0
@@ -260,6 +338,84 @@ bytes	attributes	18	800201000575726e3a6f0261033100000302
 bytes	attributes	19	8001030011000500000301026b033100066c6f63616c0371030270033204
 bytes	attributes	20	80040100
 bytes	attributes	21	800700000300
+bytes	deviations	1	800e0000010100000100030006037a7a0303350002
+bytes	deviations	2	800e000001020306037a7a03033500000000010002
+bytes	deviations	3	800e00000102010102710331010000010002
+bytes	deviations	4	800e01030600160007000001010000010002
+bytes	deviations	5	800e010401060016047837000001010000010002
+bytes	deviations	6	800e0104000378010000010002
+bytes	deviations	7	800e0000010202000378000000010002
+bytes	deviations	8	800e01030100050332010506001c030331000100
+bytes	deviations	9	800e0100
+bytes	deviations	10	800e0000010200
+bytes	deviations	11	801401066f7468657200
+bytes	deviations	12	8014000575726e3a78066f7468657201010000033101020702620303320000
+bytes	deviations	13	800e00000101010605616263010002
+bytes	deviations	14	800e00000101010002
+bytes	deviations	15	800e0000010204046869000000010002
+bytes	deviations	16	800e00000101000001010006000e00010103320002
+bytes	deviations	17	800e00000101000001000100086162636465660001
+bytes	deviations	18	800e000001020306001500000400000000010002
+bytes	deviations	19	800e0000010203060011030c323032332d30322d3239000100
+bytes	deviations	20	80040106037a0100
+bytes	deviations	21	800f01060431320100
+bytes	deviations	22	800f0106052d31320100
+bytes	deviations	23	800600000400
+bytes	deviations	24	800200a08d0600
+bytes	deviations	25	80020106042d310100
+bytes	deviations	26	8005000007000000
+bytes	deviations	27	8009000300010002000300
+bytes	deviations	28	80090106053120610100
+bytes	deviations	29	8001000000010002
+bytes	deviations	30	800100000001000000000200010000010002
+bytes	deviations	31	80010000000100010000010003000602630303310002
+bytes	deviations	32	800701020100
+bytes	deviations	33	80070102010105033100
+bytes	deviations	34	80070104030000076d6179626500000100
+bytes	deviations	35	8007010106054e6f706500000100
+bytes	deviations	36	8007010106000700033100
+bytes	deviations	37	800701030304666f6f033100000100
+bytes	deviations	38	80070103010000033100000100
+bytes	deviations	39	801a000575726e3a71037a7a030331001b
+bytes	deviations	40	800b0203610300060278030331000203620000000200020363000106037a0100020006001c03033300020006001c0003340000
+bytes	deviations	41	800b0302010271033102036101
+bytes	deviations	42	800c0405067465787400
+bytes	deviations	43	800c0000010000020100037a00
+bytes	deviations	44	800c0403000378030100076d61796265000000
+bytes	deviations	45	800c020001000102640331010206001d0300
+bytes	deviations	46	800d00000104056162630100
+bytes	deviations	47	800d010400037a0000010500
+bytes	deviations	48	800d010606312e35300100
+bytes	deviations	49	800d00000100
+bytes	deviations	50	800d0000010306000e000100
+bytes	deviations	51	800d0000010101037a7a03310001010500
+bytes	deviations	52	8013010016000500000102
+bytes	deviations	53	8013000001030001027a03310102610001000502620303310000
+bytes	deviations	54	8013040406001501060378010001
+bytes	deviations	55	800a010201010406000b0000
+bytes	deviations	56	800a010609706572686170730100
+bytes	deviations	57	800a0102010102010000033100
+bytes	deviations	58	8000000000010000
+bytes	deviations	59	8000010106000300000001000100
+bytes	deviations	60	8000010106000301050600190303310000000001000100
+bytes	deviations	61	800701010600030000000100000000020000
+bytes	deviations	62	801000096e65697468657200
+bytes	deviations	63	8011000303310674727565096e65697468657200
+bytes	deviations	64	80030006000102036400
+bytes	deviations	65	800300040003e40100
+bytes	deviations	66	801201060b7965737465726461790100
+bytes	deviations	67	800801060430670100
+bytes	deviations	68	80080106053031320100
+bytes	deviations	69	800e0103010268033400000100000201010102710333000000010000000018210000000000036100000003620001000600200303630000
+bytes	deviations	70	800e010400020100000100030006001c0303320002
+bytes	deviations	71	800101010603780100030006000d02000000020002
+bytes	deviations	72	8007010605312e350100
+bytes	deviations	73	80070000ffffbf98d6c5d7e3eb0a00
+bytes	deviations	74	80070105060015000001000100
+bytes	deviations	75	80040000010006001200010000
+bytes	deviations	76	8013000001020306037a7a0001001b
+bytes	deviations	77	80100106037801001b
+bytes	deviations	78	800a0106037801001b
 bytes	groups	1	8010000000010002
 bytes	groups	2	80100000000100010000020000000003000000000400010000050001
 bytes	groups	3	80030000000100000000020002
@@ -501,6 +657,84 @@ strings	attributes	18	802402bab9371d37813081988038
 strings	attributes	19	8016011028019026b033100cd8dec6c2d806e2c09c00cca0
 strings	attributes	20	8048
 strings	attributes	21	80700c
+strings	deviations	1	807002802d80de9eb03354
+strings	deviations	2	8070033c06f4f5819a800a
+strings	deviations	3	8070031204e206628028
+strings	deviations	4	8075e00580e00a00a0
+strings	deviations	5	80767002c08f06e00a00a0
+strings	deviations	6	807600de100500
+strings	deviations	7	807003201bc00140
+strings	deviations	8	8075900a0665b801cc0cc500
+strings	deviations	9	807400
+strings	deviations	10	80700300
+strings	deviations	11	80a1066f7468657200
+strings	deviations	12	80a00575726e3a78066f7468657248000331dc098b033200
+strings	deviations	13	807002f02b0b131c80
+strings	deviations	14	807002c4
+strings	deviations	15	807003404686900280
+strings	deviations	16	80700280360038c0cc90
+strings	deviations	17	807002802410c2c4c6c8cacc40
+strings	deviations	18	8070033c00a8080028
+strings	deviations	19	8070033c008e18646064665a60645a647280
+strings	deviations	20	802701bd40
+strings	deviations	21	807f02189940
+strings	deviations	22	807f0296989940
+strings	deviations	23	803008
+strings	deviations	24	8012823418
+strings	deviations	25	8017021698c0
+strings	deviations	26	80280e0000
+strings	deviations	27	80480c02020180
+strings	deviations	28	804f02989030c0
+strings	deviations	29	800800a0
+strings	deviations	30	80080080088028
+strings	deviations	31	8008009005b0131e066280
+strings	deviations	32	803d40
+strings	deviations	33	803d740cc4
+strings	deviations	34	803e30003b6b0bcb132802
+strings	deviations	35	803ce054e6f7065004
+strings	deviations	36	803ce001c06620
+strings	deviations	37	803db04666f6f0331004
+strings	deviations	38	803d900006620080
+strings	deviations	39	80d00575726e3a71037a7ac0cc5b
+strings	deviations	40	805c06c3b013c6066280d8800901b19c06f526007303334c00e00cd000
+strings	deviations	41	805e881388198c06c280
+strings	deviations	42	8064a0ce8caf0e80
+strings	deviations	43	8060008901bd00
+strings	deviations	44	8064601bc680edac2f2c4ca0
+strings	deviations	45	80624204c80663b003ac
+strings	deviations	46	806980ac2c4c70
+strings	deviations	47	806e00de801050
+strings	deviations	48	806f0318971a9840
+strings	deviations	49	806900
+strings	deviations	50	80697800e200
+strings	deviations	51	8069240de9e80cc5010500
+strings	deviations	52	809900580a0030
+strings	deviations	53	809800e1027a033140984a81316020
+strings	deviations	54	809c98015e037888
+strings	deviations	55	805573001600
+strings	deviations	56	805704b832b93430b839c0
+strings	deviations	57	80556880003310
+strings	deviations	58	80000100
+strings	deviations	59	8004e000c00a00
+strings	deviations	60	8004e000f700338198800a00
+strings	deviations	61	803ce000c0080100
+strings	deviations	62	808025b995a5d1a195c8
+strings	deviations	63	80880c0cc419d1c9d59425b995a5d1a195c8
+strings	deviations	64	8018186d90
+strings	deviations	65	801810f90040
+strings	deviations	66	809705bcb2b9ba32b93230bcc0
+strings	deviations	67	8047021833c0
+strings	deviations	68	80470298189940
+strings	deviations	69	807590268033400401490271033300201810800d8400d8960083036300
+strings	deviations	70	8076009005b003981992
+strings	deviations	71	800bc06f136003600240
+strings	deviations	72	803f0298971ac0
+strings	deviations	73	8039ffff7f31ad8bafc7d614
+strings	deviations	74	803ee0054014
+strings	deviations	75	8021600490
+strings	deviations	76	8098033c06f4f44d80
+strings	deviations	77	808701bc4d80
+strings	deviations	78	805701bc4d80
 strings	groups	1	80800140
 strings	groups	2	808001201000c0084052
 strings	groups	3	8018010012
@@ -742,6 +976,84 @@ strict bytes strings lexical header	attributes	18	a00041540201000575726e3a6f0261
 strict bytes strings lexical header	attributes	19	a000415401030011030b00030901026b033100066c6f63616c0371030270033204
 strict bytes strings lexical header	attributes	20	a0004154040002
 strict bytes strings lexical header	attributes	21	a000415407000309
+strict bytes strings lexical header	deviations	1	error: org.xml.sax.SAXException: startElement: zz com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}zz, [Schema-Informed=/tests/general/deviations.xsd][BYTE_PACKED][STRICT, PRESERVE_LEXICAL_VALUES]
+strict bytes strings lexical header	deviations	2	error: org.xml.sax.SAXException: startElement: zz com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}zz, [Schema-Informed=/tests/general/deviations.xsd][BYTE_PACKED][STRICT, PRESERVE_LEXICAL_VALUES]
+strict bytes strings lexical header	deviations	3	error: org.xml.sax.SAXException: startElement: r com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'q' cannot be encoded!
+strict bytes strings lexical header	deviations	4	error: org.xml.sax.SAXException: startElement: r com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'ga' cannot be encoded!
+strict bytes strings lexical header	deviations	5	error: org.xml.sax.SAXException: startElement: r com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'ga' cannot be encoded!
+strict bytes strings lexical header	deviations	6	a00041540e0310780100030702
+strict bytes strings lexical header	deviations	7	a00041540e03070003107800010002
+strict bytes strings lexical header	deviations	8	error: org.xml.sax.SAXException: startElement: r com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'o' cannot be encoded!
+strict bytes strings lexical header	deviations	9	error: org.xml.sax.SAXException: endElement=r com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@261bd7b, [Schema-Informed=/tests/general/deviations.xsd][BYTE_PACKED][STRICT, PRESERVE_LEXICAL_VALUES]
+strict bytes strings lexical header	deviations	10	error: org.xml.sax.SAXException: endElement=r com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@7d4d8579, [Schema-Informed=/tests/general/deviations.xsd][BYTE_PACKED][STRICT, PRESERVE_LEXICAL_VALUES]
+strict bytes strings lexical header	deviations	11	a00041541401066f7468657200
+strict bytes strings lexical header	deviations	12	a000415414000575726e3a78066f7468657201010000033101020702620303320000
+strict bytes strings lexical header	deviations	13	a00041540e030701000510611062106302
+strict bytes strings lexical header	deviations	14	a00041540e030701000202
+strict bytes strings lexical header	deviations	15	error: org.xml.sax.SAXException: startElement: n com.siemens.ct.exi.core.exceptions.EXIException: Characters 'hi' cannot be encoded!
+strict bytes strings lexical header	deviations	16	error: org.xml.sax.SAXException: startElement: b com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}b, [Schema-Informed=/tests/general/deviations.xsd][BYTE_PACKED][STRICT, PRESERVE_LEXICAL_VALUES]
+strict bytes strings lexical header	deviations	17	a00041540e0307010001010861626364656601
+strict bytes strings lexical header	deviations	18	error: org.xml.sax.SAXException: startElement: g com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}g, [Schema-Informed=/tests/general/deviations.xsd][BYTE_PACKED][STRICT, PRESERVE_LEXICAL_VALUES]
+strict bytes strings lexical header	deviations	19	error: org.xml.sax.SAXException: startElement: d com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}d, [Schema-Informed=/tests/general/deviations.xsd][BYTE_PACKED][STRICT, PRESERVE_LEXICAL_VALUES]
+strict bytes strings lexical header	deviations	20	a000415404037a
+strict bytes strings lexical header	deviations	21	a00041540f040708
+strict bytes strings lexical header	deviations	22	a00041540f05050708
+strict bytes strings lexical header	deviations	23	a00041540600030a
+strict bytes strings lexical header	deviations	24	a00041540208070606060606
+strict bytes strings lexical header	deviations	25	a000415402040507
+strict bytes strings lexical header	deviations	26	a000415405030e
+strict bytes strings lexical header	deviations	27	a000415409070703080309
+strict bytes strings lexical header	deviations	28	a0004154090507031061
+strict bytes strings lexical header	deviations	29	a0004154010000030702
+strict bytes strings lexical header	deviations	30	a00041540100000307000003080100010002
+strict bytes strings lexical header	deviations	31	error: org.xml.sax.SAXException: startElement: c com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}c, [Schema-Informed=/tests/general/deviations.xsd][BYTE_PACKED][STRICT, PRESERVE_LEXICAL_VALUES]
+strict bytes strings lexical header	deviations	32	a00041540701060c0a0d07
+strict bytes strings lexical header	deviations	33	error: org.xml.sax.SAXException: endElement=g com.siemens.ct.exi.core.exceptions.EXIException: Characters '1' cannot be encoded!
+strict bytes strings lexical header	deviations	34	error: org.xml.sax.SAXException: startElement: g java.lang.IllegalArgumentException: Negative value as unsigned integer!
+strict bytes strings lexical header	deviations	35	a00041540701064e6f7065000307
+strict bytes strings lexical header	deviations	36	a000415407010753686f72740331
+strict bytes strings lexical header	deviations	37	error: org.xml.sax.SAXException: startElement: g com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'foo' cannot be encoded!
+strict bytes strings lexical header	deviations	38	error: org.xml.sax.SAXException: startElement: g com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'a' cannot be encoded!
+strict bytes strings lexical header	deviations	39	a0004151801a000575726e3a71037a7a030331001b
+strict bytes strings lexical header	deviations	40	error: org.xml.sax.SAXException: startElement: x com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}x, [Schema-Informed=/tests/general/deviations.xsd][BYTE_PACKED][STRICT, PRESERVE_LEXICAL_VALUES]
+strict bytes strings lexical header	deviations	41	error: org.xml.sax.SAXException: startElement: mix com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'q' cannot be encoded!
+strict bytes strings lexical header	deviations	42	error: org.xml.sax.SAXException: endElement=none com.siemens.ct.exi.core.exceptions.EXIException: Characters 'text' cannot be encoded!
+strict bytes strings lexical header	deviations	43	a00041540c00030700070806090b0700037a
+strict bytes strings lexical header	deviations	44	a00041540c0003107800070e6d060e790e6207000100
+strict bytes strings lexical header	deviations	45	error: org.xml.sax.SAXException: startElement: none com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'd' cannot be encoded!
+strict bytes strings lexical header	deviations	46	a00041540d037805116111621163
+strict bytes strings lexical header	deviations	47	a00041540d037a0608060c07
+strict bytes strings lexical header	deviations	48	error: org.xml.sax.SAXException: endElement=priced com.siemens.ct.exi.core.exceptions.EXIException: Characters '1.50' cannot be encoded!
+strict bytes strings lexical header	deviations	49	a00041540d037802
+strict bytes strings lexical header	deviations	50	error: org.xml.sax.SAXException: startElement: b com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}b, [Schema-Informed=/tests/general/deviations.xsd][BYTE_PACKED][STRICT, PRESERVE_LEXICAL_VALUES]
+strict bytes strings lexical header	deviations	51	error: org.xml.sax.SAXException: startElement: priced com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'zz' cannot be encoded!
+strict bytes strings lexical header	deviations	52	a000415413010016030b00030702
+strict bytes strings lexical header	deviations	53	error: org.xml.sax.SAXException: startElement: wild com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'z' cannot be encoded!
+strict bytes strings lexical header	deviations	54	error: org.xml.sax.SAXException: startElement: g com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}g, [Schema-Informed=/tests/general/deviations.xsd][BYTE_PACKED][STRICT, PRESERVE_LEXICAL_VALUES]
+strict bytes strings lexical header	deviations	55	error: org.xml.sax.SAXException: startElement: a com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}a, [Schema-Informed=/tests/general/deviations.xsd][BYTE_PACKED][STRICT, PRESERVE_LEXICAL_VALUES]
+strict bytes strings lexical header	deviations	56	a00041540a01070806090b0700090e70070a0e68060e700b
+strict bytes strings lexical header	deviations	57	error: org.xml.sax.SAXException: startElement: maybe com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'a' cannot be encoded!
+strict bytes strings lexical header	deviations	58	a00041540000000307
+strict bytes strings lexical header	deviations	59	error: org.xml.sax.SAXException: endElement=abs com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@733e6df7, [Schema-Informed=/tests/general/deviations.xsd][BYTE_PACKED][STRICT, PRESERVE_LEXICAL_VALUES]
+strict bytes strings lexical header	deviations	60	error: org.xml.sax.SAXException: startElement: m com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}m, [Schema-Informed=/tests/general/deviations.xsd][BYTE_PACKED][STRICT, PRESERVE_LEXICAL_VALUES]
+strict bytes strings lexical header	deviations	61	a0004154070105436f6e000307000308
+strict bytes strings lexical header	deviations	62	a00041541000096e656974686572
+strict bytes strings lexical header	deviations	63	a00041541110312074727565206e656974686572
+strict bytes strings lexical header	deviations	64	a0004154030661626364
+strict bytes strings lexical header	deviations	65	a0004154030461e401
+strict bytes strings lexical header	deviations	66	a0004154120b147914651473147414651472146414611479
+strict bytes strings lexical header	deviations	67	a00041540804041a67
+strict bytes strings lexical header	deviations	68	a00041540805040506
+strict bytes strings lexical header	deviations	69	error: org.xml.sax.SAXException: startElement: r com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'h' cannot be encoded!
+strict bytes strings lexical header	deviations	70	error: org.xml.sax.SAXException: startElement: n com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}n, [Schema-Informed=/tests/general/deviations.xsd][BYTE_PACKED][STRICT, PRESERVE_LEXICAL_VALUES]
+strict bytes strings lexical header	deviations	71	error: org.xml.sax.SAXException: startElement: al com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}al, [Schema-Informed=/tests/general/deviations.xsd][BYTE_PACKED][STRICT, PRESERVE_LEXICAL_VALUES]
+strict bytes strings lexical header	deviations	72	a000415407000507102e0b
+strict bytes strings lexical header	deviations	73	a00041540700160f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f
+strict bytes strings lexical header	deviations	74	error: org.xml.sax.SAXException: startElement: g com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}g, [Schema-Informed=/tests/general/deviations.xsd][BYTE_PACKED][STRICT, PRESERVE_LEXICAL_VALUES]
+strict bytes strings lexical header	deviations	75	error: org.xml.sax.SAXException: startElement: e com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}e, [Schema-Informed=/tests/general/deviations.xsd][BYTE_PACKED][STRICT, PRESERVE_LEXICAL_VALUES]
+strict bytes strings lexical header	deviations	76	error: org.xml.sax.SAXException: startElement: zz com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}zz, [Schema-Informed=/tests/general/deviations.xsd][BYTE_PACKED][STRICT, PRESERVE_LEXICAL_VALUES][Fragment]
+strict bytes strings lexical header	deviations	77	a00041518010000310781b
+strict bytes strings lexical header	deviations	78	a0004151800a000310781b
 strict bytes strings lexical header	groups	1	a00041541000030702
 strict bytes strings lexical header	groups	2	a00041541000030701000308000003090000030a0100030b01
 strict bytes strings lexical header	groups	3	a0004154030003070000030802
@@ -983,6 +1295,84 @@ prefixes comments pis dtd strings	attributes	18	80297006500aeae4dc74de02de600984
 prefixes comments pis dtd strings	attributes	19	801c98039280b0b27017a64c01743008c0a006409ac0cc4033637b1b0b601b8b0270033280
 prefixes comments pis dtd strings	attributes	20	804ae00c00
 prefixes comments pis dtd strings	attributes	21	807ae0080600
+prefixes comments pis dtd strings	deviations	1	807570040140166037a7a8066a80
+prefixes comments pis dtd strings	deviations	2	80757004019e037a7a8066a00280
+prefixes comments pis dtd strings	deviations	3	807570040189027103314014
+prefixes comments pis dtd strings	deviations	4	80757006b802e09e005a0700500280
+prefixes comments pis dtd strings	deviations	5	80757006b802e0a7002d04783700500280
+prefixes comments pis dtd strings	deviations	6	807570068037840140
+prefixes comments pis dtd strings	deviations	7	8075700401900de000a0
+prefixes comments pis dtd strings	deviations	8	80757006640281995b003900cc50
+prefixes comments pis dtd strings	deviations	9	8075700600
+prefixes comments pis dtd strings	deviations	10	807570040180
+prefixes comments pis dtd strings	deviations	11	80a1066f7468657200
+prefixes comments pis dtd strings	deviations	12	80a00575726e3a78066f746865725c0248000331be04c500cc80
+prefixes comments pis dtd strings	deviations	13	80757004016e0ac2c4c710
+prefixes comments pis dtd strings	deviations	14	80757004016100
+prefixes comments pis dtd strings	deviations	15	8075700401a02343480140
+prefixes comments pis dtd strings	deviations	16	80757004014019800e140cc900
+prefixes comments pis dtd strings	deviations	17	807570040140120861626364656620
+prefixes comments pis dtd strings	deviations	18	80757004019e0054040014
+prefixes comments pis dtd strings	deviations	19	80757004019e0046061918191996981916991ca0
+prefixes comments pis dtd strings	deviations	20	80257006e06f50
+prefixes comments pis dtd strings	deviations	21	807d7006e0862650
+prefixes comments pis dtd strings	deviations	22	807d7006e0a5a62650
+prefixes comments pis dtd strings	deviations	23	803570040400
+prefixes comments pis dtd strings	deviations	24	80157005411a0c00
+prefixes comments pis dtd strings	deviations	25	80157006e085a630
+prefixes comments pis dtd strings	deviations	26	802d7004070000
+prefixes comments pis dtd strings	deviations	27	804d700406010100c0
+prefixes comments pis dtd strings	deviations	28	804d7006e0a6240c30
+prefixes comments pis dtd strings	deviations	29	800e98020028
+prefixes comments pis dtd strings	deviations	30	800e9802002002200a00
+prefixes comments pis dtd strings	deviations	31	800e9802002401660263806628
+prefixes comments pis dtd strings	deviations	32	803d7006ae94
+prefixes comments pis dtd strings	deviations	33	803d7006ae96c06620
+prefixes comments pis dtd strings	deviations	34	803d7006aea30003b6b0bcb1328020
+prefixes comments pis dtd strings	deviations	35	803d7006ae8e054e6f70650040
+prefixes comments pis dtd strings	deviations	36	803d7006ae8e001c066200
+prefixes comments pis dtd strings	deviations	37	803d7006ae9b04666f6f03310040
+prefixes comments pis dtd strings	deviations	38	803d7006640001988020
+prefixes comments pis dtd strings	deviations	39	80d00575726e3a71037a7a5c0300cc5b
+prefixes comments pis dtd strings	deviations	40	805e980301b0e602788066280d8800901b197037a88c00e40333460070066800
+prefixes comments pis dtd strings	deviations	41	805e9803910271033180d850
+prefixes comments pis dtd strings	deviations	42	80644c018c0ce8caf0e800
+prefixes comments pis dtd strings	deviations	43	80644c010011101bd0
+prefixes comments pis dtd strings	deviations	44	80644c018601bc64076d6179626500
+prefixes comments pis dtd strings	deviations	45	80644c0148204c806635801d60
+prefixes comments pis dtd strings	deviations	46	806d7004c05616263800
+prefixes comments pis dtd strings	deviations	47	806d70068037a00414
+prefixes comments pis dtd strings	deviations	48	806d7006e0c625c6a610
+prefixes comments pis dtd strings	deviations	49	806d700480
+prefixes comments pis dtd strings	deviations	50	806d7004bc007080
+prefixes comments pis dtd strings	deviations	51	806d70049206f4f40662808280
+prefixes comments pis dtd strings	deviations	52	809c4c0189802e0200b40a0030
+prefixes comments pis dtd strings	deviations	53	809c4c01001c1027a03314098550089409895e0080
+prefixes comments pis dtd strings	deviations	54	809c4c018b8015b81bc420
+prefixes comments pis dtd strings	deviations	55	80557006ae96b800b000
+prefixes comments pis dtd strings	deviations	56	80557006aeb84b832b93430b839c00
+prefixes comments pis dtd strings	deviations	57	80557006ae964400019880
+prefixes comments pis dtd strings	deviations	58	800570040080
+prefixes comments pis dtd strings	deviations	59	80057006ae8e000c00a0
+prefixes comments pis dtd strings	deviations	60	80057006ae8e000ed801980662002800
+prefixes comments pis dtd strings	deviations	61	803d7006ae8e000c008010
+prefixes comments pis dtd strings	deviations	62	8085700412dccad2e8d0cae400
+prefixes comments pis dtd strings	deviations	63	808d70040606620ce8e4eaca12dccad2e8d0cae400
+prefixes comments pis dtd strings	deviations	64	801d70040c36c800
+prefixes comments pis dtd strings	deviations	65	801d7004087c8020
+prefixes comments pis dtd strings	deviations	66	80957006e16f2cae6e8cae4c8c2f30
+prefixes comments pis dtd strings	deviations	67	80457006e0860cf0
+prefixes comments pis dtd strings	deviations	68	80457006e0a6062650
+prefixes comments pis dtd strings	deviations	69	807570066409a00cd0010052409c40ccc0080604200361003624c010403630
+prefixes comments pis dtd strings	deviations	70	80757006802401660072019920
+prefixes comments pis dtd strings	deviations	71	800e9802dc0de233001b001200
+prefixes comments pis dtd strings	deviations	72	803d7006e0a625c6b0
+prefixes comments pis dtd strings	deviations	73	803d7004ffffbf98d6c5d7e3eb0a00
+prefixes comments pis dtd strings	deviations	74	803d7006d801500500
+prefixes comments pis dtd strings	deviations	75	8025700498012400
+prefixes comments pis dtd strings	deviations	76	809d7004019e037a7a11b0
+prefixes comments pis dtd strings	deviations	77	80857006e06f11b0
+prefixes comments pis dtd strings	deviations	78	80557006e06f11b0
 prefixes comments pis dtd strings	groups	1	8085680400a0
 prefixes comments pis dtd strings	groups	2	80856804009008006004202900
 prefixes comments pis dtd strings	groups	3	801d680400800900
@@ -1224,6 +1614,84 @@ pre strings	attributes	18	800201000575726e3a6f0261000203310003
 pre strings	attributes	19	80010300110001026b00066c6f63616c0302700400050003033103710332
 pre strings	attributes	20	80040100
 pre strings	attributes	21	800700000003
+pre strings	deviations	1	800e00010000030006037a7a030002000100010335
+pre strings	deviations	2	800e00020306037a7a030000000002000103350001
+pre strings	deviations	3	800e00020101027101000002000103310001
+pre strings	deviations	4	800e01030600160001000002000700010001
+pre strings	deviations	5	800e010401060016000100000204783700010001
+pre strings	deviations	6	800e0104000100000203780001
+pre strings	deviations	7	800e0002020000000002000103780001
+pre strings	deviations	8	800e0103010005010506001c0300010003320331
+pre strings	deviations	9	800e0100
+pre strings	deviations	10	800e0002000001
+pre strings	deviations	11	801401066f7468657200
+pre strings	deviations	12	8014000575726e3a78066f7468657201010000010207026203000003310332
+pre strings	deviations	13	800e00010106010002000105616263
+pre strings	deviations	14	800e00010100020001
+pre strings	deviations	15	800e0002040000000200010468690001
+pre strings	deviations	16	800e000100010006000e0001010002000100010332
+pre strings	deviations	17	800e00010000010000010001000108616263646566
+pre strings	deviations	18	800e000203060015000000000002000100040001
+pre strings	deviations	19	800e0002030600110300010000010c323032332d30322d3239
+pre strings	deviations	20	800401060100037a
+pre strings	deviations	21	800f01060100043132
+pre strings	deviations	22	800f01060100052d3132
+pre strings	deviations	23	800600000004
+pre strings	deviations	24	80020000a08d06
+pre strings	deviations	25	800201060100042d31
+pre strings	deviations	26	8005000000070000
+pre strings	deviations	27	8009000003000100020003
+pre strings	deviations	28	80090106010005312061
+pre strings	deviations	29	8001000000020001
+pre strings	deviations	30	800100000000000001000002000100020001
+pre strings	deviations	31	80010000000100000300060263030002000100010331
+pre strings	deviations	32	800701020100
+pre strings	deviations	33	80070102010105000331
+pre strings	deviations	34	800701040300000000076d617962650001
+pre strings	deviations	35	8007010106054e6f706500000001
+pre strings	deviations	36	8007010106000700000331
+pre strings	deviations	37	800701030304666f6f000003310001
+pre strings	deviations	38	80070103010000000003310001
+pre strings	deviations	39	801a000575726e3a71037a7a03001b0331
+pre strings	deviations	40	800b020300060278030002000000020001060100020006001c0300020006001c00000003610362036303310002037a03330334
+pre strings	deviations	41	800b0302010271020103310361
+pre strings	deviations	42	800c0405000674657874
+pre strings	deviations	43	800c000002010000000100037a
+pre strings	deviations	44	800c04030003010000000378076d6179626500
+pre strings	deviations	45	800c020100010264010206001d0300000331
+pre strings	deviations	46	800d00010401000005616263
+pre strings	deviations	47	800d0104000000037a000105
+pre strings	deviations	48	800d0106010006312e3530
+pre strings	deviations	49	800d00010000
+pre strings	deviations	50	800d00010306000e00010000
+pre strings	deviations	51	800d00010101037a7a0000000331010105
+pre strings	deviations	52	8013010016000200050001
+pre strings	deviations	53	801300030001027a0102610001000502620300000001033101
+pre strings	deviations	54	8013040406001501060100010378
+pre strings	deviations	55	800a010201010406000b0000
+pre strings	deviations	56	800a010601000970657268617073
+pre strings	deviations	57	800a0102010102010000000331
+pre strings	deviations	58	8000000000000001
+pre strings	deviations	59	8000010106000300000001000001
+pre strings	deviations	60	8000010106000301050600190300000000010003310001
+pre strings	deviations	61	800701010600030000000000000000010002
+pre strings	deviations	62	80100000096e656974686572
+pre strings	deviations	63	801100000303310674727565096e656974686572
+pre strings	deviations	64	80030000060001020364
+pre strings	deviations	65	80030000040003e401
+pre strings	deviations	66	8012010601000b796573746572646179
+pre strings	deviations	67	800801060100043067
+pre strings	deviations	68	80080106010005303132
+pre strings	deviations	69	800e0103010268000001010102710000000000000000000000000100060020030000033400010002033300010018210000036103620363
+pre strings	deviations	70	800e010400010000030006001c0300020200010332
+pre strings	deviations	71	80010101060100030006000d020000000203780002
+pre strings	deviations	72	80070106010005312e35
+pre strings	deviations	73	8007000000ffffbf98d6c5d7e3eb0a
+pre strings	deviations	74	80070105060015000001000001
+pre strings	deviations	75	80040001000600120000000001
+pre strings	deviations	76	801300020306037a7a0001001b0001
+pre strings	deviations	77	8010010601001b0378
+pre strings	deviations	78	800a010601001b0378
 pre strings	groups	1	8010000000020001
 pre strings	groups	2	80100000000100000000000000000100000100010003000400020005
 pre strings	groups	3	80030000000000000200010002
@@ -1463,8 +1931,86 @@ pre strict block=1	attributes	16	800002060011000402000575726e3a6f027803310208027
 pre strict block=1	attributes	17	800201000575726e3a6f026103310000030008037a7a033201000001
 pre strict block=1	attributes	18	800201000575726e3a6f0261033100000302
 pre strict block=1	attributes	19	8001030011000500000301026b033100066c6f63616c0371030270033204
-pre strict block=1	attributes	20	error: org.xml.sax.SAXException: endElement=defaulted com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@4cfcac13, [Schema-Informed=/tests/general/attributes.xsd][PRE_COMPRESSION][STRICT][blockSize=1][valuePartitionCapacity=0]
+pre strict block=1	attributes	20	error: org.xml.sax.SAXException: endElement=defaulted com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@731ab49b, [Schema-Informed=/tests/general/attributes.xsd][PRE_COMPRESSION][STRICT][blockSize=1][valuePartitionCapacity=0]
 pre strict block=1	attributes	21	8007000003
+pre strict block=1	deviations	1	error: org.xml.sax.SAXException: startElement: zz com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}zz, [Schema-Informed=/tests/general/deviations.xsd][PRE_COMPRESSION][STRICT][blockSize=1][valuePartitionCapacity=0]
+pre strict block=1	deviations	2	error: org.xml.sax.SAXException: startElement: zz com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}zz, [Schema-Informed=/tests/general/deviations.xsd][PRE_COMPRESSION][STRICT][blockSize=1][valuePartitionCapacity=0]
+pre strict block=1	deviations	3	error: org.xml.sax.SAXException: startElement: r com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'q' cannot be encoded!
+pre strict block=1	deviations	4	error: org.xml.sax.SAXException: startElement: r com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'ga' cannot be encoded!
+pre strict block=1	deviations	5	error: org.xml.sax.SAXException: startElement: r java.lang.IllegalArgumentException: Negative value as unsigned integer!
+pre strict block=1	deviations	6	error: org.xml.sax.SAXException: startElement: r java.lang.IllegalArgumentException: Negative value as unsigned integer!
+pre strict block=1	deviations	7	error: org.xml.sax.SAXException: startElement: r java.lang.IllegalArgumentException: Negative value as unsigned integer!
+pre strict block=1	deviations	8	error: org.xml.sax.SAXException: startElement: r com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'o' cannot be encoded!
+pre strict block=1	deviations	9	error: org.xml.sax.SAXException: endElement=r com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@7dd7ec56, [Schema-Informed=/tests/general/deviations.xsd][PRE_COMPRESSION][STRICT][blockSize=1][valuePartitionCapacity=0]
+pre strict block=1	deviations	10	error: org.xml.sax.SAXException: endElement=r com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@51297528, [Schema-Informed=/tests/general/deviations.xsd][PRE_COMPRESSION][STRICT][blockSize=1][valuePartitionCapacity=0]
+pre strict block=1	deviations	11	801401066f7468657200
+pre strict block=1	deviations	12	8014000575726e3a78066f7468657201010000033101020702620303320000
+pre strict block=1	deviations	13	error: org.xml.sax.SAXException: endElement=n com.siemens.ct.exi.core.exceptions.EXIException: Characters 'abc' cannot be encoded!
+pre strict block=1	deviations	14	error: org.xml.sax.SAXException: endElement=n com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@17a7d6c8, [Schema-Informed=/tests/general/deviations.xsd][PRE_COMPRESSION][STRICT][blockSize=1][valuePartitionCapacity=0]
+pre strict block=1	deviations	15	error: org.xml.sax.SAXException: startElement: n com.siemens.ct.exi.core.exceptions.EXIException: Characters 'hi' cannot be encoded!
+pre strict block=1	deviations	16	error: org.xml.sax.SAXException: startElement: b com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}b, [Schema-Informed=/tests/general/deviations.xsd][PRE_COMPRESSION][STRICT][blockSize=1][valuePartitionCapacity=0]
+pre strict block=1	deviations	17	800e000101000001010861626364656601
+pre strict block=1	deviations	18	error: org.xml.sax.SAXException: startElement: g com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}g, [Schema-Informed=/tests/general/deviations.xsd][PRE_COMPRESSION][STRICT][blockSize=1][valuePartitionCapacity=0]
+pre strict block=1	deviations	19	error: org.xml.sax.SAXException: startElement: d com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}d, [Schema-Informed=/tests/general/deviations.xsd][PRE_COMPRESSION][STRICT][blockSize=1][valuePartitionCapacity=0]
+pre strict block=1	deviations	20	error: org.xml.sax.SAXException: endElement=e com.siemens.ct.exi.core.exceptions.EXIException: Characters 'z' cannot be encoded!
+pre strict block=1	deviations	21	error: org.xml.sax.SAXException: endElement=sm com.siemens.ct.exi.core.exceptions.EXIException: Characters '12' cannot be encoded!
+pre strict block=1	deviations	22	error: org.xml.sax.SAXException: endElement=sm com.siemens.ct.exi.core.exceptions.EXIException: Characters '-12' cannot be encoded!
+pre strict block=1	deviations	23	8006000004
+pre strict block=1	deviations	24	8002a08d06
+pre strict block=1	deviations	25	error: org.xml.sax.SAXException: endElement=big com.siemens.ct.exi.core.exceptions.EXIException: Characters '-1' cannot be encoded!
+pre strict block=1	deviations	26	800500070000
+pre strict block=1	deviations	27	800903000100020003
+pre strict block=1	deviations	28	error: org.xml.sax.SAXException: endElement=ls com.siemens.ct.exi.core.exceptions.EXIException: Characters '1 a' cannot be encoded!
+pre strict block=1	deviations	29	80010000000102
+pre strict block=1	deviations	30	800100000001000000020100000102
+pre strict block=1	deviations	31	error: org.xml.sax.SAXException: startElement: c com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}c, [Schema-Informed=/tests/general/deviations.xsd][PRE_COMPRESSION][STRICT][blockSize=1][valuePartitionCapacity=0]
+pre strict block=1	deviations	32	80070101
+pre strict block=1	deviations	33	error: org.xml.sax.SAXException: endElement=g com.siemens.ct.exi.core.exceptions.EXIException: Characters '1' cannot be encoded!
+pre strict block=1	deviations	34	error: org.xml.sax.SAXException: startElement: g java.lang.IllegalArgumentException: Negative value as unsigned integer!
+pre strict block=1	deviations	35	80070106054e6f7065000001
+pre strict block=1	deviations	36	8007010600070331
+pre strict block=1	deviations	37	error: org.xml.sax.SAXException: startElement: g com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'foo' cannot be encoded!
+pre strict block=1	deviations	38	error: org.xml.sax.SAXException: startElement: g com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'a' cannot be encoded!
+pre strict block=1	deviations	39	801a000575726e3a71037a7a030331001b
+pre strict block=1	deviations	40	error: org.xml.sax.SAXException: startElement: x com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}x, [Schema-Informed=/tests/general/deviations.xsd][PRE_COMPRESSION][STRICT][blockSize=1][valuePartitionCapacity=0]
+pre strict block=1	deviations	41	error: org.xml.sax.SAXException: startElement: mix com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'q' cannot be encoded!
+pre strict block=1	deviations	42	error: org.xml.sax.SAXException: endElement=none com.siemens.ct.exi.core.exceptions.EXIException: Characters 'text' cannot be encoded!
+pre strict block=1	deviations	43	error: org.xml.sax.SAXException: startElement: none java.lang.IllegalArgumentException: Negative value as unsigned integer!
+pre strict block=1	deviations	44	error: org.xml.sax.SAXException: startElement: none java.lang.IllegalArgumentException: Negative value as unsigned integer!
+pre strict block=1	deviations	45	error: org.xml.sax.SAXException: startElement: none com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'd' cannot be encoded!
+pre strict block=1	deviations	46	error: org.xml.sax.SAXException: endElement=priced com.siemens.ct.exi.core.exceptions.EXIException: Characters 'abc' cannot be encoded!
+pre strict block=1	deviations	47	error: org.xml.sax.SAXException: startElement: priced java.lang.IllegalArgumentException: Negative value as unsigned integer!
+pre strict block=1	deviations	48	error: org.xml.sax.SAXException: endElement=priced com.siemens.ct.exi.core.exceptions.EXIException: Characters '1.50' cannot be encoded!
+pre strict block=1	deviations	49	error: org.xml.sax.SAXException: endElement=priced com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@f08f8a9, [Schema-Informed=/tests/general/deviations.xsd][PRE_COMPRESSION][STRICT][blockSize=1][valuePartitionCapacity=0]
+pre strict block=1	deviations	50	error: org.xml.sax.SAXException: startElement: b com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}b, [Schema-Informed=/tests/general/deviations.xsd][PRE_COMPRESSION][STRICT][blockSize=1][valuePartitionCapacity=0]
+pre strict block=1	deviations	51	error: org.xml.sax.SAXException: startElement: priced com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'zz' cannot be encoded!
+pre strict block=1	deviations	52	8013010016000500000102
+pre strict block=1	deviations	53	error: org.xml.sax.SAXException: startElement: wild com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'z' cannot be encoded!
+pre strict block=1	deviations	54	error: org.xml.sax.SAXException: startElement: g com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}g, [Schema-Informed=/tests/general/deviations.xsd][PRE_COMPRESSION][STRICT][blockSize=1][valuePartitionCapacity=0]
+pre strict block=1	deviations	55	error: org.xml.sax.SAXException: startElement: a com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}a, [Schema-Informed=/tests/general/deviations.xsd][PRE_COMPRESSION][STRICT][blockSize=1][valuePartitionCapacity=0]
+pre strict block=1	deviations	56	error: org.xml.sax.SAXException: endElement=maybe com.siemens.ct.exi.core.exceptions.EXIException: Characters 'perhaps' cannot be encoded!
+pre strict block=1	deviations	57	error: org.xml.sax.SAXException: startElement: maybe com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'a' cannot be encoded!
+pre strict block=1	deviations	58	800000000001
+pre strict block=1	deviations	59	error: org.xml.sax.SAXException: endElement=abs com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@3e2d65e1, [Schema-Informed=/tests/general/deviations.xsd][PRE_COMPRESSION][STRICT][blockSize=1][valuePartitionCapacity=0]
+pre strict block=1	deviations	60	error: org.xml.sax.SAXException: startElement: m com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}m, [Schema-Informed=/tests/general/deviations.xsd][PRE_COMPRESSION][STRICT][blockSize=1][valuePartitionCapacity=0]
+pre strict block=1	deviations	61	800701060003000001000002
+pre strict block=1	deviations	62	801000096e656974686572
+pre strict block=1	deviations	63	80110303310674727565096e656974686572
+pre strict block=1	deviations	64	8003060001020364
+pre strict block=1	deviations	65	8003040003e401
+pre strict block=1	deviations	66	error: org.xml.sax.SAXException: endElement=when com.siemens.ct.exi.core.exceptions.EXIException: Characters 'yesterday' cannot be encoded!
+pre strict block=1	deviations	67	error: org.xml.sax.SAXException: endElement=hex com.siemens.ct.exi.core.exceptions.EXIException: Characters '0g' cannot be encoded!
+pre strict block=1	deviations	68	error: org.xml.sax.SAXException: endElement=hex com.siemens.ct.exi.core.exceptions.EXIException: Characters '012' cannot be encoded!
+pre strict block=1	deviations	69	error: org.xml.sax.SAXException: startElement: r com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'h' cannot be encoded!
+pre strict block=1	deviations	70	error: org.xml.sax.SAXException: startElement: r java.lang.IllegalArgumentException: Negative value as unsigned integer!
+pre strict block=1	deviations	71	error: org.xml.sax.SAXException: endElement=b com.siemens.ct.exi.core.exceptions.EXIException: Characters 'x' cannot be encoded!
+pre strict block=1	deviations	72	error: org.xml.sax.SAXException: endElement=g com.siemens.ct.exi.core.exceptions.EXIException: Characters '1.5' cannot be encoded!
+pre strict block=1	deviations	73	80070000ffffbf98d6c5d7e3eb0a
+pre strict block=1	deviations	74	error: org.xml.sax.SAXException: startElement: g com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}g, [Schema-Informed=/tests/general/deviations.xsd][PRE_COMPRESSION][STRICT][blockSize=1][valuePartitionCapacity=0]
+pre strict block=1	deviations	75	error: org.xml.sax.SAXException: startElement: e com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}e, [Schema-Informed=/tests/general/deviations.xsd][PRE_COMPRESSION][STRICT][blockSize=1][valuePartitionCapacity=0]
+pre strict block=1	deviations	76	error: org.xml.sax.SAXException: startElement: zz com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}zz, [Schema-Informed=/tests/general/deviations.xsd][PRE_COMPRESSION][STRICT][Fragment][blockSize=1][valuePartitionCapacity=0]
+pre strict block=1	deviations	77	error: org.xml.sax.SAXException: endElement=n com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@3d4b45b, [Schema-Informed=/tests/general/deviations.xsd][PRE_COMPRESSION][STRICT][Fragment][blockSize=1][valuePartitionCapacity=0]
+pre strict block=1	deviations	78	error: org.xml.sax.SAXException: endElement=g com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@1b7a4930, [Schema-Informed=/tests/general/deviations.xsd][PRE_COMPRESSION][STRICT][Fragment][blockSize=1][valuePartitionCapacity=0]
 pre strict block=1	groups	1	801000000102
 pre strict block=1	groups	2	80100000010100000200000003000000040100000501
 pre strict block=1	groups	3	80030000010000000202
@@ -1706,6 +2252,84 @@ pre prefixes comments strings lexical block=3	attributes	18	80020205060001020500
 pre prefixes comments strings lexical block=3	attributes	19	80010604060001060405016100060407017a0006040600017400030011010001026b030b0309033100066c6f63616c030270040003710332
 pre prefixes comments strings lexical block=3	attributes	20	80040105060001010000
 pre prefixes comments strings lexical block=3	attributes	21	800701050600010000000309
+pre prefixes comments strings lexical block=3	deviations	1	800e010506000100010000030006037a7a040307010335000200
+pre prefixes comments strings lexical block=3	deviations	2	800e010506000100020306037a7a04000000030703350100000200
+pre prefixes comments strings lexical block=3	deviations	3	800e0105060001000201010271010003070101000200
+pre prefixes comments strings lexical block=3	deviations	4	800e01050600010105060001700001030600160100010000030d03070101000200
+pre prefixes comments strings lexical block=3	deviations	5	800e010506000101050600017000010306001601000100000410780d03070101000200
+pre prefixes comments strings lexical block=3	deviations	6	800e01050600010001000002000310780307
+pre prefixes comments strings lexical block=3	deviations	7	800e01050600010000000003070310780100000200
+pre prefixes comments strings lexical block=3	deviations	8	800e01050600010103010005010606001c040001000003320331
+pre prefixes comments strings lexical block=3	deviations	9	800e0105060001010000
+pre prefixes comments strings lexical block=3	deviations	10	800e0105060001000200000307
+pre prefixes comments strings lexical block=3	deviations	11	801401066f746865720000
+pre prefixes comments strings lexical block=3	deviations	12	8014000575726e3a78066f74686572020700010101000001030702620400000003310332
+pre prefixes comments strings lexical block=3	deviations	13	800e0105060001000100000200030705106110621063
+pre prefixes comments strings lexical block=3	deviations	14	800e01050600010001010002000307
+pre prefixes comments strings lexical block=3	deviations	15	800e0105060001000204000003070468690100000200
+pre prefixes comments strings lexical block=3	deviations	16	800e0105060001000100010006000e0001010307010332000200
+pre prefixes comments strings lexical block=3	deviations	17	800e010506000100010000010003070108616263646566000100
+pre prefixes comments strings lexical block=3	deviations	18	800e0105060001000203060015000000000307030a0100000200
+pre prefixes comments strings lexical block=3	deviations	19	800e0105060001000203060011040001000003070c323032332d30322d3239
+pre prefixes comments strings lexical block=3	deviations	20	80040105060001000000037a
+pre prefixes comments strings lexical block=3	deviations	21	800f0105060001000000040708
+pre prefixes comments strings lexical block=3	deviations	22	800f010506000100000005050708
+pre prefixes comments strings lexical block=3	deviations	23	80060105060001000000030a
+pre prefixes comments strings lexical block=3	deviations	24	8002010506000100000008070606060606
+pre prefixes comments strings lexical block=3	deviations	25	80020105060001000000040507
+pre prefixes comments strings lexical block=3	deviations	26	80050105060001000000030e
+pre prefixes comments strings lexical block=3	deviations	27	80090105060001000000070703080309
+pre prefixes comments strings lexical block=3	deviations	28	800901050600010000000507031061
+pre prefixes comments strings lexical block=3	deviations	29	8001030406000100000002000307
+pre prefixes comments strings lexical block=3	deviations	30	800103040600010000000000000100030703080100000200
+pre prefixes comments strings lexical block=3	deviations	31	8001030406000100000001000003000602630403070101000200
+pre prefixes comments strings lexical block=3	deviations	32	8007010506000101050301000102060c0a0d070000
+pre prefixes comments strings lexical block=3	deviations	33	8007010506000101050301000102060c0a0d07010600000331
+pre prefixes comments strings lexical block=3	deviations	34	8007010506000101050301000104030000000000076d617962650307
+pre prefixes comments strings lexical block=3	deviations	35	8007010506000101050301000101064e6f70650000000307
+pre prefixes comments strings lexical block=3	deviations	36	80070105060001010503010001010753686f72740000000331
+pre prefixes comments strings lexical block=3	deviations	37	80070105060001010503010001030304666f6f000000033101
+pre prefixes comments strings lexical block=3	deviations	38	800701050600010103010000000000033101
+pre prefixes comments strings lexical block=3	deviations	39	801a000575726e3a71037a7a0207000104001b0331
+pre prefixes comments strings lexical block=3	deviations	40	800b0304060001020300060278040002036103620331000000020000030803107a036300020006001c0400020006001c0000000003330334
+pre prefixes comments strings lexical block=3	deviations	41	800b0304060001030201027102010003310361
+pre prefixes comments strings lexical block=3	deviations	42	800c0404060001040600000674657874
+pre prefixes comments strings lexical block=3	deviations	43	800c04040600010000000307070806090b07037a0000
+pre prefixes comments strings lexical block=3	deviations	44	800c0404060001000000031078070e6d060e790e620701000000
+pre prefixes comments strings lexical block=3	deviations	45	800c0404060001020100010264010206001d03000003780331
+pre prefixes comments strings lexical block=3	deviations	46	800d010506000100000000037805116111621163
+pre prefixes comments strings lexical block=3	deviations	47	800d010506000100000000037a0608060c07
+pre prefixes comments strings lexical block=3	deviations	48	800d0105060001010701000006312e3530
+pre prefixes comments strings lexical block=3	deviations	49	800d0105060001000100000378
+pre prefixes comments strings lexical block=3	deviations	50	800d010506000100010306000e000100000378
+pre prefixes comments strings lexical block=3	deviations	51	800d010506000100010101037a7a0003780331070508060c070000
+pre prefixes comments strings lexical block=3	deviations	52	801304040600010404060001700001001601000200030b0307
+pre prefixes comments strings lexical block=3	deviations	53	8013040406000100030001027a01026102050001000100050262020501010403070101000000
+pre prefixes comments strings lexical block=3	deviations	54	80130404060001040506001500000100031078
+pre prefixes comments strings lexical block=3	deviations	55	800a010506000101050301000102060c0a0d07010506000b000000
+pre prefixes comments strings lexical block=3	deviations	56	800a010506000101050301000102070806090b07000000090e70070a0e68060e700b
+pre prefixes comments strings lexical block=3	deviations	57	800a01050600010105030100010203050102010000000001
+pre prefixes comments strings lexical block=3	deviations	58	8000010506000100000000000307
+pre prefixes comments strings lexical block=3	deviations	59	800001050600010105030100010105436f6e0000000100000307
+pre prefixes comments strings lexical block=3	deviations	60	800001050600010105030100010105436f6e0106060019040000000001000003310101
+pre prefixes comments strings lexical block=3	deviations	61	800701050600010105030100010105436f6e000000000000000003070308
+pre prefixes comments strings lexical block=3	deviations	62	80100105060001000000096e656974686572
+pre prefixes comments strings lexical block=3	deviations	63	8011010506000100000010312074727565206e656974686572
+pre prefixes comments strings lexical block=3	deviations	64	800301050600010000000661626364
+pre prefixes comments strings lexical block=3	deviations	65	800301050600010000000461e401
+pre prefixes comments strings lexical block=3	deviations	66	801201050600010000000b147914651473147414651472146414611479
+pre prefixes comments strings lexical block=3	deviations	67	8008010506000100000004041a67
+pre prefixes comments strings lexical block=3	deviations	68	8008010506000100000005040506
+pre prefixes comments strings lexical block=3	deviations	69	800e01050600010103010268000003340307030801010102710000000000033301010c0907090b05070805070800000000000000010006002004036103620363000000
+pre prefixes comments strings lexical block=3	deviations	70	800e010506000100010000030006001c040203070332000200
+pre prefixes comments strings lexical block=3	deviations	71	80010304060001010000030006000d0200000002000310780308
+pre prefixes comments strings lexical block=3	deviations	72	800701050600010000000507102e0b
+pre prefixes comments strings lexical block=3	deviations	73	80070105060001000000160f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f
+pre prefixes comments strings lexical block=3	deviations	74	80070105060001010606001500000100000307
+pre prefixes comments strings lexical block=3	deviations	75	800401050600010001000600120000000003780379
+pre prefixes comments strings lexical block=3	deviations	76	8013010506000100020306037a7a0001001b0307
+pre prefixes comments strings lexical block=3	deviations	77	8010010506000100001b031078
+pre prefixes comments strings lexical block=3	deviations	78	800a010506000100001b031078
 pre prefixes comments strings lexical block=3	groups	1	8010010505000100000002000307
 pre prefixes comments strings lexical block=3	groups	2	801001050500010000000100000000030703090308000000000100000100030a030b
 pre prefixes comments strings lexical block=3	groups	3	80030105050001000000000000020003070308
@@ -1947,6 +2571,84 @@ compress strings	attributes	18	80636264602d2dcab3ca674a6460623664600600
 compress strings	attributes	19	8063646610646064ca6660cbc94f4ecc61662a60616065606636642e64360200
 compress strings	attributes	20	806361640000
 compress strings	attributes	21	8063676060600600
+compress strings	deviations	1	80e36360646060666063aeaa626660027218994d01
+compress strings	deviations	2	80e36360626663aeaa626600022606466653064600
+compress strings	deviations	3	80e363606264642a646460606260643664600400
+compress strings	deviations	4	80e363646663106360646060626007528c00
+compress strings	deviations	5	80e3636461646310636064606062a93007d28c00
+compress strings	deviations	6	80e36364616064606062ae60600400
+compress strings	deviations	7	80e3636062620002260646e60a064600
+compress strings	deviations	8	80e36364666460656465639061666064603662360400
+compress strings	deviations	9	80e363640000
+compress strings	deviations	10	80e363606260600400
+compress strings	deviations	11	80136164cb2fc9482d620000
+compress strings	deviations	12	801361602d2dcab3aa60cb2fc9482d62646460606462674a626660603664360200
+compress strings	deviations	13	80e3636064646364606260644d4c4a0600
+compress strings	deviations	14	80e3636064646062600400
+compress strings	deviations	15	80e363606261606060626064c9c864600400
+compress strings	deviations	16	80e36360044236063e06464606261087d90800
+compress strings	deviations	17	80e3636064802020e4484c4a4e494d0300
+compress strings	deviations	18	80e36360626663106500012606460616064600
+compress strings	deviations	19	80e3636062666310646660646060e431323032d63530d235b20400
+compress strings	deviations	20	80636164636460ae0200
+compress strings	deviations	21	80e3676463646031340200
+compress strings	deviations	22	80e36764636460d535340200
+compress strings	deviations	23	8063636060600100
+compress strings	deviations	24	8063626058d0cb0600
+compress strings	deviations	25	80636264636460d1350400
+compress strings	deviations	26	80636560606067600000
+compress strings	deviations	27	80e36460606660646062600600
+compress strings	deviations	28	80e364646364603554480400
+compress strings	deviations	29	80636460606062600400
+compress strings	deviations	30	8063640003460606262001c400
+compress strings	deviations	31	8063646060606460606660634a66666002b219990d01
+compress strings	deviations	32	8063676462640000
+compress strings	deviations	33	806367646264646560360400
+compress strings	deviations	34	8063676461660002f6dcc4caa454064600
+compress strings	deviations	35	806367646463f5cb2f48656060600400
+compress strings	deviations	36	80636764646360676060360400
+compress strings	deviations	37	80636764666649cbcf6760603664600400
+compress strings	deviations	38	80636764666400026643064600
+compress strings	deviations	39	809362602d2dcab32a64aeaa62669066360400
+compress strings	deviations	40	80e36662666063aa6066606260006246364620c9c620c30ca18082cc89cc49ccc9cc860c4ccc55ccc6cc2600
+compress strings	deviations	41	80e3666662642a64626436644e0400
+compress strings	deviations	42	80e3616165602b49ad280100
+compress strings	deviations	43	80e361606062646060606460ae0200
+compress strings	deviations	44	80e3616166606664606060ae60cf4dac4c4a650000
+compress strings	deviations	45	80e361626460644a616462639065666060360400
+compress strings	deviations	46	80e3656064616460604d4c4a0600
+compress strings	deviations	47	80e3656461606060ae6260640500
+compress strings	deviations	48	80e3656463646033d433350000
+compress strings	deviations	49	80e3656064600000
+compress strings	deviations	50	80e36560646663e0636064600000
+compress strings	deviations	51	80e36560646464aeaa62606060366464640500
+compress strings	deviations	52	80136664106360626065600400
+compress strings	deviations	53	80136660666064aa62644a64606460654a62666060606436640400
+compress strings	deviations	54	80136661616310656463646064ae0000
+compress strings	deviations	55	80e362646264646163e066600000
+compress strings	deviations	56	80e362646364e02c482dca482c280600
+compress strings	deviations	57	80e36264620422060606664300
+compress strings	deviations	58	80636000014600
+compress strings	deviations	59	8063606464636066606060042200
+compress strings	deviations	60	8063606464636066646563906466000246066643064600
+compress strings	deviations	61	8063676464636066800246062600
+compress strings	deviations	62	80136060e0cc4bcd2cc9482d0200
+compress strings	deviations	63	80136460606636642b292a4de5cc4bcd2cc9482d0200
+compress strings	deviations	64	8063666060636064624e0100
+compress strings	deviations	65	806366606061607ec20800
+compress strings	deviations	66	801362646364e0ae4c2d2e492d4a49ac0400
+compress strings	deviations	67	80e3606463646031480700
+compress strings	deviations	68	80e360646364603530340200
+compress strings	deviations	69	80e363646664ca6060606464642a6440028c0c6c0c0acc0c0ccc26402613b3319094500472139993989301
+compress strings	deviations	70	80e3636461606460606660639061666062626064360200
+compress strings	deviations	71	8063646464636460666063e0656260606062ae60600200
+compress strings	deviations	72	8063676463646035d4330500
+compress strings	deviations	73	8063676060f8ff7fff8c6b47af3f7ecd0500
+compress strings	deviations	74	80636764656310656060042200
+compress strings	deviations	75	80636160646063106200024600
+compress strings	deviations	76	80136660626663aeaa6260649066600400
+compress strings	deviations	77	8013606463649066ae0000
+compress strings	deviations	78	80e3626463649066ae0000
 compress strings	groups	1	80136060606062600400
 compress strings	groups	2	80136060606064800246106264606660616062600500
 compress strings	groups	3	8063660003260646062600
@@ -2186,8 +2888,86 @@ compress strict block=2 header	attributes	16	a00300a0410063606263106462602d2dcab
 compress strict block=2 header	attributes	17	a00300a04100636264602d2dcab3ca674a6460366460060063e060aeaa6264603662600400
 compress strict block=2 header	attributes	18	a00300a04100636264602d2dcab3ca674a64603664600600630200
 compress strict block=2 header	attributes	19	a00300a0410063646610646060656006006364ca6660cbc94f4ecc6136642e040063662a6061360200
-compress strict block=2 header	attributes	20	error: org.xml.sax.SAXException: endElement=defaulted com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@7d3815f7, [Schema-Informed=/tests/general/attributes.xsd][COMPRESSION][STRICT][blockSize=2][valuePartitionCapacity=0]
+compress strict block=2 header	attributes	20	error: org.xml.sax.SAXException: endElement=defaulted com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@50331591, [Schema-Informed=/tests/general/attributes.xsd][COMPRESSION][STRICT][blockSize=2][valuePartitionCapacity=0]
 compress strict block=2 header	attributes	21	a00300a04100636760600600
+compress strict block=2 header	deviations	1	error: org.xml.sax.SAXException: startElement: zz com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}zz, [Schema-Informed=/tests/general/deviations.xsd][COMPRESSION][STRICT][blockSize=2][valuePartitionCapacity=0]
+compress strict block=2 header	deviations	2	error: org.xml.sax.SAXException: startElement: zz com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}zz, [Schema-Informed=/tests/general/deviations.xsd][COMPRESSION][STRICT][blockSize=2][valuePartitionCapacity=0]
+compress strict block=2 header	deviations	3	error: org.xml.sax.SAXException: startElement: r com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'q' cannot be encoded!
+compress strict block=2 header	deviations	4	error: org.xml.sax.SAXException: startElement: r com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'ga' cannot be encoded!
+compress strict block=2 header	deviations	5	error: org.xml.sax.SAXException: startElement: r java.lang.IllegalArgumentException: Negative value as unsigned integer!
+compress strict block=2 header	deviations	6	error: org.xml.sax.SAXException: startElement: r java.lang.IllegalArgumentException: Negative value as unsigned integer!
+compress strict block=2 header	deviations	7	error: org.xml.sax.SAXException: startElement: r java.lang.IllegalArgumentException: Negative value as unsigned integer!
+compress strict block=2 header	deviations	8	error: org.xml.sax.SAXException: startElement: r com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'o' cannot be encoded!
+compress strict block=2 header	deviations	9	error: org.xml.sax.SAXException: endElement=r com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@4accc3de, [Schema-Informed=/tests/general/deviations.xsd][COMPRESSION][STRICT][blockSize=2][valuePartitionCapacity=0]
+compress strict block=2 header	deviations	10	error: org.xml.sax.SAXException: endElement=r com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@5cbaafbd, [Schema-Informed=/tests/general/deviations.xsd][COMPRESSION][STRICT][blockSize=2][valuePartitionCapacity=0]
+compress strict block=2 header	deviations	11	a00300a04100136164cb2fc9482d620000
+compress strict block=2 header	deviations	12	a00300a041001361602d2dcab3aa60cb2fc9482d62646460606462674a6266366436020063600000
+compress strict block=2 header	deviations	13	error: org.xml.sax.SAXException: endElement=n com.siemens.ct.exi.core.exceptions.EXIException: Characters 'abc' cannot be encoded!
+compress strict block=2 header	deviations	14	error: org.xml.sax.SAXException: endElement=n com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@4e22dadb, [Schema-Informed=/tests/general/deviations.xsd][COMPRESSION][STRICT][blockSize=2][valuePartitionCapacity=0]
+compress strict block=2 header	deviations	15	error: org.xml.sax.SAXException: startElement: n com.siemens.ct.exi.core.exceptions.EXIException: Characters 'hi' cannot be encoded!
+compress strict block=2 header	deviations	16	error: org.xml.sax.SAXException: startElement: b com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}b, [Schema-Informed=/tests/general/deviations.xsd][COMPRESSION][STRICT][blockSize=2][valuePartitionCapacity=0]
+compress strict block=2 header	deviations	17	a00300a04100e363646060646004006364e4484c4a4e494d0300
+compress strict block=2 header	deviations	18	error: org.xml.sax.SAXException: startElement: g com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}g, [Schema-Informed=/tests/general/deviations.xsd][COMPRESSION][STRICT][blockSize=2][valuePartitionCapacity=0]
+compress strict block=2 header	deviations	19	error: org.xml.sax.SAXException: startElement: d com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}d, [Schema-Informed=/tests/general/deviations.xsd][COMPRESSION][STRICT][blockSize=2][valuePartitionCapacity=0]
+compress strict block=2 header	deviations	20	error: org.xml.sax.SAXException: endElement=e com.siemens.ct.exi.core.exceptions.EXIException: Characters 'z' cannot be encoded!
+compress strict block=2 header	deviations	21	error: org.xml.sax.SAXException: endElement=sm com.siemens.ct.exi.core.exceptions.EXIException: Characters '12' cannot be encoded!
+compress strict block=2 header	deviations	22	error: org.xml.sax.SAXException: endElement=sm com.siemens.ct.exi.core.exceptions.EXIException: Characters '-12' cannot be encoded!
+compress strict block=2 header	deviations	23	a00300a04100636360600100
+compress strict block=2 header	deviations	24	a00300a04100635ad0cb0600
+compress strict block=2 header	deviations	25	error: org.xml.sax.SAXException: endElement=big com.siemens.ct.exi.core.exceptions.EXIException: Characters '-1' cannot be encoded!
+compress strict block=2 header	deviations	26	a00300a0410063656067600000
+compress strict block=2 header	deviations	27	a00300a04100e3646660646062600600
+compress strict block=2 header	deviations	28	error: org.xml.sax.SAXException: endElement=ls com.siemens.ct.exi.core.exceptions.EXIException: Characters '1 a' cannot be encoded!
+compress strict block=2 header	deviations	29	a00300a041006364606062600400
+compress strict block=2 header	deviations	30	a00300a04100636400014606260063646062600400
+compress strict block=2 header	deviations	31	error: org.xml.sax.SAXException: startElement: c com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}c, [Schema-Informed=/tests/general/deviations.xsd][COMPRESSION][STRICT][blockSize=2][valuePartitionCapacity=0]
+compress strict block=2 header	deviations	32	a00300a041006367640400
+compress strict block=2 header	deviations	33	error: org.xml.sax.SAXException: endElement=g com.siemens.ct.exi.core.exceptions.EXIException: Characters '1' cannot be encoded!
+compress strict block=2 header	deviations	34	error: org.xml.sax.SAXException: startElement: g java.lang.IllegalArgumentException: Negative value as unsigned integer!
+compress strict block=2 header	deviations	35	a00300a0410063676463f5cb2f486560600400
+compress strict block=2 header	deviations	36	a00300a04100636764636067360400
+compress strict block=2 header	deviations	37	error: org.xml.sax.SAXException: startElement: g com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'foo' cannot be encoded!
+compress strict block=2 header	deviations	38	error: org.xml.sax.SAXException: startElement: g com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'a' cannot be encoded!
+compress strict block=2 header	deviations	39	a00300a040409362602d2dcab32a64aeaa62669066360400
+compress strict block=2 header	deviations	40	error: org.xml.sax.SAXException: startElement: x com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}x, [Schema-Informed=/tests/general/deviations.xsd][COMPRESSION][STRICT][blockSize=2][valuePartitionCapacity=0]
+compress strict block=2 header	deviations	41	error: org.xml.sax.SAXException: startElement: mix com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'q' cannot be encoded!
+compress strict block=2 header	deviations	42	error: org.xml.sax.SAXException: endElement=none com.siemens.ct.exi.core.exceptions.EXIException: Characters 'text' cannot be encoded!
+compress strict block=2 header	deviations	43	error: org.xml.sax.SAXException: startElement: none java.lang.IllegalArgumentException: Negative value as unsigned integer!
+compress strict block=2 header	deviations	44	error: org.xml.sax.SAXException: startElement: none java.lang.IllegalArgumentException: Negative value as unsigned integer!
+compress strict block=2 header	deviations	45	error: org.xml.sax.SAXException: startElement: none com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'd' cannot be encoded!
+compress strict block=2 header	deviations	46	error: org.xml.sax.SAXException: endElement=priced com.siemens.ct.exi.core.exceptions.EXIException: Characters 'abc' cannot be encoded!
+compress strict block=2 header	deviations	47	error: org.xml.sax.SAXException: startElement: priced java.lang.IllegalArgumentException: Negative value as unsigned integer!
+compress strict block=2 header	deviations	48	error: org.xml.sax.SAXException: endElement=priced com.siemens.ct.exi.core.exceptions.EXIException: Characters '1.50' cannot be encoded!
+compress strict block=2 header	deviations	49	error: org.xml.sax.SAXException: endElement=priced com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@2f650dae, [Schema-Informed=/tests/general/deviations.xsd][COMPRESSION][STRICT][blockSize=2][valuePartitionCapacity=0]
+compress strict block=2 header	deviations	50	error: org.xml.sax.SAXException: startElement: b com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}b, [Schema-Informed=/tests/general/deviations.xsd][COMPRESSION][STRICT][blockSize=2][valuePartitionCapacity=0]
+compress strict block=2 header	deviations	51	error: org.xml.sax.SAXException: startElement: priced com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'zz' cannot be encoded!
+compress strict block=2 header	deviations	52	a00300a041001366641063606065600400630200
+compress strict block=2 header	deviations	53	error: org.xml.sax.SAXException: startElement: wild com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'z' cannot be encoded!
+compress strict block=2 header	deviations	54	error: org.xml.sax.SAXException: startElement: g com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}g, [Schema-Informed=/tests/general/deviations.xsd][COMPRESSION][STRICT][blockSize=2][valuePartitionCapacity=0]
+compress strict block=2 header	deviations	55	error: org.xml.sax.SAXException: startElement: a com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}a, [Schema-Informed=/tests/general/deviations.xsd][COMPRESSION][STRICT][blockSize=2][valuePartitionCapacity=0]
+compress strict block=2 header	deviations	56	error: org.xml.sax.SAXException: endElement=maybe com.siemens.ct.exi.core.exceptions.EXIException: Characters 'perhaps' cannot be encoded!
+compress strict block=2 header	deviations	57	error: org.xml.sax.SAXException: startElement: maybe com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'a' cannot be encoded!
+compress strict block=2 header	deviations	58	a00300a0410063606060600400
+compress strict block=2 header	deviations	59	error: org.xml.sax.SAXException: endElement=abs com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@2f541f60, [Schema-Informed=/tests/general/deviations.xsd][COMPRESSION][STRICT][blockSize=2][valuePartitionCapacity=0]
+compress strict block=2 header	deviations	60	error: org.xml.sax.SAXException: startElement: m com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}m, [Schema-Informed=/tests/general/deviations.xsd][COMPRESSION][STRICT][blockSize=2][valuePartitionCapacity=0]
+compress strict block=2 header	deviations	61	a00300a0410063676463606660606064600200
+compress strict block=2 header	deviations	62	a00300a041001360e0cc4bcd2cc9482d0200
+compress strict block=2 header	deviations	63	a00300a0410013646636642b292a4de5cc4bcd2cc9482d0200
+compress strict block=2 header	deviations	64	a00300a041006366636064624e0100
+compress strict block=2 header	deviations	65	a00300a04100636661607ec20800
+compress strict block=2 header	deviations	66	error: org.xml.sax.SAXException: endElement=when com.siemens.ct.exi.core.exceptions.EXIException: Characters 'yesterday' cannot be encoded!
+compress strict block=2 header	deviations	67	error: org.xml.sax.SAXException: endElement=hex com.siemens.ct.exi.core.exceptions.EXIException: Characters '0g' cannot be encoded!
+compress strict block=2 header	deviations	68	error: org.xml.sax.SAXException: endElement=hex com.siemens.ct.exi.core.exceptions.EXIException: Characters '012' cannot be encoded!
+compress strict block=2 header	deviations	69	error: org.xml.sax.SAXException: startElement: r com.siemens.ct.exi.core.exceptions.EXIException: Attribute 'h' cannot be encoded!
+compress strict block=2 header	deviations	70	error: org.xml.sax.SAXException: startElement: r java.lang.IllegalArgumentException: Negative value as unsigned integer!
+compress strict block=2 header	deviations	71	error: org.xml.sax.SAXException: endElement=b com.siemens.ct.exi.core.exceptions.EXIException: Characters 'x' cannot be encoded!
+compress strict block=2 header	deviations	72	error: org.xml.sax.SAXException: endElement=g com.siemens.ct.exi.core.exceptions.EXIException: Characters '1.5' cannot be encoded!
+compress strict block=2 header	deviations	73	a00300a04100636760f8ff7fff8c6b47af3f7ecd0500
+compress strict block=2 header	deviations	74	error: org.xml.sax.SAXException: startElement: g com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}g, [Schema-Informed=/tests/general/deviations.xsd][COMPRESSION][STRICT][blockSize=2][valuePartitionCapacity=0]
+compress strict block=2 header	deviations	75	error: org.xml.sax.SAXException: startElement: e com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}e, [Schema-Informed=/tests/general/deviations.xsd][COMPRESSION][STRICT][blockSize=2][valuePartitionCapacity=0]
+compress strict block=2 header	deviations	76	error: org.xml.sax.SAXException: startElement: zz com.siemens.ct.exi.core.exceptions.EXIException: Unexpected SE {urn:t}zz, [Schema-Informed=/tests/general/deviations.xsd][COMPRESSION][STRICT][Fragment][blockSize=2][valuePartitionCapacity=0]
+compress strict block=2 header	deviations	77	error: org.xml.sax.SAXException: endElement=n com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@3bea478e, [Schema-Informed=/tests/general/deviations.xsd][COMPRESSION][STRICT][Fragment][blockSize=2][valuePartitionCapacity=0]
+compress strict block=2 header	deviations	78	error: org.xml.sax.SAXException: endElement=g com.siemens.ct.exi.core.exceptions.EXIException: Unexpected EE {com.siemens.ct.exi.core.coder.AbstractEXIBodyCoder$ElementContext@58c93be3, [Schema-Informed=/tests/general/deviations.xsd][COMPRESSION][STRICT][Fragment][blockSize=2][valuePartitionCapacity=0]
 compress strict block=2 header	groups	1	a00300a0410013606062600400
 compress strict block=2 header	groups	2	a00300a041001360606400222600636000026606160063646064600500
 compress strict block=2 header	groups	3	a00300a041006366000246062600630200

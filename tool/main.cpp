@@ -51,6 +51,8 @@ constexpr std::string_view usage =
     "\n"
     "and the options of EXI, which must be the same on both sides unless there is a --header:\n"
     "  --strict         smaller, but only for what the schema declares\n"
+    "  --validate       refuse documents that do not follow the schema, instead of writing what differs\n"
+    "                   in a longer form\n"
     "  --byte-aligned   every number takes whole bytes\n"
     "  --compress       group similar values and apply DEFLATE; for large or many alike elements\n"
     "  --pre-compress   only group them, and leave DEFLATE to someone else\n"
@@ -118,6 +120,8 @@ std::uint32_t number(std::string_view text) {
 bool read_exi_option(std::string_view arg, auto next, mexido::exi_options& out) {
     if (arg == "--strict") {
         out.strict = true;
+    } else if (arg == "--validate") {
+        out.validate = true;
     } else if (arg == "--byte-aligned") {
         out.byte_aligned = true;
     } else if (arg == "--compress") {

@@ -187,6 +187,7 @@ header read_options(xml_codec::state& codec, bit_reader& r) {
     };
     header out{{}, child(common, "fragment") ? content::fragment : content::document, &codec};
     auto& o = out.options;
+    o.validate = codec.options.validate;
     o.strict = !!child(root, "strict");
     o.compression = !!child(common, "compression");
     if (o.compression && child(uncommon, "alignment")) throw document_error("the header asks for two alignments");

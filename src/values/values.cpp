@@ -569,6 +569,7 @@ std::string checked(const simple_type& type, std::string_view text) {
             return out;
         }
         case kind::any_of:
+            if (type.members.empty()) return std::string(text);  // see without_limits()
             for (const auto& member : type.members) {
                 if (auto value = normalized(*member, text)) return *std::move(value);
             }
@@ -789,9 +790,49 @@ std::optional<std::string> normalized(const simple_type& type, std::string_view 
     return std::nullopt;
 }
 
-void write(bit_writer& w, const simple_type& type, std::string_view text, strings& table, const representations& how) {
+simple_type without_limits(const simple_type& type) {
+    if (type.is_enumeration()) return type;
+    auto out = type;
+    out.lower.reset();
+    out.upper.reset();
+    out.total_digits = out.fraction_digits = out.max_length = unbounded;
+    out.min_length = 0;
+    out.values.clear();
+    if (type.base == kind::integer && !schema::offset_bits(type)) {
+        out.lo = type.lo < 0 ? schema::lowest : 0;  // whether there is a sign does make a difference
+        out.hi = schema::highest;
+    }
+    if (type.base == kind::any_of) out.members.clear();  // written as a string, whatever it is
+    for (auto& member : out.members) member = std::make_shared<const simple_type>(without_limits(*member));
+    return out;
+}
+
+bool can_write(const simple_type& type, std::string_view text, const representations& how) try {
+    const auto fits = [](const simple_type& as, std::string_view value) {
+        if (as.base != kind::integer && as.base != kind::decimal) return true;
+        const auto n = read_number(trimmed(value));
+        return n && n->whole.size() <= max_digits && n->fraction.size() <= max_digits;
+    };
+    const auto other = how.instead_of(type);
+    check_text(type, text);
+    if (type.is_enumeration() && !other) return true;
+    if (other && !same_values(type, *other)) {
+        return other->base == kind::string || fits(*other, to_other(type, *other, checked(type, text)));
+    }
+    if (type.base == kind::list) {
+        for (auto item = next_word(text); !item.empty(); item = next_word(text)) {
+            if (!can_write(*type.members[0], item, how)) return false;
+        }
+    }
+    return fits(type, text);
+} catch (const invalid_value&) {
+    return false;
+}
+
+void write(bit_writer& w, const simple_type& type, std::string_view text, strings& table, const representations& how,
+           bool any_text) {
     if (table.lexical()) {
-        check_text(type, text);
+        if (!any_text) check_text(type, text);
         return table.write(w, text, expected_characters(type));
     }
     const auto other = how.instead_of(type);
@@ -803,11 +844,11 @@ void write(bit_writer& w, const simple_type& type, std::string_view text, string
     other->base == kind::string ? table.write(w, trimmed(text)) : write_plain(w, *other, to_other(type, *other, checked(type, text)), table, {});
 }
 
-std::string read(bit_reader& r, const simple_type& type, strings& table, const representations& how) {
+std::string read(bit_reader& r, const simple_type& type, strings& table, const representations& how, bool any_text) {
     const auto text_as_is = [&](std::string text) {
         if (!r.ok()) return std::string();
         if (!is_xml_text(text)) refuse("a string contains a character that XML does not allow");
-        check_text(type, text);
+        if (!any_text || !table.lexical()) check_text(type, text);
         return text;
     };
     if (table.lexical()) return text_as_is(table.read(r, expected_characters(type)));

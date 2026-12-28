@@ -68,7 +68,8 @@ public:
           stream_ends_(stream_ends),
           representations_(options.representations, codec.schemas),
           names_(codec.names),
-          strings_(new_strings()) {}
+          strings_(new_strings()),
+          types_(options) {}
 
     void run(const pugi::xml_document& document, content what) {
         const auto root = document.document_element();
@@ -92,11 +93,11 @@ public:
             if (options_.prefixes) names_.write_prefix(w_, name.uri, prefix_of(root.name()));
             declared(root, codec_.root(name, what));
         } else {
-            if (!roots.codes.empty()) {
+            if (!roots.codes.empty() && !may_deviate_) {
                 fail(root, std::format("the schema has no {} '{}' in the namespace '{}'",
                                        fragment ? "element" : "global element", name.local, name.uri));
             }
-            event_code(0, count, others);
+            event_code(roots.codes.size(), count, others);
             names_.write(w_, name);
             if (options_.prefixes) names_.write_prefix(w_, name.uri, prefix_of(root.name()));
             any(root, name);
@@ -152,7 +153,8 @@ private:
         strings_.use(of);
         if (!v.type) return strings_.write(w_, v.text);
         try {
-            values::write(w_, *v.type, v.text, strings_, of == xsi_nil ? representations{} : representations_);
+            values::write(w_, *v.type, v.text, strings_, of == xsi_nil ? representations{} : representations_,
+                          may_deviate_);
         } catch (const values::invalid_value& e) {
             const std::string_view why = e.what();
             fail(v.node, why.contains('\'') ? std::string(why) : std::format("'{}' is {}", shortened(v.text), why));
@@ -247,21 +249,21 @@ private:
             attribute found{resolved, prefix_of(name), text(node, a.value())};
             if (resolved == xsi_type) {
                 out.type = std::move(found);
-            } else if (resolved == xsi_nil) {
-                const auto word = trimmed(found.value);
-                if (word != "true" && word != "false" && word != "1" && word != "0") {
-                    fail(node, std::format("xsi:nil is '{}', which is not a boolean", shortened(found.value)));
-                }
+            } else if (resolved == xsi_nil && is_boolean(found.value)) {
                 out.nil = std::move(found);
-            } else if (resolved.uri == xsi) {
-                if (resolved.local == "schemaLocation" || resolved.local == "noNamespaceSchemaLocation") continue;
-                fail(node, std::format("unknown attribute xsi:{}", resolved.local));
+            } else if (is_schema_location(resolved)) {
+                continue;
+            } else if (resolved.uri == xsi && !may_deviate_) {
+                fail(node, resolved == xsi_nil
+                               ? std::format("xsi:nil is '{}', which is not a boolean", shortened(found.value))
+                               : std::format("unknown attribute xsi:{}", resolved.local));
             } else {
                 out.others.push_back(std::move(found));
             }
         }
         if (options_.prefixes && node == contained_) inherit(node, out.declarations);
-        std::ranges::sort(out.others, {}, &attribute::name);
+        // An xsi:nil that is not a boolean comes first, like any other.
+        std::ranges::sort(out.others, {}, [](const attribute& a) { return std::pair(a.name != xsi_nil, a.name); });
         const auto twice = std::ranges::adjacent_find(out.others, {}, &attribute::name);
         if (twice != out.others.end()) fail(node, std::format("two attributes '{}'", twice->name.local));
         return out;
@@ -327,11 +329,26 @@ private:
         auto out = pieces(node, true);
         const auto is_empty = [](const piece& p) { return p.what == piece::kind::text && is_blank(p.text); };
         const auto is_text = [](const piece& p) { return p.what == piece::kind::text && !is_blank(p.text); };
-        if (std::ranges::any_of(out, is_text)) std::erase_if(out, is_empty);
-        if (std::ranges::count(out, piece::kind::text, &piece::what) > 1) {
+        const bool has_entity = std::ranges::contains(out, piece::kind::entity, &piece::what);
+        if (!has_entity && std::ranges::any_of(out, is_text)) std::erase_if(out, is_empty);
+        if (!may_deviate_ && std::ranges::count(out, piece::kind::text, &piece::what) > 1) {
             fail(node, "a comment or processing instruction splits the value");
         }
         return out;
+    }
+
+    /// Whether a value can be written as one of its type. The others are strings.
+    bool fits(pugi::xml_node node, const particle& p, std::string_view text) {
+        const auto& type = *p.type.simple;
+        if (values::needs_prefixes(type) && options_.prefixes) {
+            for (auto rest = text; type.qualified || type.base == schema::kind::list;) {
+                const auto word = next_word(rest);
+                if (word.empty()) break;
+                const auto prefix = prefix_of(word);
+                if (!prefix.empty() && !schema::lookup(node, prefix)) return false;
+            }
+        }
+        return options_.lexical_values || values::can_write(*types_.of(p), text, representations_);
     }
 
     /// `in_structure`: not grouped with other values, because it changes the grammar.
@@ -347,8 +364,8 @@ private:
                 resolve(node, word, false);
             }
         }
-        in_structure ? put_now(of, {node, p.type.simple, raw}) : put(of, {node, p.type.simple, raw});
-        if (!has_fixed_value(p, raw)) fail(node, std::format("must have the fixed value '{}'", *p.default_value));
+        in_structure ? put_now(of, {node, types_.of(p), raw}) : put(of, {node, types_.of(p), raw});
+        if (!may_deviate_ && !has_fixed_value(p, raw)) fail(node, std::format("must have the fixed value '{}'", *p.default_value));
     }
 
     // --- parts that both kinds of elements have
@@ -467,23 +484,25 @@ private:
         if (a.type) {
             const auto name = resolve(node, trimmed(a.type->value), false);
             auto target = codec_.schemas.find_type(name);
-            if (!target) fail(node, std::format("xsi:type names the unknown type '{}'", shortened(a.type->value)));
-            if (!is_derived(target, type)) {
+            if (!target && !may_deviate_) {
+                fail(node, std::format("xsi:type names the unknown type '{}'", shortened(a.type->value)));
+            }
+            if (!may_deviate_ && !is_derived(target, type)) {
                 fail(node, std::format("the type '{}' is not derived from that of the schema", shortened(a.type->value)));
             }
             if (!options_.strict || e.has_subtypes || target != type) {  // otherwise it says nothing
                 first_event(other::type, "xsi:type");
                 type_name(node, *a.type);
-                type = std::move(target);
+                if (target) type = std::move(target);
                 check_supported(node, type);
                 g = &codec_.grammar_of(type, false);
                 e = {};
             }
         }
-        if (type.complex && type.complex->abstract) {
+        if (type.complex && type.complex->abstract && !may_deviate_) {
             fail(node, std::format("the type '{}' is abstract, so xsi:type must name another", type.complex->name.local));
         }
-        if (a.nil && !p.nillable) fail(node, "xsi:nil is only for elements that the schema declares as nillable");
+        if (a.nil && !p.nillable && !may_deviate_) fail(node, "xsi:nil is only for elements that the schema declares as nillable");
         const bool nil = a.nil && is_true(*a.nil);
         if (nil || (a.nil && options_.lexical_values)) {  // otherwise "false" says nothing
             first_event(other::nil, "xsi:nil");
@@ -529,7 +548,8 @@ private:
         };
 
         for (const auto& a : others) {
-            const auto code = find(g.at(at), g.type(), a.name, true);
+            const auto code = a.name == xsi_nil ? std::nullopt : find(g.at(at), g.type(), a.name, true);
+            if (may_deviate_ && deviating_attribute(node, a, g, at, code, take_other)) continue;
             if (!code) {
                 fail(node, std::format("unexpected attribute '{}', expected {}", a.name.local, expected(g.at(at))));
             }
@@ -550,7 +570,7 @@ private:
 
         const bool has_value = g.has_value();
         const auto before_other = [&] {  // the content starts with something that the schema does not know
-            if (!g.at(at).in_content) fail(node, std::format("expected {}", expected(g.at(at))));
+            if (!g.at(at).in_content && !may_deviate_) fail(node, std::format("expected {}", expected(g.at(at))));
             if (!std::exchange(started, true)) at = g.content_start();
         };
         for (const auto& [what, content, child] : has_value ? value_pieces(node) : pieces(node, g.type().mixed && keeps_blank())) {
@@ -564,9 +584,20 @@ private:
             }
             if (nil) {
                 if (what == piece::kind::text && is_blank(content)) continue;
-                fail(node, "must be empty, because of xsi:nil");
+                if (!may_deviate_) fail(node, "must be empty, because of xsi:nil");
             }
-            if (has_value) {
+            if (has_value && may_deviate_ && what == piece::kind::text) {
+                const auto code = code_of(g.at(at), event::value);
+                const auto* const of = code ? g.at(at).productions[*code].of : nullptr;
+                if (content.empty()) continue;
+                if (of && fits(node, of->type ? *of : p, content)) {
+                    take(*code);
+                    value(node, of->type ? *of : p, element_name, content);
+                    started = true;
+                    continue;
+                }
+            }
+            if (has_value && !may_deviate_) {
                 if (what == piece::kind::element) fail(child, std::format("'{}' only allows text", node.name()));
                 if (what == piece::kind::entity) fail(node, std::format("the entity '{}' would hide the value", content));
                 const auto code = expect(event::value);
@@ -578,15 +609,23 @@ private:
                 continue;
             }
             if (what == piece::kind::entity) {
-                if (!g.type().mixed) fail(node, std::format("the entity '{}' could hide anything", content));
+                if (!g.type().mixed && !may_deviate_) {
+                    fail(node, std::format("the entity '{}' could hide anything", content));
+                }
                 take_other(other::entity);
                 before_other();
                 names::literal(w_, content, 0);
                 continue;
             }
             if (what == piece::kind::text) {
-                if (!g.type().mixed && is_blank(content)) continue;
+                if (!g.type().mixed && !has_value && is_blank(content)) continue;
                 const auto code = code_of(g.at(at), event::text);
+                if (!code && may_deviate_) {
+                    take_other(other::text);
+                    before_other();
+                    put(element_name, {node, nullptr, content});
+                    continue;
+                }
                 if (!code) {
                     fail(node, g.type().mixed ? std::format("expected {}", expected(g.at(at)))
                                               : std::format("unexpected text '{}'", shortened(trimmed(content))));
@@ -598,6 +637,14 @@ private:
             }
             const auto name = name_of(child);
             const auto next = find(g.at(at), g.type(), name, false);
+            if (!next && may_deviate_) {
+                take_other(other::element);
+                before_other();
+                names_.write(w_, name);
+                if (options_.prefixes) names_.write_prefix(w_, name.uri, prefix_of(child.name()));
+                any(child, name);
+                continue;
+            }
             if (!next) {
                 fail(child, std::format("'{}' in the namespace '{}' is not allowed here, expected {}", name.local,
                                         name.uri, expected(g.at(at))));
@@ -612,6 +659,12 @@ private:
             } else {
                 any(child, name);
             }
+        }
+        if (may_deviate_) {
+            const auto code = code_of(g.at(at), event::end);
+            code ? static_cast<void>(take(*code)) : static_cast<void>(take_other(other::end));
+            keep_spaces_ = spaces_outside;
+            return;
         }
         if (const auto code = code_of(g.at(at), event::value)) {  // it is empty
             const auto& known = *g.at(at).productions[*code].of;
@@ -628,6 +681,28 @@ private:
         if (const auto wrong = nil ? "" : check_all(g, items); !wrong.empty()) fail(node, wrong);
         take(expect(event::end));
         keep_spaces_ = spaces_outside;
+    }
+
+    /// Writes an attribute that is not declared at this place, or does not have a value of its type.
+    /// Returns false for any other.
+    bool deviating_attribute(pugi::xml_node node, const attribute& a, automaton& g, std::size_t& at,
+                             std::optional<std::size_t> code, const auto& take_other) {
+        const auto& s = g.at(at);
+        const bool is_declared = code && s.productions[*code].what == event::attribute;
+        const auto global = is_declared || a.name.uri == xsi ? std::nullopt : codec_.schemas.find_attribute(a.name);
+        const auto* const of = is_declared ? s.productions[*code].of : global ? &*global : nullptr;
+        const bool is_typed = of ? fits(node, *of, a.value) : a.name != xsi_nil;
+        if (code && is_typed) return false;
+        take_other(is_typed ? other::attribute : other::untyped_attribute);
+        if (!is_typed) {
+            const auto count = untyped_attributes(s);
+            w_.bits(static_cast<std::uint32_t>(is_declared ? *code : count - 1), schema::code_width(count));
+        }
+        if (is_declared) at = g.follow(at, *code);
+        if (!is_declared) names_.write(w_, a.name);
+        attribute_prefix(a);
+        is_typed && of ? value(node, *of, a.name, a.value) : put(a.name, {node, nullptr, a.value});
+        return true;
     }
 
     /// Whether white space next to elements means something.
@@ -722,6 +797,7 @@ private:
 
     xml_codec::state& codec_;
     const exi_options& options_;
+    const bool may_deviate_ = allows_deviations(options_);  // from the schema
     std::string_view source_;
     bit_writer& w_;
     std::vector<std::size_t>& stream_ends_;
@@ -729,6 +805,7 @@ private:
     representations representations_;
     names names_;
     strings strings_;
+    value_types types_;
     std::map<qname, built_in> learned_{};
     std::size_t depth_ = 0;
     pugi::xml_node contained_{};  // the latest one that was started as self-contained

@@ -60,7 +60,8 @@ std::vector<std::uint8_t> exi = codec.encode(xml);
 std::string back = codec.decode(exi);  // layout::pretty indents
 ```
 
-It throws `schema_error` or `document_error`, which say what is wrong and where:
+It throws `schema_error` or `document_error`, which say what is wrong and where. This one needs the
+option [`validate`](#documents-that-do-not-follow-the-schema):
 
 ```text
 line 4, in Balance: '70000' is not between -32768 and 32767
@@ -76,6 +77,7 @@ Both sides must use the same options, unless the header of the stream tells them
 | Command line | `mexido::exi_options` | Effect |
 |---|---|---|
 | `--strict` | `strict` | Shorter, but only for what the schema declares |
+| `--validate` | `validate` | Refuses documents that [do not follow the schema](#documents-that-do-not-follow-the-schema). Never in the header |
 | `--byte-aligned` | `byte_aligned` | Every part starts at a whole byte |
 | `--compress` | `compression` | Groups similar values and compresses them with DEFLATE |
 | `--pre-compress` | `pre_compression` | Only groups them, for a channel that compresses anyway |
@@ -240,7 +242,7 @@ refuses the schema. `encode` and `decode` only refuse documents that use such an
 | Attributes, text with attributes, default and fixed values | yes | yes; defaults are only a comment |
 | All data types except the next two, with lists, unions and enumerations | yes | yes |
 | `QName`, `NOTATION` | only with `--keep prefixes` | no |
-| Limits: lengths, ranges and digits of numbers, enumerations, members of a union | enforced | only lengths, ranges of integers, and enumerations |
+| Limits: lengths, ranges and digits of numbers, enumerations, members of a union | enforced with `--validate` or `--strict` | only lengths, ranges of integers, and enumerations |
 | Size of numbers | up to 5,000 digits | decimals have up to 19 digits on each side of the point; integers are 64 bits wide, or unlimited if the schema sets no limit |
 | `nillable` | yes | yes, unless the type has required attributes or contains itself |
 | Groups that repeat as a whole (`maxOccurs` above 1 on a `sequence`, `choice` or `group`) | yes | no |
@@ -249,7 +251,18 @@ refuses the schema. `encode` and `decode` only refuse documents that use such an
 | Simple types as the root element | yes | no |
 | `redefine`, XSD 1.1, fragments that are declared with several types | no | no |
 
-Some rules of a schema have no influence on the bytes and are **not checked**: whether a string matches
+### Documents that do not follow the schema
+
+EXI can write any document with any schema: what the schema does not expect just takes more room. So
+unknown elements and attributes, missing ones, and values that are not of their type (`<Count>many</Count>`)
+come back as they were. This only works at run time, not in message classes. Two options refuse such
+documents instead, both when writing and when reading:
+
+- `--validate`, which does not change the bytes of valid documents. Use it if a wrong document is a
+  mistake that you want to hear about.
+- `--strict`, which makes them shorter, but must be the same on both sides.
+
+Even so, some rules of a schema have no influence on the bytes and are **not checked**: whether a string matches
 its `pattern`, ranges of dates, enumerations of `QName`, `key`, `unique` and `ID`, and whether elements in an `any` are declared.
 Classes also do not check that every required element of an `all` is there.
 
@@ -277,8 +290,7 @@ Classes also do not check that every required element of an `all` is there.
 - **With `--keep dtd`**, references to entities stay references. EXIficient replaces them.
 - **`NOTATION` enumerations** are written as strings, as EXI 7.2 says. EXIficient writes a number.
 - **Representing a type like another** changes only values of that type. EXIficient then also writes
-  other types without their short forms, and strings with a `pattern` too, so the two may differ. It switches to untyped values for
-  those that do not fit, which mexido refuses.
+  other types without their short forms, and strings with a `pattern` too, so the two may differ.
 - **Self-contained elements with `--keep prefixes`** repeat the namespace declarations around them.
   EXIficient leaves them out, so prefixes inside may mean nothing.
 - **Blocks whose structure takes no bytes**, which small blocks in strict EXI can have, keep their
@@ -286,7 +298,12 @@ Classes also do not check that every required element of an `all` is there.
 - **DEFLATE** is implemented here rather than taken from zlib, to have no other dependency than pugixml.
 - **Empty strings** are written without a character event, as Canonical EXI 4.3.1 requires. The
   decoder also accepts the other legal form.
-- **Schema limits are enforced both ways**: lengths, ranges and occurrence counts.
+- **Schema limits are enforced both ways** in message classes, and at run time with `--validate` or
+  `--strict`: lengths, ranges and occurrence counts.
+- **Values that are not of their type** are written as text, but limits that do not influence how a
+  value is written do not matter: 7 is still a number where the schema allows up to 5. EXIficient does the
+  same, except that it takes a thirteenth month for a date, and leaves out the namespace of attributes
+  that a wildcard allows but whose value does not fit.
 - **`xs:integer`** has no size limit, so it is a `big_integer`: big-endian bytes and a sign.
 - **Decimals, floats and dates** are structs with whole numbers in them (`mexido::decimal`, `floating`,
   `date_time`), so a device needs no floating point support. The first two have a `to_double()`.

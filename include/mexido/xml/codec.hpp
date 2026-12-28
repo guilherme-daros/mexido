@@ -21,7 +21,7 @@ struct schema_error : std::runtime_error {
     using std::runtime_error::runtime_error;
 };
 
-/// A document does not follow the schema, is malformed, or uses something that is not supported.
+/// A document is malformed, does not follow the schema although the options ask for that, or uses something that is not supported.
 struct document_error : std::runtime_error {
     using std::runtime_error::runtime_error;
 };
@@ -60,6 +60,7 @@ struct exi_options {
     static constexpr std::uint32_t unlimited = 0xffffffff;
 
     bool strict = false;        // smaller, but only for what the schema declares
+    bool validate = false;      // refuse what the schema does not allow. Strict EXI always does. Not in the header
     bool byte_aligned = false;  // every number takes whole bytes
 
     // Groups similar values and applies DEFLATE, or leaves that to someone else, such as HTTP. These
@@ -126,7 +127,7 @@ public:
     void set_options(exi_options options);
 
     /// Drops xsi:schemaLocation, white space between elements, and what the options do not keep.
-    /// Schema limits are enforced.
+    /// What does not follow the schema takes more room, or is refused with the option `validate`.
     std::vector<std::uint8_t> encode(std::string_view xml, content what = content::document);
 
     /// Values come out in their canonical form and prefixes are those of the schema, unless the

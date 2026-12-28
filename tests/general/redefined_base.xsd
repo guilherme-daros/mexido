@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What redefined.xsd changes. Has no namespace of its own. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+<xs:complexType name="Base"><xs:sequence><xs:element name="b1" type="xs:int"/></xs:sequence><xs:attribute name="z" type="xs:int"/></xs:complexType>
+<xs:complexType name="Derived"><xs:complexContent><xs:extension base="Base"><xs:sequence><xs:element name="d1" type="Code"/></xs:sequence></xs:extension></xs:complexContent></xs:complexType>
+<xs:simpleType name="Code"><xs:restriction base="xs:string"><xs:enumeration value="a"/><xs:enumeration value="b"/><xs:enumeration value="c"/></xs:restriction></xs:simpleType>
+<xs:group name="more"><xs:sequence><xs:element name="m1" type="xs:int"/></xs:sequence></xs:group>
+<xs:group name="less"><xs:sequence><xs:element name="gone" type="xs:int"/><xs:element name="l1" type="xs:int" minOccurs="0"/></xs:sequence></xs:group>
+<xs:attributeGroup name="extra"><xs:attribute name="x1" type="xs:int"/></xs:attributeGroup>
+</xs:schema>

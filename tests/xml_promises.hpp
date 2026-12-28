@@ -60,7 +60,7 @@ inline bool same_document(const std::string& a, const std::string& b) {
         pugi::xml_document document;
         const auto& text = i == 0 ? a : b;
         // Fragments of entities stay as they are written: both sides write them alike.
-        if (!document.load_buffer(text.data(), text.size(), pugi::parse_full & ~pugi::parse_escapes, pugi::encoding_utf8)) return false;
+        if (!document.load_buffer(text.data(), text.size(), (pugi::parse_full & ~pugi::parse_escapes) | pugi::parse_fragment, pugi::encoding_utf8)) return false;
         write_meaning(meaning[i], document);
     }
     return meaning[0] == meaning[1];
@@ -71,19 +71,27 @@ inline bool same_document(const std::string& a, const std::string& b) {
 inline bool check_promises(mexido::xml_codec& codec, std::span<const std::uint8_t> input, bool is_xml,
                            mexido::content what) {
     std::string xml;
+    std::vector<std::uint8_t> encoded;
     try {
         if (is_xml) {
-            const std::string text(input.begin(), input.end());
-            xml = codec.decode(codec.encode(text, what), what);
+            encoded = codec.encode(std::string(input.begin(), input.end()), what);
         } else {
             xml = codec.decode(input, what);
         }
     } catch (const mexido::document_error&) {
         return false;
     }
+    if (is_xml) xml = codec.decode(encoded, what);  // must not throw any more
     // Options in the header can be others than those of the codec, which would write something else.
     if (!is_xml && tells_options(input)) return true;
-    const auto exi = codec.encode(xml, what);  // must not throw any more
+    std::vector<std::uint8_t> exi;
+    try {
+        exi = codec.encode(xml, what);  // must not throw any more
+    } catch (const mexido::document_error& e) {
+        // Others may leave out the prefixes that a value refers to. Our encoder does not.
+        if (std::string_view(e.what()).contains("need the prefixes of the document")) return false;
+        throw;
+    }
     const auto again = codec.decode(exi, what);
     if (codec.options().self_contained) {
         for (const auto& part : codec.self_contained_elements(exi, what)) {

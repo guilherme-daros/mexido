@@ -40,7 +40,8 @@ bool representations::is_known(std::string_view name) {
     return found != nullptr && found->second;
 }
 
-representations::representations(const std::vector<type_representation>& all, schema::schema_set& schemas) {
+representations::representations(const std::vector<type_representation>& all, schema::schema_set& schemas, bool any_value)
+    : any_value_(any_value) {
     for (const auto& [type, name] : all) {
         const qname of{type.uri, type.local};
         const auto known = [&]() -> std::shared_ptr<const simple_type> {

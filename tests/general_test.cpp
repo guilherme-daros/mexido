@@ -101,7 +101,7 @@ struct {
     content what;
 } constexpr damaged[]{
     {"strings", "80300415bd0080", content::document},  // a list item with a space in it
-    {"attributes", "8043", content::fragment},         // an element that is declared with several types
+    {"attributes", "8043", content::fragment},         // ends early
 };
 
 /// A type that is broken only matters to the documents that use it, however often and in any order.
@@ -224,6 +224,47 @@ int main(int argc, char** argv) {
         auto& codec = *schemas.at("deviations").codec;
         CHECK(to_hex(codec.encode(xml)) == bytes && codec.decode(from_hex(bytes)) == xml);
     }
+    const auto check_bytes = [&](const char* name, const std::string& xml, const char* bytes, content what = content::document) {
+        auto& codec = *schemas.at(name).codec;
+        const auto exi = to_hex(codec.encode(xml, what));
+        if (exi == bytes && codec.decode(from_hex(exi), what) == xml) return;
+        ++failures;
+        std::println("{}: {}\n  expected {}\n  got      {}", name, xml, bytes, exi);
+    };
+    // EXIficient has more names here, for the types that were redefined.
+    check_bytes("redefined", "<re xmlns=\"urn:t\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"><derived xsi:type=\"Derived\">"
+                             "<b1>1</b1><b2>a</b2><d1>b</d1></derived></re>", "803cd002801012");
+    // Does not fit into the mantissa, which EXIficient ignores.
+    check_bytes("wide", "<f xmlns=\"urn:t\">99999999999999999999999</f>", "801e19393939393939393939393939393939393939393939393980");
+    // XML parsers cannot read several root elements, or none.
+    check_bytes("wide", "<same xmlns=\"urn:t\">1</same><v xmlns=\"urn:t\">2</v><no/><no/><same xmlns=\"urn:t\">3</same>", "8060027680cca51206dcde448053003480", content::fragment);
+    check_bytes("wide", "", "8090", content::fragment);
+    // More digits than a number can have, so it is text. It must still be readable.
+    const auto long_time = std::format("<ti xmlns=\"urn:t\">12:00:00.{}</ti>", std::string(6000, '1'));
+    CHECK(schemas.at("wide").codec->decode(schemas.at("wide").codec->encode(long_time)) == long_time);
+    // Without `validate` all of these can be written, see wide.txt and redefined.txt.
+    const auto check_validation = [&](const char* name, const std::string& xml, bool is_valid) {
+        mexido::xml_codec codec(folder + "/" + name + ".xsd", {}, {.validate = true});
+        bool accepted = true;
+        try {
+            codec.encode(xml);
+        } catch (const mexido::document_error&) {
+            accepted = false;
+        }
+        if (accepted == is_valid) return;
+        ++failures;
+        std::println("{}: {} is {}", name, xml, accepted ? "accepted" : "refused");
+    };
+    check_validation("wide", "<w xmlns=\"urn:t\" xmlns:o=\"urn:o\" o:a=\"1\"><o:a/></w>", true);
+    check_validation("wide", "<w xmlns=\"urn:t\" a=\"1\"/>", false);
+    check_validation("wide", "<w xmlns=\"urn:t\"><v>1</v></w>", false);
+    check_validation("wide", "<wider xmlns=\"urn:t\" xmlns:o=\"urn:o\" xmlns:p=\"urn:t\" a=\"1\" o:b=\"2\" p:ga=\"3\"/>", true);
+    check_validation("wide", "<heads xmlns=\"urn:t\"><member>8</member></heads>", true);
+    check_validation("wide", "<heads xmlns=\"urn:t\"><head>7</head></heads>", false);
+    check_validation("redefined", "<re xmlns=\"urn:t\" x1=\"1\" x2=\"true\"><m1>1</m1><m2>2</m2></re>", true);
+    check_validation("redefined", "<re xmlns=\"urn:t\"><base><b1>1</b1></base></re>", false);
+    check_validation("redefined", "<re xmlns=\"urn:t\"><base><b1>1</b1><b2>b</b2></base></re>", true);
+    check_validation("redefined", "<re xmlns=\"urn:t\"><base><b1>1</b1><b2>c</b2></base></re>", false);
     for (const auto& [name, bytes, what] : damaged) {
         try {
             const auto xml = schemas.at(name).codec->decode(from_hex(bytes), what);

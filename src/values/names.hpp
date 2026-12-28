@@ -56,6 +56,29 @@ private:
     std::vector<std::vector<std::string>> locals_;  // sorted, one list per namespace
 };
 
+/// Texts that get numbers in the order in which they are added.
+class numbered {
+public:
+    numbered() = default;
+    numbered(numbered&&) = default;
+    numbered& operator=(numbered&&) = default;
+
+    std::size_t size() const { return texts_.size(); }
+    const std::string& operator[](std::size_t number) const { return *texts_[number]; }
+    /// size() if it is not there.
+    std::size_t find(const std::string& text) const {
+        const auto at = numbers_.find(text);
+        return at == numbers_.end() ? size() : at->second;
+    }
+    void add(const std::string& text) {
+        if (const auto [at, added] = numbers_.try_emplace(text, size()); added) texts_.push_back(&at->first);
+    }
+
+private:
+    std::map<std::string, std::size_t> numbers_{};
+    std::vector<const std::string*> texts_{};  // stay where they are in the map
+};
+
 /// The state of the tables within one document.
 class names {
 public:
@@ -96,14 +119,14 @@ public:
         const auto known = std::ranges::lower_bound(start, name.local);
         auto found = known != start.end() && *known == name.local
                          ? static_cast<std::size_t>(known - start.begin())
-                         : start.size() + static_cast<std::size_t>(std::ranges::find(added, name.local) - added.begin());
+                         : start.size() + added.find(name.local);
         const auto count = start.size() + added.size();
         if (found < count) {
             w.uinteger(0);
             return w.bits(static_cast<std::uint32_t>(found), schema::code_width(count));
         }
         literal(w, name.local, 1);
-        added.push_back(name.local);
+        added.add(name.local);
     }
 
     schema::qname read(bit_reader& r) {
@@ -150,10 +173,10 @@ public:
         }
         auto local = read_characters(r, length - 1);
         if (!r.ok()) return {};
-        if (std::ranges::binary_search(start, local) || std::ranges::contains(added, local)) {
+        if (std::ranges::binary_search(start, local) || added.find(local) != added.size()) {
             r.fail(errc::invalid_content);
         }
-        added.push_back(local);
+        added.add(local);
         return {uri, std::move(local)};
     }
 
@@ -179,7 +202,7 @@ private:
         w.bits(static_cast<std::uint32_t>(found == count ? 0 : found + 1), schema::code_width(count + 1));
         if (found != count) return;
         literal(w, uri, 0);
-        new_uris_.push_back(uri);
+        new_uris_.add(uri);
     }
 
     std::string read_uri(bit_reader& r) {
@@ -192,15 +215,14 @@ private:
         }
         auto uri = read_literal(r);
         if (r.ok() && find(start_->uris_, new_uris_, uri) != count) r.fail(errc::invalid_content);
-        new_uris_.push_back(uri);
+        new_uris_.add(uri);
         return uri;
     }
 
-    static std::size_t find(const std::vector<std::string>& start, const std::vector<std::string>& added,
-                            const std::string& text) {
+    static std::size_t find(const std::vector<std::string>& start, const numbered& added, const std::string& text) {
         const auto at = std::ranges::find(start, text);
         if (at != start.end()) return static_cast<std::size_t>(at - start.begin());
-        return start.size() + static_cast<std::size_t>(std::ranges::find(added, text) - added.begin());
+        return start.size() + added.find(text);
     }
 
     const std::vector<std::string>& start_of(std::size_t uri) const {
@@ -209,8 +231,8 @@ private:
     }
 
     const name_table* start_;
-    std::vector<std::string> new_uris_;
-    std::map<std::size_t, std::vector<std::string>> new_locals_;  // by the number of the namespace
+    numbered new_uris_;
+    std::map<std::size_t, numbered> new_locals_;  // by the number of the namespace
     std::map<std::string, std::vector<std::string>> prefixes_{    // by namespace (EXI D.2)
         {"", {""}}, {name_table::xml, {"xml"}}, {name_table::xsi, {"xsi"}}};
 };

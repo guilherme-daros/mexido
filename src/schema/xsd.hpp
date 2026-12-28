@@ -136,6 +136,7 @@ struct particle {
     bool attribute = false;  // an attribute is a leaf before the content
     bool text = false;       // the character content of an element that also has attributes
     bool nillable = false;
+    bool abstract = false;  // an element that no valid document contains
     std::optional<std::string> default_value{};  // also when it is fixed
     bool fixed = false;
     bool may_have_default = false;  // of several declarations of an element, only some have this default value
@@ -155,6 +156,7 @@ struct complex_type {
     particle content{.what = particle::form::sequence};
     std::vector<particle> attributes{};
     std::optional<namespaces> any_attribute{};
+    bool any_declared = false;  // every attribute and element of the schema, in any order (EXI 8.5.3)
     std::string why{};  // not empty: the reason that this type cannot be used
 };
 
@@ -194,7 +196,8 @@ public:
 
     particle element(const qname& name);
 
-    /// An element that may start a fragment, wherever the schema declares it.
+    /// An element that may start a fragment, wherever the schema declares it. If that is at several
+    /// places with different types, its type is fragment_type().
     particle fragment_element(const qname& name);
 
     /// A global type or attribute, if there is one.
@@ -212,6 +215,10 @@ private:
     void collect_names(pugi::xml_node node, const std::string& ns);
 
     pugi::xml_node global_element(const qname& name) const;
+    void redefine(pugi::xml_node node, const std::string& ns);
+    const complex_type* fragment_type();
+    std::optional<qname> type_name(pugi::xml_node declaration) const;
+    bool have_same_type(const std::vector<pugi::xml_node>& declarations) const;
     particle reference(pugi::xml_node node, const std::string& ns);
     particle declaration(pugi::xml_node node, const std::string& ns);
     type_ref declared_type(pugi::xml_node node, const qname& name, const std::string& ns);
@@ -245,6 +252,9 @@ private:
     std::map<qname, pugi::xml_node> groups_;
     std::map<qname, pugi::xml_node> attribute_groups_;
     std::map<qname, std::vector<pugi::xml_node>> declared_;
+    std::map<qname, std::vector<pugi::xml_node>> declared_attributes_;
+    std::set<std::pair<std::string, qname>> replaced_;  // groups that a <redefine> does not use any more
+    int redefinitions_ = 0;
     std::map<std::string, std::set<std::string>> names_;
     std::map<qname, int> anonymous_;  // how many types without name would be named after this
     std::map<qname, std::vector<qname>> substitutes_;  // head -> direct members
@@ -256,7 +266,9 @@ private:
     std::vector<complex_type*> incomplete_;
     std::set<const complex_type*> done_;
     std::set<pugi::xml_node> in_progress_;
+    std::map<std::string, std::shared_ptr<const simple_type>> built_in_;  // that were used
     std::unique_ptr<complex_type> any_type_;
+    std::unique_ptr<complex_type> fragment_type_;
     std::optional<std::set<qname>> with_subtypes_{};
 };
 

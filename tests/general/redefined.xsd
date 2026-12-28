@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns="urn:t" targetNamespace="urn:t" elementFormDefault="qualified">
+<!-- EXIficient gives redefined types a second name, which changes the numbers of names. -->
+<xs:redefine schemaLocation="redefined_base.xsd">
+  <xs:complexType name="Base"><xs:complexContent><xs:extension base="Base"><xs:sequence><xs:element name="b2" type="Code"/></xs:sequence><xs:attribute name="y" type="xs:int"/></xs:extension></xs:complexContent></xs:complexType>
+  <xs:simpleType name="Code"><xs:restriction base="Code"><xs:enumeration value="a"/><xs:enumeration value="b"/></xs:restriction></xs:simpleType>
+  <xs:group name="more"><xs:sequence><xs:group ref="more"/><xs:element name="m2" type="xs:int" minOccurs="0"/></xs:sequence></xs:group>
+  <xs:group name="less"><xs:sequence><xs:element name="l1" type="xs:int" minOccurs="0"/></xs:sequence></xs:group>
+  <xs:attributeGroup name="extra"><xs:attributeGroup ref="extra"/><xs:attribute name="x2" type="xs:boolean"/></xs:attributeGroup>
+</xs:redefine>
+<xs:element name="re"><xs:complexType><xs:sequence><xs:element name="base" type="Base" minOccurs="0"/><xs:element name="derived" type="Derived" minOccurs="0"/><xs:group ref="more" minOccurs="0"/><xs:group ref="less"/></xs:sequence><xs:attributeGroup ref="extra"/></xs:complexType></xs:element>
+</xs:schema>

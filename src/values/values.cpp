@@ -772,6 +772,19 @@ std::string to_other(const simple_type& type, const simple_type& other, const st
     refuse("'{}' cannot be written as {}, which the datatype representation map asks for", shortened(value), description(other));
 }
 
+/// The text to write for a value that is represented as one of the other type.
+std::string represented(const simple_type& type, const simple_type& other, std::string_view text, const representations& how) {
+    std::string value;
+    try {
+        check_text(type, text);
+        value = checked(type, text);
+    } catch (const invalid_value&) {
+        if (!how.any_value()) throw;
+        return checked(other, text);
+    }
+    return to_other(type, other, value);
+}
+
 }  // namespace
 
 bool needs_prefixes(const simple_type& type) {
@@ -798,6 +811,7 @@ simple_type without_limits(const simple_type& type) {
     out.total_digits = out.fraction_digits = out.max_length = unbounded;
     out.min_length = 0;
     out.values.clear();
+    out.qualified = false;  // a string, too
     if (type.base == kind::integer && !schema::offset_bits(type)) {
         out.lo = type.lo < 0 ? schema::lowest : 0;  // whether there is a sign does make a difference
         out.hi = schema::highest;
@@ -809,16 +823,33 @@ simple_type without_limits(const simple_type& type) {
 
 bool can_write(const simple_type& type, std::string_view text, const representations& how) try {
     const auto fits = [](const simple_type& as, std::string_view value) {
+        if (as.base == kind::date_time) {
+            const auto m = read_moment(trimmed(value), as.form);
+            return m && m->fraction.size() <= max_digits;
+        }
+        if (as.base == kind::floating) {  // EXI 7.1.4
+            const auto word = trimmed(value);
+            const auto n = read_number(word.substr(0, word.find_first_of("eE")));
+            if (!n) return true;  // INF
+            const auto digits = n->whole + n->fraction;
+            std::int64_t mantissa = 0;
+            const auto number = (n->negative ? "-" : "") + std::string(without_trailing_zeros(without_leading_zeros(digits)));
+            return n->whole.empty() && n->fraction.empty() ? true
+                   : std::from_chars(number.data(), number.data() + number.size(), mantissa).ec == std::errc{};
+        }
         if (as.base != kind::integer && as.base != kind::decimal) return true;
         const auto n = read_number(trimmed(value));
         return n && n->whole.size() <= max_digits && n->fraction.size() <= max_digits;
     };
     const auto other = how.instead_of(type);
-    check_text(type, text);
-    if (type.is_enumeration() && !other) return true;
     if (other && !same_values(type, *other)) {
-        return other->base == kind::string || fits(*other, to_other(type, *other, checked(type, text)));
+        if (other->base != kind::string) return fits(*other, represented(type, *other, text, how));
+        if (!how.any_value()) check_text(type, text);
+        return true;
     }
+    if (other && how.any_value()) return checked(*other, text), fits(*other, text);
+    check_text(type, text);
+    if (type.is_enumeration()) return true;
     if (type.base == kind::list) {
         for (auto item = next_word(text); !item.empty(); item = next_word(text)) {
             if (!can_write(*type.members[0], item, how)) return false;
@@ -833,26 +864,38 @@ void write(bit_writer& w, const simple_type& type, std::string_view text, string
            bool any_text) {
     if (table.lexical()) {
         if (!any_text) check_text(type, text);
-        return table.write(w, text, expected_characters(type));
+        const auto other = how.instead_of(type);
+        return table.write(w, text, expected_characters(other ? *other : type));
     }
     const auto other = how.instead_of(type);
     if (type.is_enumeration() && !other) {
         return w.bits(static_cast<std::uint32_t>(value_index(type, text)), schema::code_width(type.values.size()));
     }
-    check_text(type, text);
+    if (other && !same_values(type, *other) && other->base != kind::string) {
+        return write_plain(w, *other, represented(type, *other, text, how), table, {});
+    }
+    if (other && how.any_value()) {
+        checked(*other, text);
+    } else {
+        check_text(type, text);
+    }
     if (!other || same_values(type, *other)) return write_plain(w, type, text, table, how);
-    other->base == kind::string ? table.write(w, trimmed(text)) : write_plain(w, *other, to_other(type, *other, checked(type, text)), table, {});
+    table.write(w, trimmed(text));
 }
 
 std::string read(bit_reader& r, const simple_type& type, strings& table, const representations& how, bool any_text) {
+    const auto other = how.instead_of(type);
     const auto text_as_is = [&](std::string text) {
         if (!r.ok()) return std::string();
         if (!is_xml_text(text)) refuse("a string contains a character that XML does not allow");
-        if (!any_text || !table.lexical()) check_text(type, text);
+        if (other && how.any_value() && !table.lexical()) {
+            checked(*other, text);
+        } else if (!any_text || !table.lexical()) {
+            check_text(type, text);
+        }
         return text;
     };
-    if (table.lexical()) return text_as_is(table.read(r, expected_characters(type)));
-    const auto other = how.instead_of(type);
+    if (table.lexical()) return text_as_is(table.read(r, expected_characters(other ? *other : type)));
     if (type.is_enumeration() && !other) {
         const auto index = r.bits(schema::code_width(type.values.size()));
         if (index >= type.values.size()) r.fail(errc::value_out_of_range);
@@ -862,14 +905,20 @@ std::string read(bit_reader& r, const simple_type& type, strings& table, const r
         if (other->base == kind::string) return std::string(trimmed(text_as_is(table.read(r))));  // like the writer
         const auto text = read_plain(r, *other, table, {});
         if (!r.ok()) return "";
-        auto value = from_other(type, *other, checked(*other, text));
+        auto value = checked(*other, text);
+        try {
+            auto own = from_other(type, *other, value);
+            to_other(type, *other, own);  // like the writer: "00" is not a way to write 0 as xs:hexBinary
+            value = std::move(own);
+        } catch (const invalid_value&) {
+            if (!how.any_value()) throw;
+        }
         if (!table.may_expand(value.size())) r.fail(errc::output_full);
-        to_other(type, *other, value);  // like the writer: "00" is not a way to write 0 as xs:hexBinary
         return value;
     }
     const auto text = text_as_is(read_plain(r, type, table, how));
     const bool as_is = !r.ok() || type.base == kind::boolean || type.base == kind::any_of || type.base == kind::list;
-    return as_is ? text : checked(type, text);
+    return as_is ? text : checked(other ? *other : type, text);
 }
 
 }  // namespace mexido::values

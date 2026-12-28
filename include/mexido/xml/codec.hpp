@@ -28,7 +28,7 @@ struct document_error : std::runtime_error {
 
 enum class content : std::uint8_t {
     document,
-    fragment,  // one element on its own, wherever the schema declares it; signatures need this
+    fragment,  // any number of elements, wherever the schema declares them; signatures need this
 };
 
 enum class layout : std::uint8_t {
@@ -59,8 +59,8 @@ struct type_representation {
 struct exi_options {
     static constexpr std::uint32_t unlimited = 0xffffffff;
 
-    bool strict = false;        // smaller, but only for what the schema declares
-    bool validate = false;      // refuse what the schema does not allow. Strict EXI always does. Not in the header
+    bool strict = false;        // smaller, but cannot write everything that the schema does not declare
+    bool validate = false;      // refuse what the schema does not allow. Does not change the bytes; not in the header
     bool byte_aligned = false;  // every number takes whole bytes
 
     // Groups similar values and applies DEFLATE, or leaves that to someone else, such as HTTP. These
@@ -80,7 +80,8 @@ struct exi_options {
     std::uint32_t value_max_length = unlimited;  // of a string that gets a number, in characters
     std::uint32_t value_partition_capacity = 0;
 
-    // Has no effect without a schema, or with lexical_values. Values that would change are refused.
+    // Has no effect without a schema. With lexical_values, only the characters that strings can have
+    // depend on it. Values that would change are refused.
     std::vector<type_representation> representations{};
 
     // Allows elements that can be read without what comes before them. Not together with strict,

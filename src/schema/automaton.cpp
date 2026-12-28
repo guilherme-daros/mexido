@@ -24,6 +24,10 @@ const production* automaton::state::find(production::event what) const {
 }
 
 automaton::automaton(const complex_type& type, bool empty) : type_(type) {
+    if (type.any_declared) {
+        add_everything(empty);
+        return;
+    }
     if (empty) {
         content_start_ = {none, {}, true};
     } else {
@@ -36,6 +40,29 @@ automaton::automaton(const complex_type& type, bool empty) : type_(type) {
     auto first = content_start_;
     if (has_attributes) first = {0, {}, empty};  // `can_end` tells the grammars apart
     state_of(std::move(first));
+}
+
+/// EXI 8.5.3. The first state goes back to itself after an attribute, the second after anything.
+void automaton::add_everything(bool empty) {
+    using event = production::event;
+    for (const bool is_first : {true, false}) {
+        auto s = std::make_unique<state>();
+        const auto add_one = [&](production p) {
+            s->productions.push_back(p);
+            const bool is_attribute = p.what == event::attribute || p.what == event::any_attribute;
+            s->next.push_back(is_attribute ? 0 : 1);
+        };
+        if (is_first) {
+            for (const auto& a : type_.attributes) add_one({event::attribute, &a});
+            add_one({event::any_attribute});
+        }
+        if (!empty) {
+            for (const auto& e : type_.content.items) add_one({e.any ? event::any_element : event::element, &e});
+        }
+        add_one({event::end});
+        if (!empty) add_one({event::text});
+        states_.push_back(std::move(s));
+    }
 }
 
 std::size_t automaton::add(const particle& p, std::size_t parent, std::size_t position) {

@@ -28,20 +28,20 @@ std::string expected(const automaton::state& s) {
 
 /// The production that a name leads to. Declared names come before wildcards.
 std::optional<std::size_t> find(const automaton::state& s, const complex_type& type, const qname& name,
-                                bool is_attribute) {
+                                bool is_attribute, bool validates) {
     std::optional<std::size_t> any;
     for (std::size_t code = 0; code < s.productions.size(); ++code) {
         const auto& p = s.productions[code];
         if (p.what == (is_attribute ? event::attribute : event::element) && p.of->name == name) return code;
         if (p.what != (is_attribute ? event::any_attribute : event::any_element) || any) continue;
         const auto& allowed = is_attribute ? *type.any_attribute : *p.of->any;
-        if (p.uri ? *p.uri == name.uri : allowed.matches(name.uri)) any = code;
+        if (p.uri ? *p.uri == name.uri : !validates || allowed.matches(name.uri)) any = code;
     }
     return any;
 }
 
-bool accepts_empty(const particle& p) {
-    return p.default_value || p.may_have_default || values::normalized(*p.type.simple, "").has_value();
+bool accepts_empty(const particle& p, const schema::simple_type& type) {
+    return p.default_value || p.may_have_default || values::normalized(type, "").has_value();
 }
 
 bool has_fixed_value(const particle& p, std::string_view text) {

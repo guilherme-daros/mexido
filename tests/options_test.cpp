@@ -136,7 +136,24 @@ void check_details(mexido::xml_codec& none, mexido::xml_codec& types, mexido::xm
     check_same(names, "dtd comments", "<!DOCTYPE mix SYSTEM \"a\"><mix xmlns=\"urn:t\">1&e;2<i>&lt;</i>&e;<!--x--></mix>");
     check_refused(none, "dtd", "<a>&e;</a>", "unknown entity");
     check_refused(none, "dtd", "<!DOCTYPE a><a b='&e;'/>", "unknown entity");
-    check_refused(none, "default", "<!DOCTYPE a [<!ENTITY e 'x'>]><a/>", "internal DTD");
+    // --- without the DTD, what it defines goes where it is used
+    const std::string entities = "<!DOCTYPE a [<!-- <!ENTITY e '-'> --><!ENTITY e \"x&f;'\"><!ENTITY e 'later'><!ENTITY f '&#38;#60;<b>&#65;</b>'>"
+                                 "<!ENTITY u 'urn:u'><!ENTITY q '&quot;\"&u;'><!ENTITY % p 'x'><!ELEMENT a ANY>]>";
+    check_back(none, "default", entities + "<a>1&e;<!--&e;--><![CDATA[&e;]]></a>", "<a>1x&lt;<b>A</b>'&amp;e;</a>");
+    check_back(none, "default", entities + "<u:a xmlns:u='&u;' k='&q;>'/>", "<a xmlns=\"urn:u\" k=\"&quot;&quot;urn:u&gt;\"/>");
+    check_back(none, "dtd", "<!DOCTYPE a [<!ENTITY e 'x'>]><a k='&e;'>&e;</a>", "<!DOCTYPE a [<!ENTITY e 'x'>]><a k=\"x\">&e;</a>");
+    check_refused(none, "default", entities + "<a k='&e;'/>", "an entity with '<'");
+    check_refused(none, "default", "<!DOCTYPE a [<!ENTITY e '&f;'><!ENTITY f '&e;'>]><a>&e;</a>", "contains itself");
+    check_refused(none, "default", "<!DOCTYPE a [<!ENTITY e SYSTEM 'x'>]><a>&e;</a>", "unknown entity");
+    check_refused(none, "default", "<!DOCTYPE a [<!ENTITY % e 'x'> %e;]><a/>", "parameter entities");
+    check_refused(none, "default", "<!DOCTYPE a [<!ATTLIST a k CDATA 'x'>]><a/>", "default values");
+    std::string bomb = "<!DOCTYPE a [<!ENTITY e0 'xxxxxxxxxx'>";
+    for (int i = 0; i < 12; ++i) {
+        bomb += std::format("<!ENTITY e{} '", i + 1);
+        for (int j = 0; j < 10; ++j) bomb += std::format("&e{};", i);
+        bomb += "'>";
+    }
+    check_refused(none, "default", bomb + "]><a>&e12;</a>", "too large");
     check_refused(names, "dtd", "<!DOCTYPE doc><doc xmlns='urn:t'><a>1&e;</a></doc>", "entity");
     check_refused(names, "dtd", "<!DOCTYPE doc><doc xmlns='urn:t'>&e;</doc>", "entity");
     check_refused(none, "dtd", "<!DOCTYPE a b><a/>", "malformed DTD");
@@ -300,7 +317,7 @@ void check_representations(mexido::xml_codec& maps, mexido::xml_codec& none) {
     check_refused(maps, "represent=xs:double=integer", all("<double>1E4000</double>"), "cannot be written");
     check_back(maps, "default", all("<integer>" + std::string(5000, '9') + "</integer>"), all("<integer>" + std::string(5000, '9') + "</integer>"));
     check_refused(maps, "default", all("<integer>" + std::string(5001, '9') + "</integer>"), "5000 digits");
-    maps.set_options(options_of("bytes represent=xs:integer=double"));
+    maps.set_options(options_of("bytes represent=xs:integer=double validate"));
     auto large = maps.encode(all("<integer>1</integer>"));  // ends with the mantissa 1, the exponent 0 and EE twice
     try {
         const auto exponent = std::ranges::find_end(large, std::array<std::uint8_t, 4>{0, 1, 0, 0}).begin();
@@ -337,9 +354,9 @@ void check_representations(mexido::xml_codec& maps, mexido::xml_codec& none) {
     if (first_digit != spaced.end()) *first_digit = ' ';
     CHECK(maps.decode(spaced) == all("<decimal>.50</decimal>"));
 
-    // Only what can be written is read: the bytes 00 are the number 0, which has too few digits to be
+    // With `validate`, only what can be written is read: the bytes 00 are the number 0, which has too few digits to be
     // written as bytes.
-    maps.set_options(options_of("bytes represent=xs:integer=hexBinary"));
+    maps.set_options(options_of("bytes represent=xs:integer=hexBinary validate"));
     auto digits = maps.encode(all("<integer>12</integer>"));
     const auto twelve = std::ranges::find(digits, std::uint8_t{0x12});
     CHECK(twelve != digits.end());
@@ -349,6 +366,8 @@ void check_representations(mexido::xml_codec& maps, mexido::xml_codec& none) {
         CHECK(false);
     } catch (const mexido::document_error&) {
     }
+    maps.set_options(options_of("bytes represent=xs:integer=hexBinary"));
+    CHECK(maps.decode(digits) == all("<integer>00</integer>"));
 
     const auto refused = [&](const std::string& options, const std::string& why) {
         std::string got = "accepted";
@@ -507,7 +526,7 @@ int main(int argc, char** argv) {
         std::getline(in, expected);
         const auto index = std::stoul(number) - 1;
         std::string xml;
-        if (total < sets.size() * 319) {
+        if (total < sets.size() * 349) {
             auto& all = documents[name];
             if (all.empty()) all = lines_of(folder + "/general/" + name + ".txt");
             xml = all.at(index);
@@ -519,21 +538,22 @@ int main(int argc, char** argv) {
         ++total;
         // Of these documents, one is valid, and nobody checks patterns.
         const bool is_valid = xml.starts_with("<chars ") || xml.contains(" p:ga=\"5\"");
-        if (name == "deviations" && words.contains("strict") && !is_valid) {  // where we always validate
+        if (name == "deviations" && !is_valid) {
             const bool is_fragment = xml.starts_with("fragment:");
-            codec_for(name).set_options(options_of(words));
+            codec_for(name).set_options(options_of(words + " validate"));
             try {
                 codec_for(name).encode(is_fragment ? xml.substr(9) : xml, is_fragment ? content::fragment : content::document);
                 ++failures;
                 std::println("{} | {}: should be refused", words, xml);
             } catch (const mexido::document_error&) {
             }
-            continue;
         }
         if (expected.starts_with("error:")) continue;
         // It writes the names of types without telling their namespace, and "" as a whole number.
         if (words.contains("lexical") && !words.contains("prefixes") && xml.contains("xsi:type=")) continue;
         if (words.starts_with("strict") && name == "attributes" && index == 19) continue;
+        // Strict EXI has no xsi:nil for elements that are not nillable, and it silently leaves that out.
+        if (words.contains("strict") && xml.starts_with("<g ") && xml.contains("xsi:nil=")) continue;
         auto& codec = codec_for(name);
         const auto options = options_of(words);
         codec.set_options(options);
@@ -566,7 +586,8 @@ int main(int argc, char** argv) {
         ++failures;
         std::println("{} | {} {}: {}\n  expected {}\n  got      {}\n  decoded  {}", words, name, number, xml, expected, got, back);
     }
-    CHECK(total > 3400 && lost == 10);
+    std::println("{} that EXIficient cannot read back", lost);
+    CHECK(total > 3700 && lost == 11);
     check_details(codec_for("-"), codec_for("+"), codec_for("names"));
     check_representations(codec_for("maps"), codec_for("-"));
     check_contained(codec_for("maps"), codec_for("-"));

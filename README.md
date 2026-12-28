@@ -50,7 +50,7 @@ build/mexido decode tests/library/library.xsd loan.exi
 ```
 
 `--pretty` makes `decode` indent its output. `--hex` reads and writes the EXI side as hexadecimal text, `-` is standard input, and `--fragment`
-handles one element on its own. In C++, link the CMake target `mexido_xml`:
+handles elements on their own: one, several or none. In C++, link the CMake target `mexido_xml`:
 
 ```cpp
 #include "mexido/xml/codec.hpp"
@@ -76,7 +76,7 @@ Both sides must use the same options, unless the header of the stream tells them
 
 | Command line | `mexido::exi_options` | Effect |
 |---|---|---|
-| `--strict` | `strict` | Shorter, but only for what the schema declares |
+| `--strict` | `strict` | Shorter, but cannot write [everything that the schema does not declare](#documents-that-do-not-follow-the-schema) |
 | `--validate` | `validate` | Refuses documents that [do not follow the schema](#documents-that-do-not-follow-the-schema). Never in the header |
 | `--byte-aligned` | `byte_aligned` | Every part starts at a whole byte |
 | `--compress` | `compression` | Groups similar values and compresses them with DEFLATE |
@@ -242,29 +242,49 @@ refuses the schema. `encode` and `decode` only refuse documents that use such an
 | Attributes, text with attributes, default and fixed values | yes | yes; defaults are only a comment |
 | All data types except the next two, with lists, unions and enumerations | yes | yes |
 | `QName`, `NOTATION` | only with `--keep prefixes` | no |
-| Limits: lengths, ranges and digits of numbers, enumerations, members of a union | enforced with `--validate` or `--strict` | only lengths, ranges of integers, and enumerations |
+| Limits: lengths, ranges and digits of numbers, enumerations, members of a union | enforced with `--validate` | only lengths, ranges of integers, and enumerations |
 | Size of numbers | up to 5,000 digits | decimals have up to 19 digits on each side of the point; integers are 64 bits wide, or unlimited if the schema sets no limit |
 | `nillable` | yes | yes, unless the type has required attributes or contains itself |
 | Groups that repeat as a whole (`maxOccurs` above 1 on a `sequence`, `choice` or `group`) | yes | no |
 | `any`, mixed text | yes | messages that use them are rejected |
-| `anyAttribute`, `xsi:type`, elements of an abstract type | yes | no |
+| `anyAttribute`, `xsi:type`, abstract types and elements | yes | no |
+| `redefine` | yes | yes |
+| Fragments with an element that is declared with several types | yes | no |
 | Simple types as the root element | yes | no |
-| `redefine`, XSD 1.1, fragments that are declared with several types | no | no |
+| XSD 1.1, which EXI does not use | no | no |
 
 ### Documents that do not follow the schema
 
 EXI can write any document with any schema: what the schema does not expect just takes more room. So
 unknown elements and attributes, missing ones, and values that are not of their type (`<Count>many</Count>`)
-come back as they were. This only works at run time, not in message classes. Two options refuse such
-documents instead, both when writing and when reading:
+come back as they were. This only works at run time, not in message classes. Two options change that:
 
-- `--validate`, which does not change the bytes of valid documents. Use it if a wrong document is a
-  mistake that you want to hear about.
-- `--strict`, which makes them shorter, but must be the same on both sides.
+- `--validate` refuses such documents, both when writing and when reading. It does not change the bytes
+  of valid ones. Use it if a wrong document is a mistake that you want to hear about.
+- `--strict` makes all documents shorter, and must be the same on both sides. It only refuses what strict EXI has no
+  way to write: a missing element, or a value that is not of its type. A number that is out of
+  range is still written, unless you add `--validate`.
 
-Even so, some rules of a schema have no influence on the bytes and are **not checked**: whether a string matches
+Even with `--validate`, some rules of a schema have no influence on the bytes and are **not checked**: whether a string matches
 its `pattern`, ranges of dates, enumerations of `QName`, `key`, `unique` and `ID`, and whether elements in an `any` are declared.
 Classes also do not check that every required element of an `all` is there.
+
+## The test suite of the W3C
+
+The working group that made EXI has a [suite of 3,080 cases](https://github.com/w3c/exi-testsuite), with the
+streams that EXIficient, OpenEXI and Canon's implementation made of them. mexido reads all of those
+streams and writes its own. It is not part of `ctest`, because the suite is a separate download:
+
+```bash
+git clone https://github.com/w3c/exi-testsuite
+```
+
+```bash
+python3 -I tests/w3c/run.py build/mexido exi-testsuite
+```
+
+It prints what differs. The differences that are known and intended are listed with their reasons at `EXPECTED` in
+[run.py](tests/w3c/run.py); anything else counts as a failure, and there is none.
 
 ## Layout
 
@@ -281,13 +301,19 @@ Classes also do not check that every required element of an `all` is there.
 | `tests/library` | Schemas for message classes, and what EXIficient makes of their documents |
 | `tests/general` | The same for XML at run time, with every supported construct |
 | `tests/options` | The same with other EXI options |
+| `tests/w3c` | Runs the [test suite of the W3C](#the-test-suite-of-the-w3c) |
 | `examples/v2g` | ISO 15118-20 |
 | `examples/bare_metal` | Firmware for emulated Cortex-M boards |
 
 ## Decisions worth knowing
 
 - **EXI options** default to those of ISO 15118: bit-packed, non-strict, no value string table.
-- **With `--keep dtd`**, references to entities stay references. EXIficient replaces them.
+- **Entities** that a document declares itself are replaced by their text, or stay references with `--keep dtd`.
+  Without it, a document whose DTD has default attributes or parameter entities is refused, because
+  leaving those out would change it. External files are never read.
+- **`QName` values** need `--keep prefixes` to be written: a prefix means nothing without its declaration.
+- **`redefine`** gives a changed type one name. EXIficient has a second one for the original, so streams
+  that contain an `xsi:type` can differ.
 - **`NOTATION` enumerations** are written as strings, as EXI 7.2 says. EXIficient writes a number.
 - **Representing a type like another** changes only values of that type. EXIficient then also writes
   other types without their short forms, and strings with a `pattern` too, so the two may differ.
@@ -298,12 +324,11 @@ Classes also do not check that every required element of an `all` is there.
 - **DEFLATE** is implemented here rather than taken from zlib, to have no other dependency than pugixml.
 - **Empty strings** are written without a character event, as Canonical EXI 4.3.1 requires. The
   decoder also accepts the other legal form.
-- **Schema limits are enforced both ways** in message classes, and at run time with `--validate` or
-  `--strict`: lengths, ranges and occurrence counts.
+- **Schema limits are enforced both ways** in message classes, and at run time with `--validate`: lengths, ranges and occurrence counts.
 - **Values that are not of their type** are written as text, but limits that do not influence how a
-  value is written do not matter: 7 is still a number where the schema allows up to 5. EXIficient does the
-  same, except that it takes a thirteenth month for a date, and leaves out the namespace of attributes
-  that a wildcard allows but whose value does not fit.
+  value is written do not matter: 7 is still a number where the schema allows up to 5. In a few such cases EXIficient writes something
+  else: it takes a thirteenth month for a date, cuts off digits of a very long `double`, and
+  leaves out the namespace of attributes that a wildcard allows but whose value does not fit.
 - **`xs:integer`** has no size limit, so it is a `big_integer`: big-endian bytes and a sign.
 - **Decimals, floats and dates** are structs with whole numbers in them (`mexido::decimal`, `floating`,
   `date_time`), so a device needs no floating point support. The first two have a `to_double()`.
